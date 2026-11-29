@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29T07:58:13.045Z",
+  "updated": "2026-11-29T15:48:19.298Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
     {
@@ -86,7 +86,10 @@
       ],
       "score": 28,
       "addedAt": "2026-11-08",
-      "status": "new"
+      "status": "new",
+      "wave": true,
+      "expires": "2026-12-02T15:48:16.771Z",
+      "waveFrom": "news amplifier: \"javascript\" 71 articles this week (1.9x prev week)"
     },
     {
       "id": "UXWeQX784",
@@ -273,25 +276,6 @@
       "score": 10,
       "addedAt": "2026-11-22",
       "status": "new"
-    },
-    {
-      "id": "EIFaV35LX",
-      "title": "Is Coding with AI Actually Faster and Cheaper?",
-      "url": "https://dev.to/sylwia-lask/is-coding-with-ai-actually-faster-and-cheaper-2810",
-      "source": "DEV",
-      "tags": [
-        "ai",
-        "ai-agents",
-        "github",
-        "productivity"
-      ],
-      "score": 28,
-      "addedAt": "2026-11-24",
-      "status": "used",
-      "wave": true,
-      "expires": "2026-11-28T17:31:23.273Z",
-      "waveFrom": "news amplifier: \"github\" 100 articles this week (1.7x prev week)",
-      "videoId": "XCnW05hfQ2Y"
     },
     {
       "id": "oBDUfGZ7N",
