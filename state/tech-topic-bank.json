@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-29T15:48:19.298Z",
+  "updated": "2026-11-30T09:01:37.631Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
     {
@@ -92,19 +92,16 @@
       "waveFrom": "news amplifier: \"javascript\" 71 articles this week (1.9x prev week)"
     },
     {
-      "id": "UXWeQX784",
-      "title": "Programming Laws Tier list | TheStandup",
-      "url": "https://www.youtube.com/watch?v=Bye5avxGMKM",
+      "id": "VlEWp3w7G",
+      "title": "well this is bad",
+      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
       "source": "ThePrimeTime",
       "tags": [
         "ui-design"
       ],
-      "score": 28,
-      "addedAt": "2026-11-02",
-      "status": "new",
-      "wave": true,
-      "expires": "2026-11-29T17:13:28.951Z",
-      "waveFrom": "news amplifier: \"ui-design\" 74 articles this week (2.2x prev week)"
+      "score": 19,
+      "addedAt": "2026-11-07",
+      "status": "new"
     },
     {
       "id": "GIqM4P76d",
@@ -119,18 +116,6 @@
         "productivity",
         "cicd",
         "claude-code"
-      ],
-      "score": 19,
-      "addedAt": "2026-11-07",
-      "status": "new"
-    },
-    {
-      "id": "VlEWp3w7G",
-      "title": "well this is bad",
-      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
-      "source": "ThePrimeTime",
-      "tags": [
-        "ui-design"
       ],
       "score": 19,
       "addedAt": "2026-11-07",
