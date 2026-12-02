@@ -150,10 +150,11 @@
       ],
       "score": 18,
       "addedAt": "2026-11-28",
-      "status": "new",
+      "status": "used",
       "wave": true,
       "expires": "2026-12-05T03:21:33.296Z",
-      "waveFrom": "news amplifier: \"rust\" 100 articles this week (1.8x prev week)"
+      "waveFrom": "news amplifier: \"rust\" 100 articles this week (1.8x prev week)",
+      "videoId": "1XswkIvSEhM"
     },
     {
       "id": "gxa7Vv6N6",
