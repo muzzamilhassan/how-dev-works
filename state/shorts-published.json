@@ -258,6 +258,15 @@
       "searchPhrase": "tech debt explained",
       "artifactId": 15454629568,
       "runId": 46581634585
+    },
+    {
+      "date": "2026-12-03",
+      "title": "How I built my own OS",
+      "topic": "How I built my own OS",
+      "videoId": "P04ir2Ivi0I",
+      "searchPhrase": "how i built my own agent os",
+      "artifactId": 15751403801,
+      "runId": 47156526950
     }
   ]
 }
