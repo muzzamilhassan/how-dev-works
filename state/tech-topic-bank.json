@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-05T08:28:16.254Z",
+  "updated": "2026-12-05T15:52:58.890Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
     {
@@ -231,25 +231,6 @@
       "status": "new"
     },
     {
-      "id": "m0XVyZRQr",
-      "title": "How I built my own OS",
-      "url": "https://dev.to/cloudwerx/how-i-built-my-own-os-942",
-      "source": "DEV",
-      "tags": [
-        "ai",
-        "open-source",
-        "linux",
-        "rust"
-      ],
-      "score": 18,
-      "addedAt": "2026-11-28",
-      "status": "used",
-      "wave": true,
-      "expires": "2026-12-05T03:21:33.296Z",
-      "waveFrom": "news amplifier: \"rust\" 100 articles this week (1.8x prev week)",
-      "videoId": "1XswkIvSEhM"
-    },
-    {
       "id": "oBDUfGZ7N",
       "title": "Dear Coder: Open This If You're Feeling AI FOMO",
       "url": "https://dev.to/canro91/dear-coder-open-this-if-youre-feeling-ai-fomo-58d4",
@@ -445,6 +426,18 @@
       "addedAt": "2026-09-21",
       "status": "rejected",
       "note": "off-brand opinion headline — auto-pick skipped; curated list takes priority"
+    },
+    {
+      "id": "wave-2026-12-05-1",
+      "title": "What broke when I enabled PQC for Git and SSH",
+      "url": "https://nordlenord.github.io/my-shared-notes/?id=f86ed9e6f4ac17225617717a5a14255f",
+      "source": "HN",
+      "tags": [],
+      "score": 600,
+      "addedAt": "2026-12-05",
+      "status": "new",
+      "wave": true,
+      "expires": "2026-12-08T15:52:52.815Z"
     }
   ]
 }
