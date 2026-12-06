@@ -1,7 +1,34 @@
 {
-  "updated": "2026-12-05T15:52:58.890Z",
+  "updated": "2026-12-06T08:13:16.036Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
+    {
+      "id": "wave-2026-12-05-1",
+      "title": "What broke when I enabled PQC for Git and SSH",
+      "url": "https://nordlenord.github.io/my-shared-notes/?id=f86ed9e6f4ac17225617717a5a14255f",
+      "source": "HN",
+      "tags": [],
+      "score": 600,
+      "addedAt": "2026-12-05",
+      "status": "new",
+      "wave": true,
+      "expires": "2026-12-08T15:52:52.815Z"
+    },
+    {
+      "id": "m0XVyZRQr",
+      "title": "How I built my own OS",
+      "url": "https://dev.to/cloudwerx/how-i-built-my-own-os-942",
+      "source": "DEV",
+      "tags": [
+        "ai",
+        "open-source",
+        "linux",
+        "rust"
+      ],
+      "score": 103,
+      "addedAt": "2026-12-06",
+      "status": "new"
+    },
     {
       "id": "z8Zhkg5M2",
       "title": "No more tech debt",
@@ -91,18 +118,6 @@
       "status": "new"
     },
     {
-      "id": "VlEWp3w7G",
-      "title": "well this is bad",
-      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
-      "source": "ThePrimeTime",
-      "tags": [
-        "ui-design"
-      ],
-      "score": 19,
-      "addedAt": "2026-11-07",
-      "status": "new"
-    },
-    {
       "id": "GIqM4P76d",
       "title": "Don't Write Markdown Files for Your Coding Agent. Write Scripts.",
       "url": "https://dev.to/dannwaneri/dont-write-markdown-files-for-your-coding-agent-write-scripts-j00",
@@ -115,6 +130,18 @@
         "productivity",
         "cicd",
         "claude-code"
+      ],
+      "score": 19,
+      "addedAt": "2026-11-07",
+      "status": "new"
+    },
+    {
+      "id": "VlEWp3w7G",
+      "title": "well this is bad",
+      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
+      "source": "ThePrimeTime",
+      "tags": [
+        "ui-design"
       ],
       "score": 19,
       "addedAt": "2026-11-07",
@@ -215,6 +242,21 @@
       ],
       "score": 14,
       "addedAt": "2026-11-20",
+      "status": "new"
+    },
+    {
+      "id": "Z0KZ9GoaQ",
+      "title": "Stop Guessing Between CSS IDs and Classes: A Simple Visual Guide",
+      "url": "https://medium.com/@design.codder12/stop-guessing-between-css-ids-and-classes-a-simple-visual-guide-bc4507e33678",
+      "source": "Medium",
+      "tags": [
+        "webdev",
+        "javascript",
+        "css",
+        "html"
+      ],
+      "score": 10,
+      "addedAt": "2026-12-06",
       "status": "new"
     },
     {
@@ -426,18 +468,6 @@
       "addedAt": "2026-09-21",
       "status": "rejected",
       "note": "off-brand opinion headline — auto-pick skipped; curated list takes priority"
-    },
-    {
-      "id": "wave-2026-12-05-1",
-      "title": "What broke when I enabled PQC for Git and SSH",
-      "url": "https://nordlenord.github.io/my-shared-notes/?id=f86ed9e6f4ac17225617717a5a14255f",
-      "source": "HN",
-      "tags": [],
-      "score": 600,
-      "addedAt": "2026-12-05",
-      "status": "new",
-      "wave": true,
-      "expires": "2026-12-08T15:52:52.815Z"
     }
   ]
 }
