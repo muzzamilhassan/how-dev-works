@@ -276,6 +276,15 @@
       "searchPhrase": "What broke when I enabled PQC for Git and SSH",
       "artifactId": 15956011873,
       "runId": 47574620788
+    },
+    {
+      "date": "2026-12-08",
+      "title": "What broke when I enabled PQC for Git and SSH",
+      "topic": "What broke when I enabled PQC for Git and SSH",
+      "videoId": "COppBeRPGKI",
+      "searchPhrase": "What broke when I enabled PQC for Git and SSH",
+      "artifactId": 16131739485,
+      "runId": 47982035170
     }
   ]
 }
