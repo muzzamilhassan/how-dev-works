@@ -1,19 +1,7 @@
 {
-  "updated": "2026-12-08T11:17:52.966Z",
+  "updated": "2026-12-08T18:57:05.713Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
-    {
-      "id": "wave-2026-12-05-1",
-      "title": "What broke when I enabled PQC for Git and SSH",
-      "url": "https://nordlenord.github.io/my-shared-notes/?id=f86ed9e6f4ac17225617717a5a14255f",
-      "source": "HN",
-      "tags": [],
-      "score": 600,
-      "addedAt": "2026-12-05",
-      "status": "new",
-      "wave": true,
-      "expires": "2026-12-08T15:52:52.815Z"
-    },
     {
       "id": "m0XVyZRQr",
       "title": "How I built my own OS",
