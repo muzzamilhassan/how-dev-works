@@ -285,6 +285,15 @@
       "searchPhrase": "What broke when I enabled PQC for Git and SSH",
       "artifactId": 16131739485,
       "runId": 47982035170
+    },
+    {
+      "date": "2026-12-10",
+      "title": "How I built my own OS",
+      "topic": "How I built my own OS",
+      "videoId": "9E8nt99eRl4",
+      "searchPhrase": "how i built my own agent os",
+      "artifactId": 16369519281,
+      "runId": 48478768551
     }
   ]
 }
