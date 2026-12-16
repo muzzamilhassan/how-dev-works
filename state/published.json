@@ -437,6 +437,24 @@
       ],
       "artifactId": 16616803482,
       "runId": 48973944350
+    },
+    {
+      "date": "2026-12-16",
+      "title": "No more tech debt",
+      "topic": "No more tech debt",
+      "videoId": "gT10dP4FCxk",
+      "publishAt": "2026-12-18T23:30:00.000Z",
+      "searchPhrase": "tech debt explained",
+      "tags": [
+        "tech debt explained",
+        "what is tech debt",
+        "how dev works",
+        "No more tech debt",
+        "programming explained",
+        "software engineering"
+      ],
+      "artifactId": 16985719266,
+      "runId": 49772789992
     }
   ]
 }
