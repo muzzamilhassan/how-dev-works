@@ -1,23 +1,7 @@
 {
-  "updated": "2026-12-15T19:51:25.770Z",
+  "updated": "2026-12-16T11:56:07.103Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
-    {
-      "id": "z8Zhkg5M2",
-      "title": "No more tech debt",
-      "url": "https://swizec.com/blog/no-more-tech-debt",
-      "source": "swizec.com",
-      "tags": [
-        "webdev",
-        "general-programming",
-        "ai-agents",
-        "tailwind-css"
-      ],
-      "score": 76,
-      "addedAt": "2026-10-20",
-      "status": "used",
-      "videoId": "gT10dP4FCxk"
-    },
     {
       "id": "esOEV78M2",
       "title": "Learn How to Design Software Systems Like a Senior Engineer in Our New Course",
@@ -92,18 +76,6 @@
       "status": "new"
     },
     {
-      "id": "VlEWp3w7G",
-      "title": "well this is bad",
-      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
-      "source": "ThePrimeTime",
-      "tags": [
-        "ui-design"
-      ],
-      "score": 19,
-      "addedAt": "2026-11-07",
-      "status": "new"
-    },
-    {
       "id": "GIqM4P76d",
       "title": "Don't Write Markdown Files for Your Coding Agent. Write Scripts.",
       "url": "https://dev.to/dannwaneri/dont-write-markdown-files-for-your-coding-agent-write-scripts-j00",
@@ -116,6 +88,18 @@
         "productivity",
         "cicd",
         "claude-code"
+      ],
+      "score": 19,
+      "addedAt": "2026-11-07",
+      "status": "new"
+    },
+    {
+      "id": "VlEWp3w7G",
+      "title": "well this is bad",
+      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
+      "source": "ThePrimeTime",
+      "tags": [
+        "ui-design"
       ],
       "score": 19,
       "addedAt": "2026-11-07",
@@ -245,6 +229,22 @@
       "score": 10,
       "addedAt": "2026-11-22",
       "status": "new"
+    },
+    {
+      "id": "z8Zhkg5M2",
+      "title": "No more tech debt",
+      "url": "https://swizec.com/blog/no-more-tech-debt",
+      "source": "swizec.com",
+      "tags": [
+        "webdev",
+        "general-programming",
+        "ai-agents",
+        "tailwind-css"
+      ],
+      "score": 76,
+      "addedAt": "2026-10-20",
+      "status": "used",
+      "videoId": "gT10dP4FCxk"
     },
     {
       "id": "m0XVyZRQr",
