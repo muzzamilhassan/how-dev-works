@@ -1,23 +1,7 @@
 {
-  "updated": "2026-12-18T05:55:58.891Z",
+  "updated": "2026-12-19T05:44:47.768Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
-    {
-      "id": "esOEV78M2",
-      "title": "Learn How to Design Software Systems Like a Senior Engineer in Our New Course",
-      "url": "https://www.freecodecamp.org/news/learn-how-to-design-software-systems-like-a-senior-engineer-in-our-new-course",
-      "source": "freeCodeCamp",
-      "tags": [
-        "webdev",
-        "career",
-        "architecture",
-        "interview"
-      ],
-      "score": 73,
-      "addedAt": "2026-10-17",
-      "status": "used",
-      "videoId": "7-_yFOHos_c"
-    },
     {
       "id": "AzxnBHN3V",
       "title": "Stop building side projects. Nobody cares — and here's the uncomfortable math.",
@@ -77,6 +61,18 @@
       "status": "new"
     },
     {
+      "id": "VlEWp3w7G",
+      "title": "well this is bad",
+      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
+      "source": "ThePrimeTime",
+      "tags": [
+        "ui-design"
+      ],
+      "score": 19,
+      "addedAt": "2026-11-07",
+      "status": "new"
+    },
+    {
       "id": "GIqM4P76d",
       "title": "Don't Write Markdown Files for Your Coding Agent. Write Scripts.",
       "url": "https://dev.to/dannwaneri/dont-write-markdown-files-for-your-coding-agent-write-scripts-j00",
@@ -89,18 +85,6 @@
         "productivity",
         "cicd",
         "claude-code"
-      ],
-      "score": 19,
-      "addedAt": "2026-11-07",
-      "status": "new"
-    },
-    {
-      "id": "VlEWp3w7G",
-      "title": "well this is bad",
-      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
-      "source": "ThePrimeTime",
-      "tags": [
-        "ui-design"
       ],
       "score": 19,
       "addedAt": "2026-11-07",
@@ -230,6 +214,22 @@
       "score": 10,
       "addedAt": "2026-11-22",
       "status": "new"
+    },
+    {
+      "id": "esOEV78M2",
+      "title": "Learn How to Design Software Systems Like a Senior Engineer in Our New Course",
+      "url": "https://www.freecodecamp.org/news/learn-how-to-design-software-systems-like-a-senior-engineer-in-our-new-course",
+      "source": "freeCodeCamp",
+      "tags": [
+        "webdev",
+        "career",
+        "architecture",
+        "interview"
+      ],
+      "score": 73,
+      "addedAt": "2026-10-17",
+      "status": "used",
+      "videoId": "7-_yFOHos_c"
     },
     {
       "id": "z8Zhkg5M2",
