@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20T05:40:19.225Z",
+  "updated": "2026-12-20T12:47:48.419Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
     {
@@ -459,6 +459,18 @@
       "addedAt": "2026-09-21",
       "status": "rejected",
       "note": "off-brand opinion headline — auto-pick skipped; curated list takes priority"
+    },
+    {
+      "id": "wave-2026-12-20-1",
+      "title": "What code looks like when you're blind",
+      "url": "https://quin.fyi/posts/what-code-looks-like.html",
+      "source": "HN",
+      "tags": [],
+      "score": 600,
+      "addedAt": "2026-12-20",
+      "status": "new",
+      "wave": true,
+      "expires": "2026-12-23T12:45:58.084Z"
     }
   ]
 }
