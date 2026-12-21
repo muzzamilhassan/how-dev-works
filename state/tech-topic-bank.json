@@ -1,7 +1,19 @@
 {
-  "updated": "2026-12-20T12:47:48.419Z",
+  "updated": "2026-12-21T06:21:44.364Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
+    {
+      "id": "wave-2026-12-20-1",
+      "title": "What code looks like when you're blind",
+      "url": "https://quin.fyi/posts/what-code-looks-like.html",
+      "source": "HN",
+      "tags": [],
+      "score": 600,
+      "addedAt": "2026-12-20",
+      "status": "new",
+      "wave": true,
+      "expires": "2026-12-23T12:45:58.084Z"
+    },
     {
       "id": "AzxnBHN3V",
       "title": "Stop building side projects. Nobody cares — and here's the uncomfortable math.",
@@ -61,6 +73,18 @@
       "status": "new"
     },
     {
+      "id": "VlEWp3w7G",
+      "title": "well this is bad",
+      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
+      "source": "ThePrimeTime",
+      "tags": [
+        "ui-design"
+      ],
+      "score": 19,
+      "addedAt": "2026-11-07",
+      "status": "new"
+    },
+    {
       "id": "GIqM4P76d",
       "title": "Don't Write Markdown Files for Your Coding Agent. Write Scripts.",
       "url": "https://dev.to/dannwaneri/dont-write-markdown-files-for-your-coding-agent-write-scripts-j00",
@@ -73,18 +97,6 @@
         "productivity",
         "cicd",
         "claude-code"
-      ],
-      "score": 19,
-      "addedAt": "2026-11-07",
-      "status": "new"
-    },
-    {
-      "id": "VlEWp3w7G",
-      "title": "well this is bad",
-      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
-      "source": "ThePrimeTime",
-      "tags": [
-        "ui-design"
       ],
       "score": 19,
       "addedAt": "2026-11-07",
@@ -131,6 +143,20 @@
       ],
       "score": 17,
       "addedAt": "2026-09-26",
+      "status": "new"
+    },
+    {
+      "id": "aTdo6IAsR",
+      "title": "Flowers Made with CSS Code",
+      "url": "https://dev.to/startupcafe/flowers-made-with-css-code-4b06",
+      "source": "DEV",
+      "tags": [
+        "webdev",
+        "css",
+        "tailwind-css"
+      ],
+      "score": 16,
+      "addedAt": "2026-12-21",
       "status": "new"
     },
     {
@@ -459,18 +485,6 @@
       "addedAt": "2026-09-21",
       "status": "rejected",
       "note": "off-brand opinion headline — auto-pick skipped; curated list takes priority"
-    },
-    {
-      "id": "wave-2026-12-20-1",
-      "title": "What code looks like when you're blind",
-      "url": "https://quin.fyi/posts/what-code-looks-like.html",
-      "source": "HN",
-      "tags": [],
-      "score": 600,
-      "addedAt": "2026-12-20",
-      "status": "new",
-      "wave": true,
-      "expires": "2026-12-23T12:45:58.084Z"
     }
   ]
 }
