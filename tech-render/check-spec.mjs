@@ -12,7 +12,8 @@ const errors = [];
 const warns = [];
 const W = 1920;
 const H = 1080;
-const COLORS = ['cyan', 'amber', 'green', 'violet', 'red'];
+const COLORS = ['cyan', 'amber', 'green', 'violet', 'red', 'orange', 'pink'];
+const TONES = ['ok', 'err', 'warn', 'info'];
 const nBeats = (spec.beats || []).length;
 
 // narration
@@ -83,6 +84,32 @@ for (let i = 0; i < rects.length; i++)
   useColor(`takeaways[${i}]`, t.color);
 });
 if (spec.outro && spec.outro.length > 70) errors.push('outro: max 70 chars');
+
+// chapters (top-right pill): 2–10, labels short enough for the pill, beats strictly increasing
+if (spec.chapters !== undefined) {
+  if (!Array.isArray(spec.chapters) || spec.chapters.length < 2 || spec.chapters.length > 10) {
+    errors.push('chapters: need 2–10 entries');
+  } else {
+    spec.chapters.forEach((c, i) => {
+      const w = `chapters[${i}]`;
+      checkBeat(w, c.beat);
+      if (typeof c.label !== 'string' || !c.label.trim() || c.label.length > 22) errors.push(`${w}.label: 1–22 chars`);
+      if (i > 0 && c.beat <= spec.chapters[i - 1].beat) errors.push(`${w}: beat ${c.beat} must be after chapters[${i - 1}] (beat ${spec.chapters[i - 1].beat})`);
+    });
+    if (spec.chapters[0].beat > 2) warns.push(`chapters[0] starts at beat ${spec.chapters[0].beat} — pill is hidden until then`);
+  }
+}
+
+// statuses (badge on a panel after an action lands): panel must exist and already be on screen
+const panelBeat = new Map((spec.panels || []).map((p) => [p.id, p.beat]));
+(spec.statuses || []).forEach((s, i) => {
+  const w = `statuses[${i}]`;
+  checkBeat(w, s.beat);
+  if (!panelBeat.has(s.panel)) errors.push(`${w}: panel "${s.panel}" does not exist`);
+  else if (Number.isInteger(s.beat) && s.beat < panelBeat.get(s.panel)) errors.push(`${w}: beat ${s.beat} is before panel "${s.panel}" appears (beat ${panelBeat.get(s.panel)})`);
+  if (typeof s.t !== 'string' || !s.t.trim() || s.t.length > 18) errors.push(`${w}.t: 1–18 chars`);
+  if (s.tone !== undefined && !TONES.includes(s.tone)) errors.push(`${w}.tone: "${s.tone}" not in ${TONES.join('/')}`);
+});
 
 // headline parts
 (spec.headlines || []).forEach((h, i) => {

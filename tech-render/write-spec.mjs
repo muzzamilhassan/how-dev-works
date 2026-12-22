@@ -42,7 +42,9 @@ Return ONLY valid minified-or-pretty JSON (no markdown fences, no commentary) wi
 {
  "id": "<ISO-date>-<slug>", "title": "<video title, <=90 chars>", "longform": ${longform},
  "voice": "en-US-GuyNeural", "rate": "+6%",
- "accentPerBeat": ["cyan|amber|green|violet|red", ...one per beat],
+ "accentPerBeat": ["cyan|amber|green|violet|red|orange|pink", ...one per beat],
+ "chapters": [{ "beat": 0, "label": "THE PROBLEM" } ],
+ "statuses": [{ "panel": "<panel id>", "beat": <int>, "t": "201 CREATED", "tone": "ok|err|warn|info" } ],
  "hook": { "beat": 0, "text": "<SQL or command line, <=44 chars>" },
  "badges": [{ "t": "01 · WORD", "beat": 1, "color": "cyan" } ], "badgeFadeBeat": <beat>,
  "headlines": [{ "beat": <int>, "parts": [{ "t": "plain " }, { "t": "TINTED", "tint": true }] } ],
@@ -75,7 +77,13 @@ HOUSE LAW (from channel research — never violate):
   Every edge with a label needs lx,ly near its midpoint. Return/ack edges may curve over the top (control points y≈200-260).
 - takeaways: EXACTLY 3, each <= 55 chars, each with a color.
 - outro: <= 55 chars, the payoff.
-- ids: unique across panels and edges. Colors only: cyan amber green violet red.`;
+- chapters: 3-8 entries, one per chapter of the arc, beats strictly increasing, first at beat 0 or 1, usually on the
+  same beats as the headlines. label: 1-3 words, <= 22 chars (e.g. "THE PROBLEM", "THE INDEX", "THE PROOF", "RECAP").
+- statuses: 3-12 total. Whenever a request/edge lands on a panel, pin the RESULT on that panel in the beat the
+  narration states it: "201 CREATED", "200 OK", "CACHE HIT", "CACHE MISS", "VALID", "403 DENIED", "QUEUED", "2 ms".
+  <= 18 chars. tone: ok = success, err = error/denied, warn = slow/caution/4xx, info = neutral. A later status on the
+  same panel replaces the earlier one (MISS → HIT). status.beat must be >= that panel's beat.
+- ids: unique across panels and edges. Colors only: cyan amber green violet red orange pink.`;
 
 const FEWSHOT = `
 EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
@@ -83,6 +91,8 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
  "accentPerBeat":["cyan","red","cyan","amber","amber","green","violet","green"],
  "hook":{"beat":0,"text":"SELECT * FROM users WHERE id = 42;"},
  "badges":[{"t":"01 · SCAN","beat":1,"color":"red"},{"t":"02 · TREE","beat":1,"color":"cyan"},{"t":"03 · ROOT","beat":1,"color":"amber"},{"t":"04 · LEAF","beat":1,"color":"amber"},{"t":"05 · ROW","beat":1,"color":"green"}],"badgeFadeBeat":2,
+ "chapters":[{"beat":0,"label":"THE PROBLEM"},{"beat":3,"label":"THE TREE"},{"beat":7,"label":"RECAP"}],
+ "statuses":[{"panel":"heap","beat":1,"t":"1B ROWS SCANNED","tone":"warn"},{"panel":"leaf2","beat":5,"t":"ROW 42 FOUND","tone":"ok"}],
  "headlines":[{"beat":0,"parts":[{"t":"Find "},{"t":"one row","tint":true},{"t":" in a billion."}]},{"beat":3,"parts":[{"t":"Start at the "},{"t":"root.","tint":true}]}],
  "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","x":110,"y":450,"w":270,"h":110,"beat":1,"db":true,"color":"red"},
            {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","x":1130,"y":260,"w":250,"h":100,"beat":2,"color":"cyan"},
@@ -125,15 +135,18 @@ function parseJSONLoose(text) {
   return JSON.parse(t.slice(a, b + 1));
 }
 
-async function generate(topic, priorErrors, priorSpecFile) {
+// priorOutput is the previous attempt's text, held in memory — NOT re-read from specPath:
+// after an unparseable reply nothing was written there, so reading it crashed with ENOENT
+// (or, worse, fed back a stale spec left over from an earlier run).
+async function generate(topic, priorErrors, priorOutput) {
   const user = [
     waveNote ? 'TREND CONTEXT:\n' + waveNote + '\nHook rule for waves: ride the attention, teach the evergreen machine underneath.' : '',
-    priorSpecFile
+    priorOutput
       ? 'Your previous JSON for this topic failed validation. Here it is — fix ONLY these errors and return the FULL corrected JSON:\n' + priorErrors
       : '',
     'TOPIC: ' + topic,
     'TARGET: ' + (longform ? 'longform YouTube episode' : 'short demo episode'),
-    priorSpecFile ? '\nPREVIOUS JSON:\n' + fs.readFileSync(priorSpecFile, 'utf8').slice(0, 24000) : ''
+    priorOutput ? '\nPREVIOUS JSON:\n' + String(priorOutput).slice(0, 24000) : ''
   ].filter(Boolean).join('\n\n');
   return callLLM([
     { role: 'system', content: 'You are a senior engineer + YouTube scriptwriter for a diagram-animation channel.\n' + STYLE_RULES + '\n' + SCHEMA_RULES + '\n' + FEWSHOT },
@@ -145,13 +158,15 @@ async function generate(topic, priorErrors, priorSpecFile) {
 const specPath = outArg || path.join('specs', `${today}-${slug(topic)}.json`);
 let errors = null;
 let spec = null;
+let prevOutput = null;
 for (let attempt = 0; attempt < 3; attempt++) {
   process.stdout.write(`[write-spec] generating (attempt ${attempt + 1})...\n`);
-  const raw = await generate(topic, errors, attempt > 0 ? specPath : null);
+  const raw = await generate(topic, errors, prevOutput);
   try {
     spec = parseJSONLoose(raw);
   } catch (e) {
     errors = 'JSON parse error: ' + e.message;
+    prevOutput = raw;
     console.error('[write-spec] ' + errors);
     continue;
   }
@@ -166,6 +181,7 @@ for (let attempt = 0; attempt < 3; attempt++) {
     break;
   }
   errors = (chk.stderr || '') + (chk.stdout || '');
+  prevOutput = JSON.stringify(spec, null, 2);
   console.error('[write-spec] check failed — feeding errors back for repair:\n' + errors.trim().slice(0, 600));
   spec = null;
 }

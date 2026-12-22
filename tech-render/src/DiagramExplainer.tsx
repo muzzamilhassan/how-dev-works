@@ -9,6 +9,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { MONO, SANS } from "./fonts";
 
 // Spec-driven diagram explainer — the whole video comes from props.spec
 // (see specs/*.json + check-spec.mjs). One composition renders ANY topic:
@@ -45,6 +46,12 @@ export type SpecEdge = {
   pulse?: boolean;
 };
 export type SpecTakeaway = { t: string; color?: string };
+// chapter pill (top-right): label + progress dots, switches at each chapter's beat
+export type SpecChapter = { beat: number; label: string };
+// status badge pinned to a panel's top-right corner after an action lands on it
+// ("201 CREATED", "VALID", "CACHE HIT", "403"); a later status on the same panel replaces it
+export type StatusTone = "ok" | "err" | "warn" | "info";
+export type SpecStatus = { panel: string; beat: number; t: string; tone?: StatusTone };
 export type Spec = {
   id: string;
   title: string;
@@ -62,6 +69,8 @@ export type Spec = {
   edges?: SpecEdge[];
   takeaways?: SpecTakeaway[];
   takeawaysBeat?: number;
+  chapters?: SpecChapter[];
+  statuses?: SpecStatus[];
   outro?: string;
 };
 
@@ -81,8 +90,19 @@ const PALETTE: Record<string, string> = {
   green: "#34d399",
   violet: "#a78bfa",
   red: "#f87171",
+  orange: "#fb923c",
+  pink: "#f472b6",
 };
 const col = (c?: string): string => (c && PALETTE[c]) || PALETTE.cyan;
+// status semantics stay fixed across episodes: green = success, red = error/denied,
+// orange = caution/4xx, cyan = neutral system info
+const TONE: Record<StatusTone, string> = {
+  ok: PALETTE.green,
+  err: PALETTE.red,
+  warn: PALETTE.orange,
+  info: PALETTE.cyan,
+};
+const DARK_TEXT = "#081018";
 
 export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   const frame = useCurrentFrame();
@@ -117,7 +137,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   const edgeColors = Array.from(new Set(["cyan", ...edges.map((e) => e.color || "cyan")]));
 
   return (
-    <AbsoluteFill style={{ backgroundColor: BG, fontFamily: "'Segoe UI', system-ui, sans-serif" }}>
+    <AbsoluteFill style={{ backgroundColor: BG, fontFamily: SANS }}>
       {/* faint blueprint grid */}
       <AbsoluteFill
         style={{
@@ -177,6 +197,68 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         );
       })()}
 
+      {/* chapter pill (top-right): number + label + one progress dot per chapter */}
+      {(() => {
+        const cs = spec.chapters ?? [];
+        let cur = -1;
+        for (let i = 0; i < cs.length; i++) {
+          if (frame >= startF(cs[i].beat)) cur = i;
+        }
+        if (cur < 0) return null;
+        const s = pop(startF(cs[cur].beat));
+        // follow the CURRENT accent (like captions do), not the chapter's first beat — a
+        // chapter that opens on its red "pain" beat would otherwise stay red under a green headline
+        const c = accent;
+        return (
+          <div
+            style={{
+              position: "absolute",
+              top: 18,
+              right: 40,
+              display: "flex",
+              alignItems: "center",
+              gap: 14,
+              fontFamily: MONO,
+              background: "#0d1524",
+              border: `1.5px solid ${c}55`,
+              borderRadius: 999,
+              padding: "8px 18px",
+              boxShadow: `0 0 18px ${c}22`,
+            }}
+          >
+            <span style={{ fontSize: 15, fontWeight: 700, color: c }}>{String(cur + 1).padStart(2, "0")}</span>
+            <span
+              key={cur}
+              style={{
+                display: "inline-block",
+                fontSize: 15,
+                fontWeight: 700,
+                letterSpacing: 1.5,
+                color: TEXT,
+                opacity: s,
+                transform: `translateY(${(1 - s) * 6}px)`,
+              }}
+            >
+              {cs[cur].label.toUpperCase()}
+            </span>
+            <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              {cs.map((_, i) => (
+                <span
+                  key={i}
+                  style={{
+                    width: i === cur ? 7 + 11 * s : 7,
+                    height: 7,
+                    borderRadius: 4,
+                    background: i <= cur ? c : FAINT,
+                    opacity: i < cur ? 0.55 : 1,
+                  }}
+                />
+              ))}
+            </span>
+          </div>
+        );
+      })()}
+
       {/* job badge strip */}
       {badges.length
         ? (() => {
@@ -213,7 +295,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                       style={{
                         transform: `scale(${0.6 + 0.4 * s})`,
                         opacity: s,
-                        fontFamily: "Consolas, monospace",
+                        fontFamily: MONO,
                         fontSize: 17,
                         fontWeight: 700,
                         color: c,
@@ -269,7 +351,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               >
                 <div
                   style={{
-                    fontFamily: "Consolas, monospace",
+                    fontFamily: MONO,
                     fontSize: 30,
                     color: c,
                     background: "#0d1524",
@@ -359,7 +441,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 textAlign: "center",
                 transform: `scale(${0.7 + 0.3 * s})`,
                 opacity: s,
-                fontFamily: "Consolas, monospace",
+                fontFamily: MONO,
                 fontSize: 16,
                 fontWeight: 700,
                 color: c,
@@ -406,7 +488,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 {p.badge ? (
                   <span
                     style={{
-                      fontFamily: "Consolas, monospace",
+                      fontFamily: MONO,
                       fontSize: 13,
                       fontWeight: 700,
                       color: c,
@@ -429,12 +511,56 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                   </svg>
                 ) : null}
                 {p.sub ? (
-                  <span style={{ fontFamily: "Consolas, monospace", fontSize: 14, color: SUB }}>{p.sub}</span>
+                  <span style={{ fontFamily: MONO, fontSize: 14, color: SUB }}>{p.sub}</span>
                 ) : null}
               </div>
             </div>
           );
         })}
+
+        {/* status badges: the latest status per panel, pinned over its top-right corner */}
+        {(() => {
+          const latest = new Map<string, SpecStatus>();
+          for (const st of spec.statuses ?? []) {
+            if (frame < startF(st.beat)) continue;
+            const prev = latest.get(st.panel);
+            if (!prev || st.beat >= prev.beat) latest.set(st.panel, st);
+          }
+          return [...latest.values()].map((st) => {
+            const p = panels.find((x) => x.id === st.panel);
+            if (!p) return null;
+            // land just after the panel itself has popped, never before it
+            const at = Math.max(startF(st.beat), startF(p.beat) + 8) + 6;
+            if (frame < at) return null;
+            const s = pop(at);
+            const c = TONE[st.tone ?? "info"] ?? TONE.info;
+            return (
+              <div
+                key={`${st.panel}@${st.beat}:${st.t}`}
+                style={{
+                  position: "absolute",
+                  left: p.x + p.w + 10,
+                  top: p.y - 14,
+                  transform: `translateX(-100%) scale(${0.5 + 0.5 * s})`,
+                  transformOrigin: "right center",
+                  opacity: s,
+                  fontFamily: MONO,
+                  fontSize: 14,
+                  fontWeight: 700,
+                  letterSpacing: 0.6,
+                  whiteSpace: "nowrap",
+                  color: DARK_TEXT,
+                  background: c,
+                  borderRadius: 999,
+                  padding: "4px 11px",
+                  boxShadow: `0 0 16px ${c}66`,
+                }}
+              >
+                {st.t}
+              </div>
+            );
+          });
+        })()}
       </div>
 
       {/* takeaways */}
@@ -458,7 +584,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 }}
               >
                 <div style={{ width: 5, height: 40, borderRadius: 3, background: c, boxShadow: `0 0 12px ${c}88` }} />
-                <span style={{ fontFamily: "Consolas, monospace", fontSize: 30, fontWeight: 700, color: TEXT }}>{r.t}</span>
+                <span style={{ fontFamily: MONO, fontSize: 30, fontWeight: 700, color: TEXT }}>{r.t}</span>
               </div>
             );
           })
@@ -474,7 +600,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               <div style={{ position: "absolute", top: 200, left: 0, right: 0, display: "flex", justifyContent: "center", opacity: s }}>
                 <div
                   style={{
-                    fontFamily: "Consolas, monospace",
+                    fontFamily: MONO,
                     fontSize: 30,
                     fontWeight: 700,
                     color: PALETTE.green,
@@ -518,7 +644,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               <span
                 key={i}
                 style={{
-                  fontFamily: "Consolas, monospace",
+                  fontFamily: MONO,
                   fontSize: 24,
                   fontWeight: active ? 700 : 500,
                   color: active ? "#081018" : spoken ? TEXT : FAINT,
@@ -540,7 +666,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           position: "absolute",
           left: 48,
           bottom: 24,
-          fontFamily: "Consolas, monospace",
+          fontFamily: MONO,
           fontSize: 14,
           color: FAINT,
           letterSpacing: 1,

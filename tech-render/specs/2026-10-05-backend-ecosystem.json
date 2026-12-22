@@ -73,6 +73,30 @@
     { "t": "queues make slow work invisible", "color": "violet" }
   ],
   "takeawaysBeat": 55,
+  "chapters": [
+    { "beat": 0, "label": "THE CITY" },
+    { "beat": 2, "label": "THE GATEWAY" },
+    { "beat": 6, "label": "THE FRONTIER" },
+    { "beat": 13, "label": "THE BRAIN" },
+    { "beat": 19, "label": "MEMORY" },
+    { "beat": 30, "label": "THE FACTORY" },
+    { "beat": 39, "label": "FOUNDATION" },
+    { "beat": 46, "label": "THE MAP" },
+    { "beat": 53, "label": "THE TRIP" }
+  ],
+  "statuses": [
+    { "panel": "auth", "beat": 7, "t": "VERIFY JWT", "tone": "info" },
+    { "panel": "auth", "beat": 8, "t": "401 NO TOKEN", "tone": "err" },
+    { "panel": "auth", "beat": 13, "t": "JWT VALID", "tone": "ok" },
+    { "panel": "cache", "beat": 20, "t": "HIT 0.8 ms", "tone": "ok" },
+    { "panel": "db", "beat": 26, "t": "NO INDEX: SCAN", "tone": "warn" },
+    { "panel": "queue", "beat": 33, "t": "202 ACCEPTED", "tone": "ok" },
+    { "panel": "workers", "beat": 35, "t": "PROCESSING", "tone": "info" },
+    { "panel": "workers", "beat": 36, "t": "RETRY 2/3", "tone": "warn" },
+    { "panel": "workers", "beat": 37, "t": "EMAIL SENT", "tone": "ok" },
+    { "panel": "k8s", "beat": 41, "t": "3/3 PODS UP", "tone": "ok" },
+    { "panel": "cicd", "beat": 42, "t": "BUILD PASSED", "tone": "ok" }
+  ],
   "outro": "backend, finally makes sense",
   "beats": [
     { "i": 0, "text": "Every app you open is a small city running somewhere far away. This is the map of that city." },
