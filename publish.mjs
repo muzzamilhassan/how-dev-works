@@ -247,7 +247,11 @@ async function main() {
       // waves (fresh, unexpired) outrank curated outrank regular — trend windows are short
       const now = Date.now();
       const waveRank = (t) => (t.wave && (!t.expires || new Date(t.expires) > now) ? 1 : 0);
-      const idea = bank.topics.filter(t => t.status === 'new')
+      // the upload ledger is the source of truth: never auto-pick a topic that already
+      // went up, even if its bank tombstone was lost (bank 'used' entries were once pruned)
+      const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+      const alreadyUp = new Set(published.uploads.flatMap(u => [norm(u.topic), norm(u.title)]).filter(Boolean));
+      const idea = bank.topics.filter(t => t.status === 'new' && !alreadyUp.has(norm(t.title)))
         .sort((a, b) => waveRank(b) - waveRank(a)
           || (b.curated ? 1 : 0) - (a.curated ? 1 : 0)
           || b.score - a.score)[0];

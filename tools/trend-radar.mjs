@@ -322,10 +322,12 @@ const promoted = await newsAmplifier(bank);
 const yt = await ytTrending();
 log('YT trending dev-relevant titles: ' + yt.length);
 
-// --- prune expired waves while we're here
+// --- prune expired waves while we're here. Only OPEN waves: a used/rejected topic is a
+// dedupe tombstone and must stay forever — dropping it let the topic brain re-add the same
+// article as 'new' and Publish upload it a second time (Is Coding with AI…, How I built my own OS).
 const live = [];
 for (const t of bank.topics) {
-  if (t.wave && t.expires && new Date(t.expires) < new Date()) { log('wave expired, dropped: "' + t.title + '"'); continue; }
+  if (t.wave && t.status === 'new' && t.expires && new Date(t.expires) < new Date()) { log('wave expired, dropped: "' + t.title + '"'); continue; }
   live.push(t);
 }
 bank.topics = live;

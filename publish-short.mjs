@@ -118,8 +118,10 @@ function pickTopic(bank, explicit, longUploads, promotedTopics) {
     const t = u.topic || u.title;
     if (t && !promotedTopics.has(t)) return t;
   }
-  // every published long already has its promo — fall back to a fresh bank idea
-  const idea = bank.topics.filter(t => t.status === 'new')
+  // every published long already has its promo — fall back to a fresh bank idea that has
+  // not had a short yet (shorts never mark bank topics used, so without this check the same
+  // top idea got a new short every run: "No more tech debt" went up 5 times)
+  const idea = bank.topics.filter(t => t.status === 'new' && !promotedTopics.has(t.title))
     .sort((a, b) => (b.curated ? 1 : 0) - (a.curated ? 1 : 0) || b.score - a.score)[0];
   return idea ? idea.title : null;
 }

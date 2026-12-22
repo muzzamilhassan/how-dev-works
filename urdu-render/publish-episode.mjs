@@ -27,7 +27,11 @@ const arg = (name, def) => {
 const sp = arg('script');
 const PRIVACY = arg('privacy', 'public');
 if (!sp) { console.error('FAIL: --script required'); process.exit(1); }
-const S = JSON.parse(fs.readFileSync(path.resolve(sp), 'utf8'));
+// The queue stores paths relative to urdu-render/ (episodes/x.json), but the workflow runs
+// this script from the repo root — try cwd first (local runs), then this script's folder.
+const scriptFile = [path.resolve(sp), path.resolve(HERE, sp)].find(f => fs.existsSync(f));
+if (!scriptFile) { console.error('FAIL: script not found: ' + sp + ' (looked in ' + process.cwd() + ' and ' + HERE + ')'); process.exit(1); }
+const S = JSON.parse(fs.readFileSync(scriptFile, 'utf8'));
 const slug = S.slug || path.basename(sp, '.json');
 const clientId = (process.env.YOUTUBE_CLIENT_ID || '').trim();
 const clientSecret = (process.env.YOUTUBE_CLIENT_SECRET || '').trim();
