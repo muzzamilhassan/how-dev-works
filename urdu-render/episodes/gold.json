@@ -1,0 +1,164 @@
+{
+  "slug": "gold",
+  "voice": "ur-PK-AsadNeural",
+  "rate": "-2%",
+  "hookLines": 3,
+  "titleCard": {
+    "clip": "clips/gold/p03.mp4",
+    "headline": "THE HISTORY OF GOLD",
+    "era": "A DOCUMENTARY FILM"
+  },
+  "endCard": {
+    "headline": "THE SEALED HISTORIES",
+    "era": "نئی مہر بند کہانی ہر ہفتے"
+  },
+  "yt": {
+    "title": "History of Gold — وہ پیلی دھات جس نے انسان کو دیوانہ کر دیا | #history",
+    "desc": "سونے کی مکمل تاریخ — بلغاریہ کی ساڑھے چھ ہزار سال پرانی قبروں سے لیڈیا کے پہلے سکوں تک، منسا موسیٰ کے قاہرہ سے انکا بادشاہ کے 'تاوان کے کمرے' تک، اور 1971 کی اس رات تک جب ڈالر کا سونے سے رشتہ ٹوٹ گیا۔ آخر یہ نرم پیلی دھات ہمیں دیوانہ کیوں کرتی ہے — اور ہمارے گھروں میں سونا تولے میں کیوں بکتا ہے؟\n\nThe full history of gold: why it never rusts, how little of it exists (all gold ever mined fits in a cube about 22.6 m a side, per the World Gold Council), the Varna necropolis, Tutankhamun's mask and the Amarna letters, Lydia's first gold coins, Mansa Musa's 1324 hajj and the Cairo gold price, Atahualpa's ransom room, Bretton Woods and the 1971 Nixon shock, record central-bank buying, the gold in Indian and Pakistani homes, and the tola.\n\nنئی قسط ہر ہفتے — The Sealed Histories\n\n📧 Business: muzzamilhassandev@gmail.com",
+    "tags": [
+      "history of gold",
+      "gold history urdu",
+      "سونے کی تاریخ",
+      "urdu documentary",
+      "history in urdu",
+      "mansa musa gold",
+      "atahualpa ransom room",
+      "nixon shock 1971",
+      "gold tola history",
+      "تاریخ کی کہانیاں",
+      "gold documentary",
+      "sone ki tareekh"
+    ]
+  },
+  "phrases": [
+    {
+      "text": "انسان نے پوری تاریخ میں جتنا سونا نکالا ہے، وہ سارا ایک مکعب میں سما جائے جس کا ہر رخ صرف ساڑھے بائیس میٹر ہو۔",
+      "q": "gold bars stacked close up",
+      "zoom": 1
+    },
+    {
+      "text": "مگر اسی سونے کے لیے ایک بادشاہ نے کمرہ بھر سونا دیا، پھر بھی مارا گیا۔ اور ہمارے ہاں آج بھی شادی کی پہلی فکر تولے کی ہوتی ہے۔",
+      "q": "bride hands gold bangles",
+      "zoom": -1
+    },
+    {
+      "text": "تو سوال یہ ہے: ایک نرم سی پیلی دھات انسان کو ہزاروں سال سے دیوانہ کیوں بنائے ہوئے ہے؟",
+      "q": "molten gold pouring into mould",
+      "zoom": 1
+    },
+    {
+      "text": "پہلا راز کیمسٹری میں ہے۔ لوہے کو زنگ لگتا ہے، چاندی کالی پڑتی ہے، مگر سونا ہوا اور پانی سے نہیں بگڑتا۔ صدیوں دفن رہ کر بھی چمکتا نکلتا ہے۔",
+      "q": "rusty iron chain close up",
+      "headline": "THE METAL THAT NEVER RUSTS",
+      "zoom": -1
+    },
+    {
+      "text": "1972 میں بلغاریہ کے شہر وارنا میں کھدائی کے دوران تقریباً ساڑھے چھ ہزار سال پرانا قبرستان ملا، جس میں تین ہزار سے زیادہ سونے کی چیزیں تھیں۔",
+      "q": "archaeological excavation dig site",
+      "era": "C. 4500 BC — VARNA",
+      "zoom": 1
+    },
+    {
+      "text": "ایک قبر میں سینکڑوں سونے کی چیزیں، اور زیادہ تر قبروں میں ایک بھی نہیں۔ مگر آگے چل کر یہی دھات بادشاہوں کی جان لینے لگی۔",
+      "q": "ancient gold jewelry museum display",
+      "zoom": -1
+    },
+    {
+      "text": "مصر میں توتنخ آمون کا سنہری نقاب دس کلو سے زیادہ کا ہے۔ میتانی کے بادشاہ نے فرعون کو لکھا: میرے بھائی کے ملک میں سونا مٹی جتنا عام ہے، مجھے اور بھیجو۔",
+      "q": "egyptian golden mask museum",
+      "era": "ANCIENT EGYPT",
+      "zoom": 1
+    },
+    {
+      "text": "مگر ہر سودے میں سونا تولنا پڑتا تھا۔ تو لیڈیا، آج کے ترکی میں، اس پر مہر لگا کر سکے بنے، اور روایت ہے کہ خالص سونے کا پہلا سکہ بادشاہ کروسس نے ڈھلوایا۔",
+      "q": "ancient gold coins close up",
+      "era": "LYDIA — 6TH CENTURY BC",
+      "zoom": -1
+    },
+    {
+      "text": "1324 میں مالی کے بادشاہ منسا موسیٰ حج کے راستے قاہرہ میں اتنا سونا لٹا گئے کہ اس دور کے مؤرخ العمری کے مطابق وہاں سونے کی قیمت گر گئی۔",
+      "q": "camel caravan desert sunset",
+      "era": "1324 — CAIRO",
+      "zoom": 1
+    },
+    {
+      "text": "العمری لکھتا ہے: جو مثقال پچیس درہم سے کم نہ بکتا تھا، وہ بائیس یا اس سے کم پر آ گیا، اور کوئی بارہ سال بعد بھی یہی حال تھا۔",
+      "q": "gold dust in palm close up",
+      "zoom": -1
+    },
+    {
+      "text": "1532 میں ہسپانوی حملہ آوروں نے انکا بادشاہ اتاہوالپا کو قید کیا۔ اس نے آزادی کے بدلے ایک کمرہ، اٹھے ہوئے ہاتھ کی اونچائی تک، سونے سے بھرنے کا وعدہ کیا۔",
+      "q": "andes mountains ancient stone ruins",
+      "era": "1532 — PERU",
+      "zoom": 1
+    },
+    {
+      "text": "سونا آیا۔ ہسپانویوں نے انکا فن پارے پگھلا کر چھ ٹن سے زیادہ کی اینٹیں بنا دیں۔ مگر جولائی 1533 میں اتاہوالپا کو پھر بھی مار دیا گیا۔",
+      "q": "goldsmith melting metal fire",
+      "headline": "THE RANSOM ROOM",
+      "zoom": -1
+    },
+    {
+      "text": "پھر دنیا نے ایک چال چلی: اتنا بھاری سونا کون اٹھائے؟ کاغذ کا نوٹ چلاؤ، وعدہ یہ کہ اس کے پیچھے سونا ہے۔ مگر وعدے بھی ٹوٹتے ہیں۔",
+      "q": "old banknotes counting hands",
+      "zoom": 1
+    },
+    {
+      "text": "1944 میں چوالیس ملکوں نے طے کیا: سب کی کرنسی ڈالر سے بندھے گی، اور ڈالر سونے سے، پینتیس ڈالر فی اونس۔",
+      "q": "bank vault door opening",
+      "era": "1944 — BRETTON WOODS",
+      "zoom": -1
+    },
+    {
+      "text": "مگر باہر کے ڈالر امریکی سونے سے بڑھ گئے۔ تو 15 اگست 1971 کو صدر نکسن نے دوسرے ملکوں کو ڈالر کے بدلے سونا دینا بند کر دیا۔ اب نوٹ کے پیچھے صرف بھروسا تھا۔",
+      "q": "dollar bills close up",
+      "era": "15 AUGUST 1971",
+      "zoom": 1
+    },
+    {
+      "text": "پھر بھی، ورلڈ گولڈ کونسل کے مطابق 2022 سے 2024 تک مرکزی بینکوں نے ہر سال ایک ہزار ٹن سے زیادہ سونا خریدا، پہلے کی اوسط سے دوگنا۔",
+      "q": "gold reserve bars in vault",
+      "headline": "THE BANKS ARE STILL BUYING",
+      "zoom": -1
+    },
+    {
+      "text": "اور ہمارے گھر؟ ورلڈ گولڈ کونسل کا اندازہ ہے کہ بھارت کے گھرانوں میں تقریباً اکتیس ہزار ٹن سونا ہے، امریکہ کے سرکاری ذخیرے سے قریب چار گنا۔",
+      "q": "gold jewellery shop display",
+      "era": "TODAY",
+      "zoom": 1
+    },
+    {
+      "text": "پاکستان میں سونا آج بھی تولے میں بکتا ہے، قریب پونے بارہ گرام۔ اور ماں جو سونا بیٹی کو دیتی ہے، وہ زیور کم، سہارا زیادہ ہوتا ہے۔",
+      "q": "jeweller weighing gold scale",
+      "zoom": -1
+    },
+    {
+      "text": "تو سونا ہمیں دیوانہ کیوں کرتا ہے؟ کیونکہ یہ کم ہے، کبھی گلتا سڑتا نہیں، اور اسے کسی حکومت کے وعدے کی ضرورت نہیں۔ نوٹ ایک وعدہ ہے، سونا ایک چیز۔",
+      "q": "gold ring on open palm",
+      "zoom": 1
+    },
+    {
+      "text": "اگلی مہر بند کہانی کوئلے کی ہے: وہ کالا پتھر جس نے دنیا کو جلا دیا۔ اور سوال: آپ کے گھر کا سب سے پرانا زیور کس کا ہے، نانی کا یا دادی کا؟ کمنٹ میں بتائیے۔",
+      "q": "burning coal embers close up",
+      "zoom": -1
+    }
+  ],
+  "shorts": [
+    {
+      "phrases": [
+        1,
+        3
+      ],
+      "title": "دنیا کا سارا سونا ایک چھوٹے سے مکعب میں؟ | The Sealed Histories",
+      "tags": "history of gold,gold history urdu,urdu documentary,history shorts,sone ki tareekh,تاریخ کی کہانیاں"
+    },
+    {
+      "phrases": [
+        9,
+        10
+      ],
+      "title": "منسا موسیٰ — وہ بادشاہ جس کے سونے سے قاہرہ کا بازار گر گیا | The Sealed Histories",
+      "tags": "mansa musa,mansa musa gold cairo,mali empire,history shorts urdu,urdu documentary,تاریخ"
+    }
+  ]
+}
