@@ -38,7 +38,13 @@ export type SpecPanel = {
   // leaves when the next chapter starts unless `keep` (a spine element that carries over)
   until?: number;
   keep?: boolean;
+  // fake UI window instead of a card (see WindowPanel): `lines` type in over the beat
+  kind?: PanelKind;
+  lines?: string[];
+  url?: string; // browser address pill (falls back to `sub`)
+  typeBeats?: number; // typing spreads over this many beats from the pop (default 1)
 };
+export type PanelKind = "card" | "terminal" | "browser" | "phone";
 export type SpecEdge = {
   id: string;
   path: string;
@@ -581,6 +587,22 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           // pop flash, or the emphasis pulse while the narrator says the panel's name
           const flash = Math.max(0, 1 - (frame - appearF(p)) / 26, 0.8 * emphasis(p.title));
           const c = col(p.color || spec.accentPerBeat?.[p.beat]);
+          if (p.kind && p.kind !== "card")
+            return (
+              <WindowPanel
+                key={p.id}
+                p={p}
+                kind={p.kind}
+                frame={frame}
+                fps={fps}
+                beats={beats}
+                popF={appearF(p)}
+                transform={`scale(${(0.72 + 0.28 * s) * (0.9 + 0.1 * alive)})`}
+                opacity={s * alive}
+                flash={flash}
+                accent={c}
+              />
+            );
           return (
             <div
               key={p.id}
@@ -803,5 +825,337 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         </Sequence>
       ))}
     </AbsoluteFill>
+  );
+};
+
+// ---------- window panels (kind: terminal | browser | phone)
+// A fake UI window that is the stage of the explanation: the real command, request or app
+// screen, its `lines` typing in over the beat it pops on (or `typeBeats` beats).
+// Rendered inside the diagram group like any panel, so it obeys lifetimes, scene exits,
+// the scene ease-in and the takeaways shrink; occupies exactly x,y,w,h (border-box) so a
+// status badge lands on its corner.
+// GEOMETRY CONTRACT — check-spec.mjs (windowNeeds) mirrors every number below so a spec whose
+// lines would not fit fails validation with the needed size instead of clipping. Keep in step.
+const WIN_BORDER = 1.5;
+const MONO_ADV = 0.6; // JetBrains Mono advance width, em
+const TERM = { bar: 34, padY: 12, padX: 16, font: 16, lineH: 25 };
+const BROW = { bar: 44, padTop: 10, heading: 34, padBottom: 12, padX: 18, font: 16, lineH: 25 };
+const PHONE = { bezel: 8, status: 28, header: 44, listPad: 4, home: 16, padX: 16, font: 15, rowH: 36 };
+const PHONE_SCREEN = "#0f1727"; // a step lighter than the bezel so the notch reads
+const TL_DOTS = ["#f87171", "#fbbf24", "#34d399"]; // traffic lights
+
+type WindowPanelProps = {
+  p: SpecPanel;
+  kind: Exclude<PanelKind, "card">;
+  frame: number;
+  fps: number;
+  beats: Beat[];
+  popF: number; // frame the panel pops on — typing starts just after it
+  transform: string;
+  opacity: number;
+  flash: number;
+  accent: string;
+};
+
+// how many characters of `lines` are visible at `frame` — deterministic, no state
+const typedChars = (
+  lines: string[],
+  frame: number,
+  fps: number,
+  beats: Beat[],
+  beat: number,
+  popF: number,
+  typeBeats: number
+): number => {
+  const total = lines.reduce((n, l) => n + l.length, 0);
+  const lb = Math.min(beats.length - 1, beat + Math.max(1, Math.floor(typeBeats)) - 1);
+  const endMs = (beats[lb]?.startMs ?? 0) + (beats[lb]?.ms ?? 0);
+  const t0 = popF + 8; // let the pop settle first
+  const t1 = Math.max(Math.round((endMs / 1000) * fps) - 4, t0 + 1);
+  return Math.round(
+    interpolate(frame, [t0, t1], [0, total], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+  );
+};
+
+const TrafficLights: React.FC = () => (
+  <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+    {TL_DOTS.map((d) => (
+      <span key={d} style={{ width: 12, height: 12, borderRadius: 6, background: d, opacity: 0.85 }} />
+    ))}
+  </div>
+);
+
+const WindowPanel: React.FC<WindowPanelProps> = ({
+  p,
+  kind,
+  frame,
+  fps,
+  beats,
+  popF,
+  transform,
+  opacity,
+  flash,
+  accent,
+}) => {
+  const lines = p.lines ?? [];
+  let left = typedChars(lines, frame, fps, beats, p.beat, popF, p.typeBeats ?? 1);
+  // per line: the visible slice, and which line the cursor sits on
+  let cursorLine = lines.length - 1;
+  const shown = lines.map((l, i) => {
+    const n = Math.min(l.length, Math.max(0, left));
+    if (left >= 0 && left < l.length && cursorLine === lines.length - 1) cursorLine = i;
+    left -= l.length;
+    return l.slice(0, n);
+  });
+  // a line is on screen once typing has reached it (an empty line counts as reached)
+  const reached = (i: number) => i <= cursorLine;
+  const cursorOn = Math.floor(frame / 8) % 2 === 0;
+
+  const frameStyle: React.CSSProperties = {
+    position: "absolute",
+    left: p.x,
+    top: p.y,
+    width: p.w,
+    height: p.h,
+    boxSizing: "border-box",
+    transform,
+    opacity,
+    border: `${WIN_BORDER}px solid ${flash > 0 ? accent : BORDER}`,
+    boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${accent}55` : "0 10px 30px #00000088",
+    overflow: "hidden",
+    display: "flex",
+    flexDirection: "column",
+  };
+  const lineStyle = (lineH: number, font: number): React.CSSProperties => ({
+    height: lineH,
+    lineHeight: `${lineH}px`,
+    fontFamily: MONO,
+    fontSize: font,
+    whiteSpace: "pre",
+    flexShrink: 0,
+  });
+
+  if (kind === "terminal") {
+    return (
+      <div style={{ ...frameStyle, background: BG, borderRadius: 12 }}>
+        <div
+          style={{
+            height: TERM.bar,
+            flexShrink: 0,
+            boxSizing: "border-box",
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            padding: "0 14px",
+            background: PANEL,
+            borderBottom: `1px solid ${BORDER}`,
+          }}
+        >
+          <TrafficLights />
+          <span style={{ fontFamily: MONO, fontSize: 13, color: SUB, whiteSpace: "nowrap" }}>{p.title}</span>
+        </div>
+        <div style={{ padding: `${TERM.padY}px ${TERM.padX}px`, display: "flex", flexDirection: "column" }}>
+          {shown.map((t, i) => {
+            if (!reached(i)) return null;
+            const prompt = lines[i].startsWith("$ ");
+            const head = prompt ? t.slice(0, 2) : "";
+            const body = prompt ? t.slice(2) : t;
+            return (
+              <div key={i} style={{ ...lineStyle(TERM.lineH, TERM.font), color: prompt ? TEXT : SUB }}>
+                {head ? <span style={{ color: accent, fontWeight: 700 }}>{head}</span> : null}
+                {body}
+                {i === cursorLine ? (
+                  <span
+                    style={{
+                      display: "inline-block",
+                      width: TERM.font * MONO_ADV,
+                      height: TERM.font + 2,
+                      marginLeft: 1,
+                      verticalAlign: "middle",
+                      background: accent,
+                      opacity: cursorOn ? 0.9 : 0,
+                    }}
+                  />
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === "browser") {
+    const url = p.url ?? p.sub ?? "";
+    return (
+      <div style={{ ...frameStyle, background: "#0d1420", borderRadius: 12 }}>
+        <div
+          style={{
+            height: BROW.bar,
+            flexShrink: 0,
+            boxSizing: "border-box",
+            display: "flex",
+            alignItems: "center",
+            gap: 16,
+            padding: "0 14px",
+            background: PANEL,
+            borderBottom: `1px solid ${BORDER}`,
+          }}
+        >
+          <TrafficLights />
+          <div
+            style={{
+              flex: 1,
+              height: 26,
+              borderRadius: 13,
+              background: BG,
+              border: `1px solid ${BORDER}`,
+              boxSizing: "border-box",
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "0 12px",
+              fontFamily: MONO,
+              fontSize: 13,
+              color: SUB,
+              whiteSpace: "nowrap",
+            }}
+          >
+            <span style={{ width: 7, height: 7, borderRadius: 4, background: accent, flexShrink: 0 }} />
+            {url}
+          </div>
+        </div>
+        <div
+          style={{
+            padding: `${BROW.padTop}px ${BROW.padX}px ${BROW.padBottom}px`,
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
+          <div
+            style={{
+              height: BROW.heading,
+              lineHeight: `${BROW.heading}px`,
+              flexShrink: 0,
+              fontSize: 19,
+              fontWeight: 800,
+              color: TEXT,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {p.title}
+          </div>
+          {shown.map((t, i) =>
+            reached(i) ? (
+              <div key={i} style={{ ...lineStyle(BROW.lineH, BROW.font), color: i === 0 ? TEXT : SUB }}>
+                {t}
+              </div>
+            ) : null
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // phone: device frame → screen (status bar + notch, app header, list rows, home bar)
+  return (
+    <div style={{ ...frameStyle, background: "#05080f", borderRadius: 38, padding: PHONE.bezel }}>
+      <div
+        style={{
+          flex: 1,
+          borderRadius: 30,
+          background: PHONE_SCREEN,
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          position: "relative",
+        }}
+      >
+        <div
+          style={{
+            height: PHONE.status,
+            flexShrink: 0,
+            boxSizing: "border-box",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "0 22px",
+            fontFamily: MONO,
+            fontSize: 12,
+            fontWeight: 700,
+            color: TEXT,
+            position: "relative",
+          }}
+        >
+          <span>9:41</span>
+          <span
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: 0,
+              width: 84,
+              height: 20,
+              marginLeft: -42,
+              borderRadius: "0 0 12px 12px",
+              background: "#000",
+            }}
+          />
+          <span style={{ width: 20, height: 10, borderRadius: 3, border: `1.5px solid ${SUB}`, boxSizing: "border-box", padding: 1 }}>
+            <span style={{ display: "block", width: "70%", height: "100%", borderRadius: 1, background: TEXT }} />
+          </span>
+        </div>
+        <div
+          style={{
+            height: PHONE.header,
+            flexShrink: 0,
+            boxSizing: "border-box",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            padding: `0 ${PHONE.padX}px`,
+            background: PANEL,
+            borderBottom: `1px solid ${BORDER}`,
+          }}
+        >
+          <span style={{ width: 4, height: 20, borderRadius: 2, background: accent, flexShrink: 0 }} />
+          <span style={{ fontSize: 18, fontWeight: 800, color: TEXT, whiteSpace: "nowrap" }}>{p.title}</span>
+        </div>
+        <div style={{ padding: `${PHONE.listPad}px 0`, display: "flex", flexDirection: "column" }}>
+          {shown.map((t, i) =>
+            reached(i) ? (
+              <div
+                key={i}
+                style={{
+                  ...lineStyle(PHONE.rowH, PHONE.font),
+                  boxSizing: "border-box",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 10,
+                  padding: `0 ${PHONE.padX}px`,
+                  borderBottom: "1px solid #1a2436",
+                  color: TEXT,
+                }}
+              >
+                <span style={{ width: 7, height: 7, borderRadius: 4, background: accent, flexShrink: 0 }} />
+                {t}
+              </div>
+            ) : null
+          )}
+        </div>
+        <span
+          style={{
+            position: "absolute",
+            left: "50%",
+            bottom: 6,
+            width: 90,
+            height: 4,
+            marginLeft: -45,
+            borderRadius: 2,
+            background: SUB,
+            opacity: 0.6,
+          }}
+        />
+      </div>
+    </div>
   );
 };

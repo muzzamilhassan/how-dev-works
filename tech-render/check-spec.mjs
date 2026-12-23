@@ -82,6 +82,76 @@ if (spec.scenes && !(Array.isArray(spec.chapters) && spec.chapters.length >= 2))
 if (spec.hook) checkBeat('hook', spec.hook.beat);
 if (spec.takeawaysBeat) checkBeat('takeawaysBeat', spec.takeawaysBeat);
 
+// window panels (kind terminal/browser/phone): fake UI windows whose `lines` type in.
+// windowNeeds() mirrors the GEOMETRY CONTRACT in src/DiagramExplainer.tsx (TERM/BROW/PHONE,
+// WIN_BORDER, MONO_ADV) — keep in step. Lines that would not fit are an error with the size
+// needed, never a silent clip. Sans width (titles in browser/phone) is a safe overestimate.
+const KINDS = ['card', 'terminal', 'browser', 'phone'];
+const MAX_LINES = 12;
+const MAX_LINE_CHARS = 60;
+const MONO_ADV = 0.6;
+const SANS_ADV = 0.72;
+const windowNeeds = (p) => {
+  const lines = p.lines || [];
+  const n = lines.length;
+  const longest = lines.reduce((m, l) => Math.max(m, String(l).length), 0);
+  const title = String(p.title || '').length;
+  const B = 3; // 1.5px border, both sides
+  if (p.kind === 'terminal') return {
+    h: B + 34 + 2 * 12 + 25 * n,
+    w: Math.max(B + 2 * 16 + (longest + 1) * 16 * MONO_ADV, B + 2 * 14 + 52 + 14 + title * 13 * MONO_ADV),
+  };
+  if (p.kind === 'browser') {
+    const url = String(p.url ?? p.sub ?? '').length;
+    return {
+      h: B + 44 + 10 + 34 + 12 + 25 * n,
+      w: Math.max(B + 2 * 18 + longest * 16 * MONO_ADV, B + 2 * 18 + title * 19 * SANS_ADV,
+        B + 2 * 14 + 52 + 16 + 2 * 12 + 7 + 8 + url * 13 * MONO_ADV),
+    };
+  }
+  return { // phone: bezel 8, status 28, header 44, list padding 4+4, home 16, rows 36
+    h: B + 2 * 8 + 28 + 44 + 2 * 4 + 16 + 36 * n,
+    w: Math.max(B + 2 * 8 + 2 * 16 + 7 + 10 + longest * 15 * MONO_ADV, B + 2 * 8 + 2 * 16 + 4 + 10 + title * 18 * SANS_ADV),
+  };
+};
+const checkWindow = (w, p) => {
+  if (p.kind !== undefined && !KINDS.includes(p.kind)) {
+    errors.push(`${w}: kind "${p.kind}" not in ${KINDS.join('/')}`);
+    return;
+  }
+  const isWin = p.kind !== undefined && p.kind !== 'card';
+  if (!isWin) {
+    for (const k of ['lines', 'url', 'typeBeats'])
+      if (p[k] !== undefined) errors.push(`${w}: ${k} only works on kind terminal/browser/phone (this is a card)`);
+    return;
+  }
+  if (!Array.isArray(p.lines) || p.lines.length < 1 || p.lines.length > MAX_LINES) {
+    errors.push(`${w}: kind ${p.kind} needs lines[] with 1–${MAX_LINES} entries`);
+    return;
+  }
+  p.lines.forEach((l, j) => {
+    if (typeof l !== 'string') errors.push(`${w}.lines[${j}]: must be a string`);
+    else if (l.length > MAX_LINE_CHARS) errors.push(`${w}.lines[${j}]: ${l.length} chars — max ${MAX_LINE_CHARS}`);
+  });
+  if (p.url !== undefined) {
+    if (p.kind !== 'browser') errors.push(`${w}: url only works on kind browser`);
+    else if (typeof p.url !== 'string' || !p.url.trim() || p.url.length > MAX_LINE_CHARS) errors.push(`${w}: url 1–${MAX_LINE_CHARS} chars`);
+  }
+  if (p.typeBeats !== undefined) {
+    if (!Number.isInteger(p.typeBeats) || p.typeBeats < 1) errors.push(`${w}: typeBeats=${p.typeBeats} must be an integer ≥ 1`);
+    else if (Number.isInteger(p.beat)) {
+      const [, end] = lifetime(p);
+      if (p.beat + p.typeBeats > end) errors.push(`${w}: typeBeats=${p.typeBeats} types past the panel's exit (on screen beats ${p.beat}–${end - 1}) — max ${end - p.beat}`);
+    }
+  }
+  if (typeof p.w === 'number' && typeof p.h === 'number') {
+    const need = windowNeeds(p);
+    const nh = Math.ceil(need.h), nw = Math.ceil(need.w);
+    if (p.h < nh) errors.push(`${w}: ${p.kind} with ${p.lines.length} line(s) needs h ≥ ${nh} (has ${p.h}) — raise h or cut lines`);
+    if (p.w < nw) errors.push(`${w}: ${p.kind} needs w ≥ ${nw} for its longest line/title/url (has ${p.w}) — widen it or shorten the text`);
+  }
+};
+
 // panels: bounds, unique ids, overlap warnings
 const ids = new Set();
 const rects = [];
@@ -103,6 +173,7 @@ const rects = [];
   if (p.y + p.h > H - 140) warns.push(`${w}: y+h=${p.y + p.h} enters caption band (keep above y≈940)`);
   checkLife(w, p);
   checkAtWord(w, p);
+  checkWindow(w, p);
   rects.push({ id: p.id, ...p });
   useColor(w, p.color);
 });

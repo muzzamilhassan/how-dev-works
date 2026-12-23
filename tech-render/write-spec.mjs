@@ -52,7 +52,9 @@ Return ONLY valid minified-or-pretty JSON (no markdown fences, no commentary) wi
  "badges": [{ "t": "01 · WORD", "beat": 1, "color": "cyan" } ], "badgeFadeBeat": <beat>,
  "headlines": [{ "beat": <int>, "parts": [{ "t": "plain " }, { "t": "TINTED", "tint": true }] } ],
  "panels": [{ "id": "kebab-id", "title": "UPPER TITLE", "sub": "mono detail", "badge": "01",
-              "x": 0, "y": 0, "w": 240, "h": 100, "beat": <int>, "atWord": <int, optional>, "db": false, "color": "cyan", "keep": false } ],
+              "x": 0, "y": 0, "w": 240, "h": 100, "beat": <int>, "atWord": <int, optional>, "db": false, "color": "cyan", "keep": false },
+            { "id": "kebab-id", "kind": "terminal|browser|phone", "title": "window title", "url": "browser only",
+              "lines": ["$ real command", "real output"], "typeBeats": 1, "x": 0, "y": 0, "w": 420, "h": 170, "beat": <int>, "atWord": <int, optional> } ],
  "edges": [{ "id": "e-id", "path": "M x y L x y", "beat": <int>, "atWord": <int, optional>, "color": "green",
              "label": "<=10 chars", "lx": 0, "ly": 0, "dash": false, "pulse": true, "keep": false } ],
  "takeaways": [{ "t": "<=55 chars", "color": "green" } ],
@@ -81,6 +83,18 @@ HOUSE LAW (from channel research — never violate):
   → panel TABLE HEAP atWord 8 ("table."), edge "scan" atWord 5). Give atWord to every element whose name or action
   is spoken in its beat; omit it and same-beat elements just pop a few frames apart. Must be < that beat's word count.
   An edge INTO a panel that pops on a word should use the same or a later atWord, so the arrow never lands on empty space.
+- window panels ("kind"): a panel can be a fake UI window whose "lines" type in, character by character, while
+  the narration of its beat plays (over "typeBeats" beats if set). Omit kind for a normal card. Use one at the
+  moment the narration talks about the REAL artifact: the command being run, the HTTP request or response, the
+  query and its result, the app screen the user sees. 1-3 per chapter max; the rest of the scene stays cards.
+  terminal: title = shell/tab name ("zsh — api"); lines that start with "$ " are commands (prompt in accent
+  color), other lines are output. browser: "url" in the address bar, title = page heading, lines = page/JSON
+  body. phone: title = app screen name, lines = list rows / notifications.
+  lines: 1-12, each <= 60 chars, SHORT and REAL (real flags, real status codes, real numbers; no lorem ipsum).
+  Size so the lines fit (the checker errors with the size needed): terminal h >= 61 + 25*lines,
+  browser h >= 103 + 25*lines, phone h >= 115 + 36*lines; w >= 45 + 9.6*longest line (terminal/browser),
+  w >= 70 + 9*longest line (phone). Typical: terminal/browser 380-620 wide, phone 260-320 wide x 380-560 tall.
+  A status may sit on a window (it pins to the window's top-right corner).
 - edges: 4-40 (scenes:true: only between panels on screen together). Paths are absolute SVG: "M x y L x y" or "M x y C x1 y1 x2 y2 x y".
   Draw structure edges in the beat the structure appears; the ONE edge being discussed gets "pulse": true on its own beat.
   Every edge with a label needs lx,ly near its midpoint. Return/ack edges may curve over the top (control points y≈200-260).
@@ -112,6 +126,7 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
  "headlines":[{"beat":0,"parts":[{"t":"Find "},{"t":"one row","tint":true},{"t":" in a billion."}]},{"beat":3,"parts":[{"t":"Start at the "},{"t":"root.","tint":true}]}],
  "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","x":110,"y":450,"w":270,"h":110,"beat":1,"atWord":8,"db":true,"color":"red"},
            {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","x":1130,"y":260,"w":250,"h":100,"beat":2,"color":"cyan","keep":true},
+           {"id":"psql","kind":"terminal","title":"psql — shop","lines":["$ EXPLAIN SELECT * FROM users","    WHERE id = 42;","Seq Scan on users","  rows=1000000000 cost=0..2.1M"],"x":450,"y":420,"w":420,"h":170,"beat":1,"color":"red"},
            {"id":"leaf2","title":"LEAF β","sub":"rows 17–77","x":1070,"y":630,"w":200,"h":95,"beat":2,"db":true,"color":"cyan","keep":true}],
  "edges":[{"id":"scan","path":"M 300 560 C 320 640 180 640 195 562","beat":1,"atWord":5,"color":"red","dash":true,"label":"scan all","lx":245,"ly":700},
           {"id":"q1","path":"M 1290 330 C 1360 380 1395 400 1400 450","beat":3,"color":"amber","pulse":true,"label":"42 > 35 →","lx":1495,"ly":402}],
