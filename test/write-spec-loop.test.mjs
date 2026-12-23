@@ -1,0 +1,80 @@
+// tech-render/write-spec.mjs main loop, end to end against a scripted fake Groq
+// (test/fixtures/mock-groq.mjs): generate → check-spec fails on items → targeted repair →
+// check passes → spec registered in specs/index.json. Runs in a temp copy of tech-render's
+// scripts so the real specs/ and index.json are never touched.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import { ROOT, tmpDir, readJson, writeJson, clone } from './helpers.mjs';
+
+const RENDER = path.join(ROOT, 'tech-render');
+const MOCK = pathToFileURL(path.join(ROOT, 'test', 'fixtures', 'mock-groq.mjs')).href;
+const SPEC = readJson(path.join(RENDER, 'specs', '2026-12-24-why-is-my-query-slow.json'));
+const dirs = [];
+after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
+
+function setup(replies) {
+  const work = tmpDir('hdw-ws-');
+  const mock = tmpDir('hdw-mock-');
+  dirs.push(work, mock);
+  for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs']) fs.copyFileSync(path.join(RENDER, f), path.join(work, f));
+  writeJson(path.join(work, 'specs', 'index.json'), { specs: [] });
+  replies.forEach((r, i) => fs.writeFileSync(path.join(mock, `reply-${i + 1}.txt`), typeof r === 'string' ? r : JSON.stringify(r)));
+  const run = spawnSync(process.execPath, ['--import', MOCK, 'write-spec.mjs', '--topic', 'Why Is My Query Slow?', '--longform', '--out', 'specs/t.json'], {
+    cwd: work, encoding: 'utf8', env: { ...process.env, GROQ_API_KEY: 'test-key', GEMINI_API_KEY: '', MOCK_DIR: mock },
+  });
+  const requests = fs.readdirSync(mock).filter((f) => f.startsWith('request-')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(mock, f), 'utf8')));
+  return { work, run, out: (run.stdout || '') + (run.stderr || ''), requests };
+}
+
+test('item errors are fixed by a targeted repair request, not a full resend', () => {
+  const bad = clone(SPEC);
+  bad.edges[0].path = 'M 5 5 C 1540 570 1460 560 1420 500';
+  bad.statuses[0].atWord = 99;
+  const { work, run, out, requests } = setup([
+    '```json\n' + JSON.stringify(bad) + '\n```',                       // generation (fenced, like models do)
+    { 'edges[0]': SPEC.edges[0], 'statuses[0]': SPEC.statuses[0] },    // repair reply
+  ]);
+  assert.equal(run.status, 0, out);
+  assert.match(out, /targeted repair 1\/3: edges\[0\], statuses\[0\]/);
+  assert.match(out, /repair: fixed 2, dropped 0, ignored 0/);
+  assert.equal(requests.length, 2);
+  const repairText = requests[1].messages.map((m) => m.content).join('');
+  assert.ok(repairText.length < 14000, `repair request ${repairText.length} chars`);
+  assert.ok(!repairText.includes(SPEC.beats[50].text), 'the repair request must not resend the whole spec');
+  assert.equal(requests[1].model, 'openai/gpt-oss-120b');
+  const idx = readJson(path.join(work, 'specs', 'index.json'));
+  assert.equal(idx.specs[0].file, 'specs/t.json');
+  assert.equal(idx.specs[0].status, 'new');
+  assert.deepEqual(readJson(path.join(work, 'specs', 't.json')).edges[0], SPEC.edges[0]);
+});
+
+test('a whole-spec error (too short) triggers a fresh rewrite carrying the reason, no old JSON', () => {
+  const short = clone(SPEC);
+  short.beats = short.beats.slice(0, 30);
+  short.longform = true;
+  const { run, out, requests } = setup([JSON.stringify(short), JSON.stringify(SPEC)]);
+  assert.equal(run.status, 0, out);
+  assert.match(out, /not item-level — next attempt rewrites the spec/);
+  assert.equal(requests.length, 2);
+  const second = requests[1].messages[1].content;
+  assert.match(second, /rejected for these reasons/);
+  assert.ok(!second.includes(short.beats[5].text), 'the rewrite request must not carry the old spec');
+});
+
+test('a repair that never works gives up after 3 rounds per attempt and exits 1', () => {
+  const bad = clone(SPEC);
+  bad.edges[0].path = 'M 5 5 C 1540 570 1460 560 1420 500';
+  const same = { 'edges[0]': bad.edges[0] };
+  // 3 generations × (1 generate + 3 repairs) = 12 calls, all still broken
+  const replies = [];
+  for (let g = 0; g < 3; g++) replies.push(JSON.stringify(bad), same, same, same);
+  const { run, out, requests } = setup(replies);
+  assert.equal(run.status, 1, out);
+  assert.match(out, /repairs exhausted/);
+  assert.match(out, /spec still failing after retries/);
+  assert.equal(requests.length, 12);
+});

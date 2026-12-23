@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { UNIVERSE_PROMPT } from './universe.mjs';
+import { parseCheckErrors, buildRepairPrompt, applyRepair } from './repair-spec.mjs';
 
 const arg = (name, def) => {
   const i = process.argv.indexOf('--' + name);
@@ -225,18 +226,15 @@ function parseJSONLoose(text) {
   return JSON.parse(t.slice(a, b + 1));
 }
 
-// priorOutput is the previous attempt's text, held in memory — NOT re-read from specPath:
-// after an unparseable reply nothing was written there, so reading it crashed with ENOENT
-// (or, worse, fed back a stale spec left over from an earlier run).
-async function generate(topic, priorErrors, priorOutput) {
+// A fresh generation never resends an earlier spec (a longform spec + the instructions is
+// over Groq's free-tier 8000 tokens/request). lessons = short notes on what made the last
+// spec fail as a whole (too short, unparseable ...), so the rewrite avoids it.
+async function generate(topic, lessons) {
   const user = [
     waveNote ? 'TREND CONTEXT:\n' + waveNote + '\nHook rule for waves: ride the attention, teach the evergreen machine underneath.' : '',
-    priorOutput
-      ? 'Your previous JSON for this topic failed validation. Here it is — fix ONLY these errors and return the FULL corrected JSON:\n' + priorErrors
-      : '',
+    lessons ? 'A previous attempt at this topic was rejected for these reasons — avoid them:\n' + lessons : '',
     'TOPIC: ' + topic,
-    'TARGET: ' + (longform ? 'longform YouTube episode' : 'short demo episode'),
-    priorOutput ? '\nPREVIOUS JSON:\n' + String(priorOutput).slice(0, 24000) : ''
+    'TARGET: ' + (longform ? 'longform YouTube episode' : 'short demo episode')
   ].filter(Boolean).join('\n\n');
   return callLLM([
     { role: 'system', content: 'You are a senior engineer + YouTube scriptwriter for a diagram-animation channel.\n' + STYLE_RULES + '\n' + UNIVERSE_PROMPT + '\n' + SCHEMA_RULES + '\n' + FEWSHOT },
@@ -244,36 +242,62 @@ async function generate(topic, priorErrors, priorOutput) {
   ]);
 }
 
-// ---------- main
+function runCheck(s) {
+  fs.writeFileSync(specPath, JSON.stringify(s, null, 2));
+  const chk = spawnSync('node', ['check-spec.mjs', specPath], { encoding: 'utf8', shell: process.platform === 'win32' });
+  return { ok: chk.status === 0, out: (chk.stderr || '') + (chk.stdout || ''), stdout: chk.stdout || '' };
+}
+
+// ---------- main: up to 3 fresh generations; each gets up to 3 targeted repair rounds
+const GENERATIONS = 3;
+const REPAIR_ROUNDS = 3;
 const specPath = outArg || path.join('specs', `${today}-${slug(topic)}.json`);
-let errors = null;
 let spec = null;
-let prevOutput = null;
-for (let attempt = 0; attempt < 3; attempt++) {
+let lessons = '';
+for (let attempt = 0; attempt < GENERATIONS && !spec; attempt++) {
   process.stdout.write(`[write-spec] generating (attempt ${attempt + 1})...\n`);
-  const raw = await generate(topic, errors, prevOutput);
+  let cand;
   try {
-    spec = parseJSONLoose(raw);
+    cand = parseJSONLoose(await generate(topic, lessons));
   } catch (e) {
-    errors = 'JSON parse error: ' + e.message;
-    prevOutput = raw;
-    console.error('[write-spec] ' + errors);
+    lessons = 'The reply was not valid JSON (' + String(e.message).slice(0, 120) + '). Reply with the JSON object only.';
+    console.error('[write-spec] ' + lessons);
     continue;
   }
-  spec.id = spec.id || `${today}-${slug(topic)}`;
-  spec.voice = spec.voice || 'en-US-GuyNeural';
-  spec.rate = spec.rate || '+6%';
-  if (waveNote) spec.waveNote = waveNote;
-  fs.writeFileSync(specPath, JSON.stringify(spec, null, 2));
-  const chk = spawnSync('node', ['check-spec.mjs', specPath], { encoding: 'utf8', shell: process.platform === 'win32' });
-  if (chk.status === 0) {
-    console.log((chk.stdout || '').trim());
-    break;
+  cand.id = cand.id || `${today}-${slug(topic)}`;
+  cand.voice = cand.voice || 'en-US-GuyNeural';
+  cand.rate = cand.rate || '+6%';
+  if (waveNote) cand.waveNote = waveNote;
+
+  for (let round = 0; ; round++) {
+    const chk = runCheck(cand);
+    if (chk.ok) { console.log(chk.stdout.trim()); spec = cand; break; }
+    const { targeted, global } = parseCheckErrors(chk.out);
+    console.error('[write-spec] check failed:\n' + chk.out.trim().split(/\r?\n/).filter((l) => l.includes('ERROR')).slice(0, 12).join('\n'));
+    if (global.length || !targeted.size) {
+      // whole-spec problem (length, structure ...): item patches cannot fix it → rewrite
+      lessons = (global.length ? global : ['check-spec failed']).map((m) => '- ' + m).join('\n').slice(0, 1500);
+      console.error('[write-spec] not item-level — next attempt rewrites the spec');
+      break;
+    }
+    if (round >= REPAIR_ROUNDS) {
+      lessons = '- the layout had errors that item repairs could not fix: ' + [...targeted.keys()].join(', ');
+      console.error('[write-spec] repairs exhausted — next attempt rewrites the spec');
+      break;
+    }
+    const keys = [...targeted.keys()];
+    process.stdout.write(`[write-spec] targeted repair ${round + 1}/${REPAIR_ROUNDS}: ${keys.join(', ')}\n`);
+    let reply;
+    try {
+      reply = parseJSONLoose(await callLLM(buildRepairPrompt(cand, targeted)));
+    } catch (e) {
+      console.error('[write-spec] repair reply unusable: ' + String(e.message).slice(0, 160));
+      continue; // counts as a round; the check above reruns on the unchanged spec
+    }
+    const r = applyRepair(cand, keys, reply);
+    console.error(`[write-spec] repair: fixed ${r.applied.length}, dropped ${r.dropped.length}${r.dropped.length ? ' (' + r.dropped.join(', ') + ')' : ''}, ignored ${r.ignored.length}`);
+    cand = r.spec;
   }
-  errors = (chk.stderr || '') + (chk.stdout || '');
-  prevOutput = JSON.stringify(spec, null, 2);
-  console.error('[write-spec] check failed — feeding errors back for repair:\n' + errors.trim().slice(0, 600));
-  spec = null;
 }
 if (!spec) { console.error('[write-spec] spec still failing after retries'); process.exit(1); }
 
