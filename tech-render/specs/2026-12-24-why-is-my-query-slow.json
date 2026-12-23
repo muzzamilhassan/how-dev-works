@@ -1,0 +1,1917 @@
+{
+  "id": "2026-12-24-why-is-my-query-slow",
+  "title": "Why Is My Query Slow? Indexes, EXPLAIN and the Query Planner",
+  "longform": true,
+  "voice": "en-US-GuyNeural",
+  "rate": "+6%",
+  "accentPerBeat": [
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan"
+  ],
+  "scenes": true,
+  "chapters": [
+    {
+      "beat": 0,
+      "label": "THE PROBLEM"
+    },
+    {
+      "beat": 10,
+      "label": "FULL SCAN"
+    },
+    {
+      "beat": 23,
+      "label": "THE INDEX"
+    },
+    {
+      "beat": 40,
+      "label": "THE PLANNER"
+    },
+    {
+      "beat": 54,
+      "label": "THE TRAPS"
+    },
+    {
+      "beat": 68,
+      "label": "N+1 QUERIES"
+    },
+    {
+      "beat": 83,
+      "label": "COLUMN ORDER"
+    },
+    {
+      "beat": 96,
+      "label": "RECAP"
+    }
+  ],
+  "statuses": [
+    {
+      "panel": "phone0",
+      "beat": 7,
+      "atWord": 7,
+      "t": "2.1 s",
+      "tone": "warn"
+    },
+    {
+      "panel": "explain1",
+      "beat": 19,
+      "atWord": 6,
+      "t": "1984 ms",
+      "tone": "err"
+    },
+    {
+      "panel": "leaf2",
+      "beat": 32,
+      "atWord": 2,
+      "t": "USER 42 · 40 ROWS",
+      "tone": "ok"
+    },
+    {
+      "panel": "explain2",
+      "beat": 38,
+      "atWord": 14,
+      "t": "0.2 ms",
+      "tone": "ok"
+    },
+    {
+      "panel": "planB3",
+      "beat": 47,
+      "atWord": 14,
+      "t": "WINNER",
+      "tone": "ok"
+    },
+    {
+      "panel": "deliv3",
+      "beat": 51,
+      "atWord": 16,
+      "t": "SEQ SCAN WINS",
+      "tone": "info"
+    },
+    {
+      "panel": "wild4",
+      "beat": 58,
+      "atWord": 15,
+      "t": "NO START POINT",
+      "tone": "err"
+    },
+    {
+      "panel": "expr4",
+      "beat": 66,
+      "atWord": 13,
+      "t": "INDEX SCAN",
+      "tone": "ok"
+    },
+    {
+      "panel": "trips5",
+      "beat": 74,
+      "atWord": 7,
+      "t": "41 TRIPS",
+      "tone": "warn"
+    },
+    {
+      "panel": "items5",
+      "beat": 79,
+      "atWord": 12,
+      "t": "FK NOT INDEXED",
+      "tone": "warn"
+    },
+    {
+      "panel": "run6",
+      "beat": 89,
+      "atWord": 14,
+      "t": "TOP 20 · NO SORT",
+      "tone": "ok"
+    },
+    {
+      "panel": "scatter6",
+      "beat": 92,
+      "atWord": 6,
+      "t": "NO RUN TO JUMP TO",
+      "tone": "err"
+    }
+  ],
+  "hook": {
+    "beat": 0,
+    "text": "SELECT * FROM orders WHERE user_id = 42;"
+  },
+  "badges": [
+    {
+      "t": "01 · SCAN",
+      "beat": 1,
+      "color": "red"
+    },
+    {
+      "t": "02 · INDEX",
+      "beat": 1,
+      "color": "green"
+    },
+    {
+      "t": "03 · PLANNER",
+      "beat": 1,
+      "color": "amber"
+    },
+    {
+      "t": "04 · TRAPS",
+      "beat": 1,
+      "color": "orange"
+    },
+    {
+      "t": "05 · N+1",
+      "beat": 1,
+      "color": "violet"
+    },
+    {
+      "t": "06 · ORDER",
+      "beat": 1,
+      "color": "pink"
+    }
+  ],
+  "badgeFadeBeat": 2,
+  "headlines": [
+    {
+      "beat": 0,
+      "parts": [
+        {
+          "t": "Why is this query "
+        },
+        {
+          "t": "slow",
+          "tint": true
+        },
+        {
+          "t": "?"
+        }
+      ]
+    },
+    {
+      "beat": 10,
+      "parts": [
+        {
+          "t": "Reading "
+        },
+        {
+          "t": "every",
+          "tint": true
+        },
+        {
+          "t": " page."
+        }
+      ]
+    },
+    {
+      "beat": 23,
+      "parts": [
+        {
+          "t": "Don't scan. "
+        },
+        {
+          "t": "Jump.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 40,
+      "parts": [
+        {
+          "t": "The "
+        },
+        {
+          "t": "planner",
+          "tint": true
+        },
+        {
+          "t": " decides."
+        }
+      ]
+    },
+    {
+      "beat": 54,
+      "parts": [
+        {
+          "t": "Queries that "
+        },
+        {
+          "t": "blind",
+          "tint": true
+        },
+        {
+          "t": " the index."
+        }
+      ]
+    },
+    {
+      "beat": 68,
+      "parts": [
+        {
+          "t": "Fast queries, "
+        },
+        {
+          "t": "slow page",
+          "tint": true
+        },
+        {
+          "t": "."
+        }
+      ]
+    },
+    {
+      "beat": 83,
+      "parts": [
+        {
+          "t": "Column order "
+        },
+        {
+          "t": "is the design",
+          "tint": true
+        },
+        {
+          "t": "."
+        }
+      ]
+    },
+    {
+      "beat": 96,
+      "parts": [
+        {
+          "t": "Read the "
+        },
+        {
+          "t": "plan",
+          "tint": true
+        },
+        {
+          "t": " first."
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "id": "api",
+      "title": "BYTEBURGER API",
+      "sub": "api.byteburger.test",
+      "x": 560,
+      "y": 415,
+      "w": 320,
+      "h": 100,
+      "beat": 2,
+      "atWord": 1,
+      "color": "cyan"
+    },
+    {
+      "id": "orders0",
+      "title": "ORDERS TABLE",
+      "sub": "one row per order",
+      "x": 1080,
+      "y": 410,
+      "w": 340,
+      "h": 110,
+      "beat": 3,
+      "atWord": 10,
+      "db": true,
+      "color": "cyan"
+    },
+    {
+      "id": "peak0",
+      "title": "FRIDAY PEAK",
+      "sub": "+12,000 orders / min",
+      "x": 1500,
+      "y": 600,
+      "w": 300,
+      "h": 100,
+      "beat": 4,
+      "atWord": 8,
+      "color": "amber"
+    },
+    {
+      "id": "phone0",
+      "kind": "phone",
+      "title": "Order History",
+      "lines": [
+        "#4096 · Bun Stack",
+        "#4071 · Bun Stack",
+        "#3981 · Bun Stack",
+        "loading ..."
+      ],
+      "x": 130,
+      "y": 330,
+      "w": 300,
+      "h": 270,
+      "beat": 5,
+      "atWord": 3,
+      "color": "cyan"
+    },
+    {
+      "id": "oncall",
+      "title": "PRIYA · ON-CALL",
+      "sub": "paged at 21:04",
+      "x": 1500,
+      "y": 230,
+      "w": 300,
+      "h": 100,
+      "beat": 8,
+      "atWord": 0,
+      "color": "violet"
+    },
+    {
+      "id": "heap1",
+      "title": "TABLE HEAP · orders",
+      "sub": "~250,000 pages × 8 KB",
+      "x": 110,
+      "y": 240,
+      "w": 340,
+      "h": 110,
+      "beat": 10,
+      "atWord": 6,
+      "db": true,
+      "color": "red"
+    },
+    {
+      "id": "pg3",
+      "title": "PAGE 3",
+      "sub": "one of Noor's rows",
+      "x": 110,
+      "y": 400,
+      "w": 340,
+      "h": 90,
+      "beat": 11,
+      "atWord": 7,
+      "color": "red"
+    },
+    {
+      "id": "pg90k",
+      "title": "PAGE 90,000",
+      "sub": "another one",
+      "x": 110,
+      "y": 510,
+      "w": 340,
+      "h": 90,
+      "beat": 11,
+      "atWord": 10,
+      "color": "red"
+    },
+    {
+      "id": "pg200k",
+      "title": "PAGE 200,000",
+      "sub": "and another",
+      "x": 110,
+      "y": 620,
+      "w": 340,
+      "h": 90,
+      "beat": 11,
+      "atWord": 14,
+      "color": "red"
+    },
+    {
+      "id": "seq1",
+      "title": "SEQUENTIAL SCAN",
+      "sub": "no index to use",
+      "x": 560,
+      "y": 240,
+      "w": 320,
+      "h": 110,
+      "beat": 12,
+      "atWord": 10,
+      "color": "red"
+    },
+    {
+      "id": "explain1",
+      "kind": "terminal",
+      "title": "psql · byteburger",
+      "lines": [
+        "$ EXPLAIN ANALYZE SELECT * FROM orders",
+        "    WHERE user_id = 42;",
+        "Seq Scan on orders (actual rows=40 loops=1)",
+        "  Filter: (user_id = 42)",
+        "  Rows Removed by Filter: 19999960",
+        "Planning Time: 0.1 ms",
+        "Execution Time: 1984.5 ms"
+      ],
+      "typeBeats": 2,
+      "x": 1000,
+      "y": 240,
+      "w": 640,
+      "h": 245,
+      "beat": 15,
+      "atWord": 7,
+      "color": "red"
+    },
+    {
+      "id": "peak1",
+      "title": "FRIDAY PEAK",
+      "sub": "thousands of these at once",
+      "x": 1000,
+      "y": 600,
+      "w": 340,
+      "h": 100,
+      "beat": 20,
+      "atWord": 11,
+      "color": "amber"
+    },
+    {
+      "id": "disk1",
+      "title": "MEMORY + DISK",
+      "sub": "shared by every query",
+      "x": 1460,
+      "y": 600,
+      "w": 320,
+      "h": 100,
+      "beat": 21,
+      "atWord": 7,
+      "db": true,
+      "color": "red"
+    },
+    {
+      "id": "create2",
+      "kind": "terminal",
+      "title": "psql · byteburger",
+      "lines": [
+        "$ CREATE INDEX orders_user_id_idx",
+        "    ON orders (user_id);",
+        "CREATE INDEX"
+      ],
+      "x": 110,
+      "y": 200,
+      "w": 480,
+      "h": 140,
+      "beat": 23,
+      "atWord": 1,
+      "color": "green"
+    },
+    {
+      "id": "idx2",
+      "title": "INDEX ON user_id",
+      "sub": "sorted · beside the table",
+      "x": 110,
+      "y": 390,
+      "w": 340,
+      "h": 105,
+      "beat": 24,
+      "atWord": 1,
+      "color": "green"
+    },
+    {
+      "id": "root2",
+      "badge": "01",
+      "title": "ROOT PAGE",
+      "sub": "1000 | 2000 | 3000 ...",
+      "x": 1080,
+      "y": 200,
+      "w": 320,
+      "h": 100,
+      "beat": 26,
+      "atWord": 5,
+      "color": "green"
+    },
+    {
+      "id": "inner2",
+      "badge": "02",
+      "title": "INTERNAL PAGE",
+      "sub": "10 | 50 | 90 ...",
+      "x": 860,
+      "y": 390,
+      "w": 320,
+      "h": 100,
+      "beat": 27,
+      "atWord": 6,
+      "color": "green"
+    },
+    {
+      "id": "leaf2",
+      "badge": "03",
+      "title": "LEAF PAGE",
+      "sub": "41 | 42 42 42 ... | 43",
+      "x": 640,
+      "y": 580,
+      "w": 340,
+      "h": 100,
+      "beat": 28,
+      "atWord": 4,
+      "color": "green"
+    },
+    {
+      "id": "heap2",
+      "title": "TABLE HEAP",
+      "sub": "page 90,000 · slot 7",
+      "x": 1220,
+      "y": 580,
+      "w": 340,
+      "h": 100,
+      "beat": 33,
+      "atWord": 16,
+      "db": true,
+      "color": "green"
+    },
+    {
+      "id": "fan2",
+      "title": "FAN-OUT",
+      "sub": "hundreds of keys per page",
+      "x": 1500,
+      "y": 200,
+      "w": 320,
+      "h": 100,
+      "beat": 35,
+      "atWord": 9,
+      "color": "green"
+    },
+    {
+      "id": "explain2",
+      "kind": "terminal",
+      "title": "psql · byteburger",
+      "lines": [
+        "$ EXPLAIN ANALYZE SELECT * FROM orders",
+        "    WHERE user_id = 42;",
+        "Index Scan using orders_user_id_idx",
+        "  on orders (actual rows=40 loops=1)",
+        "Execution Time: 0.2 ms"
+      ],
+      "x": 110,
+      "y": 560,
+      "w": 480,
+      "h": 190,
+      "beat": 37,
+      "atWord": 2,
+      "color": "green"
+    },
+    {
+      "id": "query3",
+      "title": "QUERY",
+      "sub": "WHERE user_id = 42",
+      "x": 110,
+      "y": 260,
+      "w": 320,
+      "h": 100,
+      "beat": 40,
+      "atWord": 11,
+      "color": "amber"
+    },
+    {
+      "id": "planner3",
+      "title": "QUERY PLANNER",
+      "sub": "cheapest plan wins",
+      "x": 560,
+      "y": 250,
+      "w": 340,
+      "h": 110,
+      "beat": 40,
+      "atWord": 12,
+      "color": "amber"
+    },
+    {
+      "id": "planA3",
+      "title": "PLAN A · SEQ SCAN",
+      "sub": "read every page in order",
+      "x": 1080,
+      "y": 190,
+      "w": 360,
+      "h": 100,
+      "beat": 41,
+      "atWord": 6,
+      "color": "amber"
+    },
+    {
+      "id": "planB3",
+      "title": "PLAN B · INDEX SCAN",
+      "sub": "jump via the B-tree",
+      "x": 1080,
+      "y": 340,
+      "w": 360,
+      "h": 100,
+      "beat": 41,
+      "atWord": 7,
+      "color": "amber"
+    },
+    {
+      "id": "cost3",
+      "title": "COST MODEL",
+      "sub": "random_page_cost = 4",
+      "x": 110,
+      "y": 470,
+      "w": 320,
+      "h": 100,
+      "beat": 43,
+      "atWord": 9,
+      "color": "amber"
+    },
+    {
+      "id": "stats3",
+      "title": "STATISTICS",
+      "sub": "pg_stats · via ANALYZE",
+      "x": 560,
+      "y": 470,
+      "w": 340,
+      "h": 100,
+      "beat": 44,
+      "atWord": 9,
+      "db": true,
+      "color": "amber"
+    },
+    {
+      "id": "sel3",
+      "title": "SELECTIVITY",
+      "sub": "40 / 20M = 0.0002%",
+      "x": 1500,
+      "y": 190,
+      "w": 320,
+      "h": 100,
+      "beat": 46,
+      "atWord": 11,
+      "color": "amber"
+    },
+    {
+      "id": "deliv3",
+      "kind": "terminal",
+      "title": "psql · byteburger",
+      "lines": [
+        "$ EXPLAIN SELECT * FROM orders",
+        "    WHERE status = 'delivered';",
+        "Seq Scan on orders",
+        "  Filter: (status = 'delivered'::text)"
+      ],
+      "typeBeats": 2,
+      "x": 1080,
+      "y": 520,
+      "w": 560,
+      "h": 170,
+      "beat": 48,
+      "atWord": 4,
+      "color": "amber"
+    },
+    {
+      "id": "like4",
+      "kind": "terminal",
+      "title": "psql · byteburger",
+      "lines": [
+        "$ EXPLAIN SELECT * FROM orders",
+        "    WHERE note LIKE '%onion%';",
+        "Seq Scan on orders",
+        "  Filter: (note ~~ '%onion%'::text)"
+      ],
+      "typeBeats": 2,
+      "x": 110,
+      "y": 190,
+      "w": 600,
+      "h": 170,
+      "beat": 56,
+      "atWord": 1,
+      "color": "orange"
+    },
+    {
+      "id": "bt4",
+      "title": "B-TREE ON note",
+      "sub": "sorted from the 1st char",
+      "x": 820,
+      "y": 190,
+      "w": 360,
+      "h": 100,
+      "beat": 57,
+      "atWord": 1,
+      "color": "orange"
+    },
+    {
+      "id": "wild4",
+      "title": "'%onion%'",
+      "sub": "could start anywhere",
+      "x": 820,
+      "y": 360,
+      "w": 360,
+      "h": 100,
+      "beat": 58,
+      "atWord": 2,
+      "color": "orange"
+    },
+    {
+      "id": "prefix4",
+      "title": "PREFIX 'Bun%'",
+      "sub": "has a start → B-tree ok",
+      "x": 1300,
+      "y": 190,
+      "w": 380,
+      "h": 100,
+      "beat": 60,
+      "atWord": 1,
+      "color": "orange"
+    },
+    {
+      "id": "trgm4",
+      "title": "pg_trgm + GIN",
+      "sub": "oni · nio · ion",
+      "x": 1300,
+      "y": 360,
+      "w": 380,
+      "h": 100,
+      "beat": 61,
+      "atWord": 6,
+      "color": "green"
+    },
+    {
+      "id": "lower4",
+      "kind": "terminal",
+      "title": "psql · byteburger",
+      "lines": [
+        "$ EXPLAIN SELECT * FROM users",
+        "    WHERE lower(email) = 'noor@byteburger.test';",
+        "Seq Scan on users",
+        "  Filter: (lower(email) = 'noor@byteburger.test'::text)"
+      ],
+      "x": 110,
+      "y": 560,
+      "w": 620,
+      "h": 170,
+      "beat": 64,
+      "atWord": 1,
+      "color": "orange"
+    },
+    {
+      "id": "email4",
+      "title": "INDEX ON email",
+      "sub": "stores the text as typed",
+      "x": 820,
+      "y": 590,
+      "w": 360,
+      "h": 100,
+      "beat": 65,
+      "atWord": 2,
+      "color": "orange"
+    },
+    {
+      "id": "expr4",
+      "title": "EXPRESSION INDEX",
+      "sub": "ON users (lower(email))",
+      "x": 1300,
+      "y": 590,
+      "w": 380,
+      "h": 100,
+      "beat": 66,
+      "atWord": 4,
+      "color": "green"
+    },
+    {
+      "id": "app5",
+      "title": "HISTORY SCREEN",
+      "sub": "app code via an ORM",
+      "x": 110,
+      "y": 260,
+      "w": 320,
+      "h": 100,
+      "beat": 69,
+      "atWord": 2,
+      "color": "violet",
+      "until": 77
+    },
+    {
+      "id": "db5",
+      "title": "POSTGRES",
+      "sub": "orders · order_items",
+      "x": 1180,
+      "y": 260,
+      "w": 320,
+      "h": 100,
+      "beat": 70,
+      "atWord": 2,
+      "db": true,
+      "color": "violet",
+      "until": 77
+    },
+    {
+      "id": "log5",
+      "kind": "terminal",
+      "title": "postgres · query log",
+      "lines": [
+        "SELECT * FROM orders WHERE user_id = 42;",
+        "SELECT * FROM order_items WHERE order_id = 4096;",
+        "SELECT * FROM order_items WHERE order_id = 4071;",
+        "SELECT * FROM order_items WHERE order_id = 3981;",
+        "... 37 more, one per order"
+      ],
+      "typeBeats": 2,
+      "x": 110,
+      "y": 470,
+      "w": 620,
+      "h": 190,
+      "beat": 70,
+      "atWord": 9,
+      "color": "violet",
+      "until": 77
+    },
+    {
+      "id": "n1",
+      "title": "N + 1",
+      "sub": "1 list + 1 query per row",
+      "x": 820,
+      "y": 480,
+      "w": 320,
+      "h": 100,
+      "beat": 72,
+      "atWord": 6,
+      "color": "violet",
+      "until": 77
+    },
+    {
+      "id": "trips5",
+      "title": "ROUND TRIPS",
+      "sub": "41 × network hop",
+      "x": 1560,
+      "y": 260,
+      "w": 260,
+      "h": 100,
+      "beat": 74,
+      "atWord": 1,
+      "color": "violet",
+      "until": 77
+    },
+    {
+      "id": "join5",
+      "title": "ONE JOIN",
+      "sub": "or order_id = ANY(...)",
+      "x": 1240,
+      "y": 480,
+      "w": 380,
+      "h": 100,
+      "beat": 76,
+      "atWord": 7,
+      "color": "green",
+      "until": 77
+    },
+    {
+      "id": "orders5",
+      "title": "ORDERS",
+      "sub": "PRIMARY KEY (id) · indexed",
+      "x": 110,
+      "y": 250,
+      "w": 360,
+      "h": 100,
+      "beat": 78,
+      "atWord": 7,
+      "db": true,
+      "color": "violet"
+    },
+    {
+      "id": "items5",
+      "title": "ORDER ITEMS",
+      "sub": "order_id → orders.id",
+      "x": 1180,
+      "y": 250,
+      "w": 360,
+      "h": 100,
+      "beat": 78,
+      "atWord": 2,
+      "db": true,
+      "color": "violet"
+    },
+    {
+      "id": "fk5",
+      "kind": "terminal",
+      "title": "psql · byteburger",
+      "lines": [
+        "$ EXPLAIN SELECT * FROM order_items",
+        "    WHERE order_id = 4096;",
+        "Seq Scan on order_items",
+        "  Filter: (order_id = 4096)"
+      ],
+      "x": 110,
+      "y": 470,
+      "w": 520,
+      "h": 170,
+      "beat": 80,
+      "atWord": 2,
+      "color": "violet"
+    },
+    {
+      "id": "del5",
+      "title": "DELETE ORDER 4096",
+      "sub": "checks order_items too",
+      "x": 740,
+      "y": 480,
+      "w": 340,
+      "h": 100,
+      "beat": 81,
+      "atWord": 0,
+      "color": "orange"
+    },
+    {
+      "id": "fkfix5",
+      "kind": "terminal",
+      "title": "psql · byteburger",
+      "lines": [
+        "$ CREATE INDEX ON order_items (order_id);",
+        "CREATE INDEX"
+      ],
+      "x": 1180,
+      "y": 480,
+      "w": 560,
+      "h": 120,
+      "beat": 82,
+      "atWord": 1,
+      "color": "green"
+    },
+    {
+      "id": "q6",
+      "kind": "terminal",
+      "title": "psql · byteburger",
+      "lines": [
+        "$ SELECT * FROM orders WHERE user_id = 42",
+        "    ORDER BY created_at DESC LIMIT 20;"
+      ],
+      "x": 110,
+      "y": 200,
+      "w": 520,
+      "h": 120,
+      "beat": 84,
+      "atWord": 2,
+      "color": "pink"
+    },
+    {
+      "id": "idx1-6",
+      "title": "INDEX (user_id)",
+      "sub": "finds rows, then sorts",
+      "x": 110,
+      "y": 380,
+      "w": 400,
+      "h": 100,
+      "beat": 85,
+      "atWord": 2,
+      "color": "pink"
+    },
+    {
+      "id": "idx2-6",
+      "title": "INDEX (user_id, created_at)",
+      "sub": "by user, then by time",
+      "x": 720,
+      "y": 200,
+      "w": 440,
+      "h": 105,
+      "beat": 86,
+      "atWord": 1,
+      "color": "pink"
+    },
+    {
+      "id": "run6",
+      "title": "USER 42 · ONE RUN",
+      "sub": "already in date order",
+      "x": 720,
+      "y": 380,
+      "w": 440,
+      "h": 100,
+      "beat": 88,
+      "atWord": 8,
+      "color": "pink"
+    },
+    {
+      "id": "idx3-6",
+      "title": "INDEX (created_at, user_id)",
+      "sub": "by time first",
+      "x": 1320,
+      "y": 200,
+      "w": 440,
+      "h": 105,
+      "beat": 90,
+      "atWord": 1,
+      "color": "orange"
+    },
+    {
+      "id": "scatter6",
+      "title": "USER 42 · SCATTERED",
+      "sub": "spread across the index",
+      "x": 1320,
+      "y": 380,
+      "w": 440,
+      "h": 100,
+      "beat": 91,
+      "atWord": 10,
+      "color": "orange"
+    },
+    {
+      "id": "book6",
+      "title": "PHONE BOOK",
+      "sub": "surname, then first name",
+      "x": 110,
+      "y": 600,
+      "w": 400,
+      "h": 100,
+      "beat": 93,
+      "atWord": 3,
+      "color": "pink"
+    },
+    {
+      "id": "rule6",
+      "title": "EQUALITY FIRST, THEN SORT / RANGE",
+      "sub": "(user_id, created_at)",
+      "x": 720,
+      "y": 600,
+      "w": 600,
+      "h": 100,
+      "beat": 94,
+      "atWord": 1,
+      "color": "green"
+    },
+    {
+      "id": "c1",
+      "badge": "01",
+      "title": "EXPLAIN ANALYZE",
+      "sub": "read the plan first",
+      "x": 110,
+      "y": 420,
+      "w": 380,
+      "h": 100,
+      "beat": 97,
+      "atWord": 2,
+      "color": "cyan"
+    },
+    {
+      "id": "c2",
+      "badge": "02",
+      "title": "SEQ SCAN, FEW ROWS?",
+      "sub": "index the filter column",
+      "x": 545,
+      "y": 420,
+      "w": 380,
+      "h": 100,
+      "beat": 98,
+      "atWord": 2,
+      "color": "red"
+    },
+    {
+      "id": "c3",
+      "badge": "03",
+      "title": "EST vs ACTUAL",
+      "sub": "stale? run ANALYZE",
+      "x": 980,
+      "y": 420,
+      "w": 380,
+      "h": 100,
+      "beat": 99,
+      "atWord": 1,
+      "color": "amber"
+    },
+    {
+      "id": "c4",
+      "badge": "04",
+      "title": "THE TRAPS",
+      "sub": "'%x%' · lower() · N+1",
+      "x": 1415,
+      "y": 420,
+      "w": 380,
+      "h": 100,
+      "beat": 99,
+      "atWord": 9,
+      "color": "orange"
+    },
+    {
+      "id": "c5",
+      "title": "INDEXES COST WRITES",
+      "sub": "index what you query",
+      "x": 545,
+      "y": 580,
+      "w": 440,
+      "h": 100,
+      "beat": 100,
+      "atWord": 1,
+      "color": "violet"
+    },
+    {
+      "id": "c6",
+      "title": "NOOR'S HISTORY",
+      "sub": "fast at Friday peak",
+      "x": 1060,
+      "y": 580,
+      "w": 400,
+      "h": 100,
+      "beat": 101,
+      "atWord": 2,
+      "color": "green"
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-peak-orders",
+      "path": "M 1560 600 C 1540 570 1460 560 1420 500",
+      "beat": 4,
+      "atWord": 8,
+      "color": "amber",
+      "dash": true
+    },
+    {
+      "id": "e-phone-api",
+      "path": "M 430 465 L 560 465",
+      "beat": 6,
+      "atWord": 2,
+      "color": "cyan"
+    },
+    {
+      "id": "e-api-orders",
+      "path": "M 880 465 L 1080 465",
+      "beat": 6,
+      "atWord": 5,
+      "color": "cyan",
+      "pulse": true,
+      "label": "user 42",
+      "lx": 980,
+      "ly": 435
+    },
+    {
+      "id": "e-seq-heap",
+      "path": "M 560 295 L 450 295",
+      "beat": 12,
+      "atWord": 11,
+      "color": "red"
+    },
+    {
+      "id": "e-scan-all",
+      "path": "M 720 350 C 730 560 640 665 450 665",
+      "beat": 13,
+      "atWord": 1,
+      "color": "red",
+      "dash": true,
+      "pulse": true,
+      "label": "every row",
+      "lx": 680,
+      "ly": 590
+    },
+    {
+      "id": "e-peak-disk",
+      "path": "M 1340 650 L 1460 650",
+      "beat": 21,
+      "atWord": 7,
+      "color": "red",
+      "pulse": true
+    },
+    {
+      "id": "e-create-idx",
+      "path": "M 280 340 L 280 390",
+      "beat": 24,
+      "atWord": 1,
+      "color": "green"
+    },
+    {
+      "id": "e-idx-root",
+      "path": "M 450 440 C 700 440 880 250 1080 250",
+      "beat": 26,
+      "atWord": 5,
+      "color": "green"
+    },
+    {
+      "id": "e-root-inner",
+      "path": "M 1160 300 C 1140 350 1060 350 1040 390",
+      "beat": 30,
+      "atWord": 9,
+      "color": "green",
+      "pulse": true,
+      "label": "42<1000",
+      "lx": 1210,
+      "ly": 355
+    },
+    {
+      "id": "e-inner-leaf",
+      "path": "M 940 490 C 920 540 840 540 820 580",
+      "beat": 31,
+      "atWord": 12,
+      "color": "green",
+      "pulse": true,
+      "label": "10≤42<50",
+      "lx": 990,
+      "ly": 545
+    },
+    {
+      "id": "e-leaf-heap",
+      "path": "M 980 630 L 1220 630",
+      "beat": 33,
+      "atWord": 16,
+      "color": "green",
+      "label": "TID",
+      "lx": 1100,
+      "ly": 600
+    },
+    {
+      "id": "e-query-planner",
+      "path": "M 430 310 L 560 310",
+      "beat": 40,
+      "atWord": 12,
+      "color": "amber"
+    },
+    {
+      "id": "e-planner-a",
+      "path": "M 900 280 C 980 260 1010 240 1080 240",
+      "beat": 41,
+      "atWord": 6,
+      "color": "amber"
+    },
+    {
+      "id": "e-planner-b",
+      "path": "M 900 330 C 980 350 1010 390 1080 390",
+      "beat": 41,
+      "atWord": 7,
+      "color": "amber"
+    },
+    {
+      "id": "e-cost-planner",
+      "path": "M 430 520 C 500 520 520 350 560 340",
+      "beat": 43,
+      "atWord": 9,
+      "color": "amber"
+    },
+    {
+      "id": "e-stats-planner",
+      "path": "M 730 470 L 730 360",
+      "beat": 44,
+      "atWord": 9,
+      "color": "amber"
+    },
+    {
+      "id": "e-like-bt",
+      "path": "M 710 240 L 820 240",
+      "beat": 57,
+      "atWord": 1,
+      "color": "orange"
+    },
+    {
+      "id": "e-bt-wild",
+      "path": "M 1000 290 L 1000 360",
+      "beat": 58,
+      "atWord": 2,
+      "color": "orange",
+      "dash": true
+    },
+    {
+      "id": "e-wild-trgm",
+      "path": "M 1180 410 L 1300 410",
+      "beat": 61,
+      "atWord": 6,
+      "color": "green",
+      "label": "fix",
+      "lx": 1240,
+      "ly": 448
+    },
+    {
+      "id": "e-lower-email",
+      "path": "M 730 640 L 820 640",
+      "beat": 65,
+      "atWord": 2,
+      "color": "orange",
+      "dash": true
+    },
+    {
+      "id": "e-email-expr",
+      "path": "M 1180 640 L 1300 640",
+      "beat": 66,
+      "atWord": 4,
+      "color": "green",
+      "label": "fix",
+      "lx": 1240,
+      "ly": 678
+    },
+    {
+      "id": "e-app-db-1",
+      "path": "M 430 290 L 1180 290",
+      "beat": 70,
+      "atWord": 2,
+      "color": "violet",
+      "label": "1 query",
+      "lx": 805,
+      "ly": 262,
+      "until": 77
+    },
+    {
+      "id": "e-app-db-40",
+      "path": "M 430 335 L 1180 335",
+      "beat": 71,
+      "atWord": 10,
+      "color": "violet",
+      "dash": true,
+      "pulse": true,
+      "label": "+40",
+      "lx": 805,
+      "ly": 368,
+      "until": 77
+    },
+    {
+      "id": "e-n1-join",
+      "path": "M 1140 530 L 1240 530",
+      "beat": 76,
+      "atWord": 7,
+      "color": "green",
+      "label": "fix",
+      "lx": 1190,
+      "ly": 606,
+      "until": 77
+    },
+    {
+      "id": "e-items-orders",
+      "path": "M 1180 300 L 470 300",
+      "beat": 78,
+      "atWord": 10,
+      "color": "violet",
+      "label": "FK",
+      "lx": 825,
+      "ly": 270
+    },
+    {
+      "id": "e-del-items",
+      "path": "M 1000 480 C 1040 420 1100 380 1180 340",
+      "beat": 81,
+      "atWord": 8,
+      "color": "orange",
+      "dash": true
+    },
+    {
+      "id": "e-q-idx1",
+      "path": "M 300 320 L 300 380",
+      "beat": 85,
+      "atWord": 2,
+      "color": "pink"
+    },
+    {
+      "id": "e-q-idx2",
+      "path": "M 630 255 L 720 255",
+      "beat": 86,
+      "atWord": 1,
+      "color": "pink"
+    },
+    {
+      "id": "e-idx2-run",
+      "path": "M 940 305 L 940 380",
+      "beat": 88,
+      "atWord": 8,
+      "color": "pink"
+    },
+    {
+      "id": "e-idx3-scatter",
+      "path": "M 1540 305 L 1540 380",
+      "beat": 91,
+      "atWord": 10,
+      "color": "orange",
+      "dash": true
+    }
+  ],
+  "takeaways": [
+    {
+      "t": "EXPLAIN ANALYZE first: find the Seq Scan",
+      "color": "amber"
+    },
+    {
+      "t": "index what you filter, join and sort on",
+      "color": "green"
+    },
+    {
+      "t": "wildcards, functions, N+1 hide the index",
+      "color": "violet"
+    }
+  ],
+  "takeawaysBeat": 102,
+  "outro": "don't search for rows. jump to them.",
+  "beats": [
+    {
+      "i": 0,
+      "text": "It is Friday night, and one database query is making a whole app crawl."
+    },
+    {
+      "i": 1,
+      "text": "Today: why queries get slow, and how a database really finds your rows."
+    },
+    {
+      "i": 2,
+      "text": "Take Byteburger, a burger-delivery app. Customers order, restaurants cook, riders deliver."
+    },
+    {
+      "i": 3,
+      "text": "Every order lands as one row in a table called orders."
+    },
+    {
+      "i": 4,
+      "text": "Say that table holds twenty million rows, and Friday nights add twelve thousand more per minute."
+    },
+    {
+      "i": 5,
+      "text": "Noor, user forty-two, opens the app and taps Order History."
+    },
+    {
+      "i": 6,
+      "text": "The app sends one simple query: every order where the user id is forty-two."
+    },
+    {
+      "i": 7,
+      "text": "The spinner turns, and turns. Two full seconds, every single time she taps."
+    },
+    {
+      "i": 8,
+      "text": "Priya, the on-call engineer, gets paged. Her first question is the right one."
+    },
+    {
+      "i": 9,
+      "text": "She does not ask for a bigger server. She asks how the database finds these rows."
+    },
+    {
+      "i": 10,
+      "text": "Postgres stores a table as a heap: rows packed into eight kilobyte pages, in no particular order."
+    },
+    {
+      "i": 11,
+      "text": "Noor's forty orders could be anywhere. Page three, page ninety thousand, page two hundred thousand."
+    },
+    {
+      "i": 12,
+      "text": "With nothing else to go on, the database runs a sequential scan."
+    },
+    {
+      "i": 13,
+      "text": "It reads every page, checks every row, and throws away the ones that do not match."
+    },
+    {
+      "i": 14,
+      "text": "Twenty million rows checked, to return forty. That is the whole problem in one sentence."
+    },
+    {
+      "i": 15,
+      "text": "Priya can see this herself. She puts EXPLAIN ANALYZE in front of the query."
+    },
+    {
+      "i": 16,
+      "text": "EXPLAIN shows the plan the database chose. ANALYZE actually runs it and records real timings."
+    },
+    {
+      "i": 17,
+      "text": "The top line of the plan says it plainly: Seq Scan on orders."
+    },
+    {
+      "i": 18,
+      "text": "Below it: rows removed by filter, almost twenty million. Rows returned, just forty."
+    },
+    {
+      "i": 19,
+      "text": "And the execution time: about two seconds, for a list that fits on one screen."
+    },
+    {
+      "i": 20,
+      "text": "Now multiply that by every customer opening their history during the Friday-night peak."
+    },
+    {
+      "i": 21,
+      "text": "Every scan drags the whole table through memory and disk, and they all compete."
+    },
+    {
+      "i": 22,
+      "text": "The fix is not a faster scan. The fix is not scanning at all."
+    },
+    {
+      "i": 23,
+      "text": "Priya runs one statement: create an index on orders, on the user id column."
+    },
+    {
+      "i": 24,
+      "text": "An index is a second structure, kept beside the table, sorted by the column you chose."
+    },
+    {
+      "i": 25,
+      "text": "In Postgres, the default index type is a B-tree."
+    },
+    {
+      "i": 26,
+      "text": "At the top sits one root page, holding a few hundred keys that split the range."
+    },
+    {
+      "i": 27,
+      "text": "Each key points down to an internal page, which narrows the range again."
+    },
+    {
+      "i": 28,
+      "text": "At the bottom are leaf pages: every user id, in order, each pointing to its row."
+    },
+    {
+      "i": 29,
+      "text": "To find user forty-two, the database starts at the root and compares."
+    },
+    {
+      "i": 30,
+      "text": "Forty-two is smaller than the first key, so it follows the first pointer down."
+    },
+    {
+      "i": 31,
+      "text": "On the internal page, forty-two falls between ten and fifty. One more hop, to a leaf."
+    },
+    {
+      "i": 32,
+      "text": "There, all forty entries for user forty-two sit side by side."
+    },
+    {
+      "i": 33,
+      "text": "Each entry carries a tuple ID: the exact page and slot of its row in the heap."
+    },
+    {
+      "i": 34,
+      "text": "So the database jumps straight to those pages, and skips everything else."
+    },
+    {
+      "i": 35,
+      "text": "How deep does the tree get? Each page holds hundreds of keys, so every level multiplies the reach."
+    },
+    {
+      "i": 36,
+      "text": "Three levels already reach tens of millions of rows. Finding Noor's entries takes three or four page reads."
+    },
+    {
+      "i": 37,
+      "text": "Priya runs EXPLAIN ANALYZE again. Now the plan says Index Scan, using the new index."
+    },
+    {
+      "i": 38,
+      "text": "In this example, execution time drops from two seconds to a fraction of a millisecond."
+    },
+    {
+      "i": 39,
+      "text": "Same query, same table, same server. Only the way the rows are found has changed."
+    },
+    {
+      "i": 40,
+      "text": "But an index does not force Postgres to use it. The query planner decides."
+    },
+    {
+      "i": 41,
+      "text": "For every query, the planner weighs several plans and estimates what each one will cost."
+    },
+    {
+      "i": 42,
+      "text": "Costs are estimates of page reads. Reading pages in order is cheap. Random jumps cost more."
+    },
+    {
+      "i": 43,
+      "text": "By default, Postgres prices a random page read at four times a sequential one."
+    },
+    {
+      "i": 44,
+      "text": "To guess how many rows match, the planner reads statistics that ANALYZE collects."
+    },
+    {
+      "i": 45,
+      "text": "Those statistics hold each column's most common values and a histogram of the rest."
+    },
+    {
+      "i": 46,
+      "text": "The share of rows that a filter keeps is called its selectivity."
+    },
+    {
+      "i": 47,
+      "text": "User forty-two owns forty rows out of twenty million. Very selective, so the index wins."
+    },
+    {
+      "i": 48,
+      "text": "Now Priya tries another query: every order where the status is delivered."
+    },
+    {
+      "i": 49,
+      "text": "Say ninety-five percent of all orders are delivered. That filter keeps almost every row."
+    },
+    {
+      "i": 50,
+      "text": "Hopping through an index for nearly every row would cost far more than reading the table."
+    },
+    {
+      "i": 51,
+      "text": "So the planner picks a sequential scan, even with an index on status. And it is right."
+    },
+    {
+      "i": 52,
+      "text": "A scan is not bad by itself. It is bad when you want a few rows out of many."
+    },
+    {
+      "i": 53,
+      "text": "When statistics go stale, the estimates drift. Compare estimated rows with actual rows in EXPLAIN ANALYZE."
+    },
+    {
+      "i": 54,
+      "text": "Some queries cannot use a B-tree at all, no matter how selective they are."
+    },
+    {
+      "i": 55,
+      "text": "Trap one: support wants every order whose delivery note mentions onions."
+    },
+    {
+      "i": 56,
+      "text": "The query says: note LIKE, percent, onion, percent."
+    },
+    {
+      "i": 57,
+      "text": "A B-tree sorts text from the first character, like a phone book sorted by surname."
+    },
+    {
+      "i": 58,
+      "text": "A leading wildcard means the match could start anywhere, so there is no place to begin."
+    },
+    {
+      "i": 59,
+      "text": "The planner falls back to a sequential scan, testing the pattern on every row."
+    },
+    {
+      "i": 60,
+      "text": "A prefix search, like Bun percent, can use a B-tree with the right operator class."
+    },
+    {
+      "i": 61,
+      "text": "For true substring search, Postgres offers trigram indexes: the pg_trgm extension with a GIN index."
+    },
+    {
+      "i": 62,
+      "text": "It indexes every three-letter piece of the text, so fragments like onion can be found fast."
+    },
+    {
+      "i": 63,
+      "text": "Trap two: wrapping the column in a function."
+    },
+    {
+      "i": 64,
+      "text": "The login query compares lower of email with Noor's address, so case never matters."
+    },
+    {
+      "i": 65,
+      "text": "But the index on email stores the original text, not the lowercase result. So it goes unused."
+    },
+    {
+      "i": 66,
+      "text": "The fix is an expression index: build the index on lower of email itself."
+    },
+    {
+      "i": 67,
+      "text": "The rule behind both traps: an index only helps when the query matches how it is sorted."
+    },
+    {
+      "i": 68,
+      "text": "Sometimes every single query is fast, and the page is still slow."
+    },
+    {
+      "i": 69,
+      "text": "Noor's history screen shows each order with its items. The code looks innocent."
+    },
+    {
+      "i": 70,
+      "text": "First it loads her forty orders. That is one query."
+    },
+    {
+      "i": 71,
+      "text": "Then, for each order, it asks for that order's items. Forty more queries."
+    },
+    {
+      "i": 72,
+      "text": "That is the N plus one pattern: one query for the list, then one per row."
+    },
+    {
+      "i": 73,
+      "text": "Each query is quick, but each one is a separate round trip over the network."
+    },
+    {
+      "i": 74,
+      "text": "Forty-one round trips, back to back, add up even when each one is fast."
+    },
+    {
+      "i": 75,
+      "text": "ORMs make this easy to write by accident, because related data loads lazily."
+    },
+    {
+      "i": 76,
+      "text": "The fix: fetch everything at once. One JOIN, or one query with all forty order ids."
+    },
+    {
+      "i": 77,
+      "text": "There is a second problem hiding inside those item queries."
+    },
+    {
+      "i": 78,
+      "text": "The order items table points back at orders through a foreign key: order id."
+    },
+    {
+      "i": 79,
+      "text": "Postgres indexes every primary key automatically. It does not index foreign key columns."
+    },
+    {
+      "i": 80,
+      "text": "So every lookup of items for order 4096 scans the whole order items table."
+    },
+    {
+      "i": 81,
+      "text": "Deleting an order hits the same wall: Postgres checks order items for rows pointing at it."
+    },
+    {
+      "i": 82,
+      "text": "One index on order items, order id, fixes both. Index the columns you join on."
+    },
+    {
+      "i": 83,
+      "text": "Last fix. Noor's screen really wants her twenty newest orders, newest first."
+    },
+    {
+      "i": 84,
+      "text": "So the query filters on user id, sorts by created at, and keeps twenty."
+    },
+    {
+      "i": 85,
+      "text": "With an index on user id alone, Postgres finds her rows, then still has to sort them."
+    },
+    {
+      "i": 86,
+      "text": "A composite index covers both columns: user id first, then created at."
+    },
+    {
+      "i": 87,
+      "text": "Inside, entries are sorted by user, and within each user, by time."
+    },
+    {
+      "i": 88,
+      "text": "So all of Noor's orders sit in one run, already in date order."
+    },
+    {
+      "i": 89,
+      "text": "Postgres walks that run backwards, newest first, and stops after twenty entries. No sort step."
+    },
+    {
+      "i": 90,
+      "text": "Now flip the column order: created at first, then user id."
+    },
+    {
+      "i": 91,
+      "text": "Entries are now sorted by time, so Noor's orders are scattered across the whole index."
+    },
+    {
+      "i": 92,
+      "text": "There is no single run to jump to. The planner must read far more, or skip the index."
+    },
+    {
+      "i": 93,
+      "text": "It is the phone book again: sorted by surname, you cannot look up a first name."
+    },
+    {
+      "i": 94,
+      "text": "The rule: columns you match with equals go first, then the column you sort or range on."
+    },
+    {
+      "i": 95,
+      "text": "A composite index serves its leading columns first. The order you write them is the design."
+    },
+    {
+      "i": 96,
+      "text": "So, why is the query slow? Priya now runs the same checklist every time."
+    },
+    {
+      "i": 97,
+      "text": "First, run EXPLAIN ANALYZE. Read the plan before you guess."
+    },
+    {
+      "i": 98,
+      "text": "Look for sequential scans over big tables that return only a few rows."
+    },
+    {
+      "i": 99,
+      "text": "Compare estimated rows with actual rows, and watch for wildcards, functions and N plus one."
+    },
+    {
+      "i": 100,
+      "text": "Every index also slows inserts a little, so index what you actually query."
+    },
+    {
+      "i": 101,
+      "text": "Noor's order history now loads instantly, even at the Friday-night peak."
+    },
+    {
+      "i": 102,
+      "text": "A slow query is almost always a database reading far more than it needs to."
+    }
+  ]
+}
