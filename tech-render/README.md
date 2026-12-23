@@ -59,3 +59,14 @@ Hand-write them (like `specs/`) or generate: the spec format is deliberately
 LLM-friendly — prompt for beats + layout JSON, then ALWAYS run check-spec as
 the syntax oracle with one repair-retry before rendering (same pattern as the
 Mermaid/D2 lanes in the research doc).
+
+## Running example (Byteburger)
+
+Every AI-written spec uses the channel's own recurring world, defined in
+[universe.mjs](universe.mjs): **Byteburger**, a burger-delivery app
+(`api.byteburger.test` — `.test` is a reserved domain, never a real site),
+with Noor (user 42), rider Sam, on-call engineer Priya, restaurant Bun Stack and
+orders from #4096. Recurring people and IDs make abstract mechanisms concrete
+across episodes. Edit the world in that one file; `write-spec.mjs` injects it
+into the prompt. `check-spec.mjs` rejects another channel's example world
+(store, persona, order numbers — see the research audit §10).

@@ -1,6 +1,7 @@
 // tech-render shape-check — a bad spec never reaches the renderer.
 // usage: node check-spec.mjs specs/<id>.json   (exit 1 on errors, warnings allowed)
 import fs from 'fs';
+import { BANNED_EXAMPLE_TERMS } from './universe.mjs';
 
 const file = process.argv[2];
 if (!file || !fs.existsSync(file)) {
@@ -183,6 +184,15 @@ const panelById = new Map((spec.panels || []).map((p) => [p.id, p]));
   if (!h.parts?.length) errors.push(`headlines[${i}]: parts[] needed`);
   h.parts?.forEach((p) => { if (typeof p.t !== 'string' || p.t.length > 60) errors.push(`headlines[${i}] part too long`); });
 });
+
+// originality guardrail: never another channel's example world (universe.mjs, audit §10)
+{
+  const text = JSON.stringify(spec);
+  for (const re of BANNED_EXAMPLE_TERMS) {
+    const m = text.match(re);
+    if (m) errors.push(`originality: "${m[0]}" belongs to another channel's example world — use the channel's own running example (universe.mjs)`);
+  }
+}
 
 for (const w of warns) console.log('[check] WARN: ' + w);
 if (errors.length) {

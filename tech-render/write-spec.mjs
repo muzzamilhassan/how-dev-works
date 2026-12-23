@@ -7,6 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
+import { UNIVERSE_PROMPT } from './universe.mjs';
 
 const arg = (name, def) => {
   const i = process.argv.indexOf('--' + name);
@@ -159,7 +160,7 @@ async function generate(topic, priorErrors, priorOutput) {
     priorOutput ? '\nPREVIOUS JSON:\n' + String(priorOutput).slice(0, 24000) : ''
   ].filter(Boolean).join('\n\n');
   return callLLM([
-    { role: 'system', content: 'You are a senior engineer + YouTube scriptwriter for a diagram-animation channel.\n' + STYLE_RULES + '\n' + SCHEMA_RULES + '\n' + FEWSHOT },
+    { role: 'system', content: 'You are a senior engineer + YouTube scriptwriter for a diagram-animation channel.\n' + STYLE_RULES + '\n' + UNIVERSE_PROMPT + '\n' + SCHEMA_RULES + '\n' + FEWSHOT },
     { role: 'user', content: user }
   ]);
 }
