@@ -48,14 +48,22 @@ function ghJson(args) { try { return JSON.parse(gh(args)); } catch (e) { return 
 function loadJson(file, fallback) { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return fallback; } }
 function saveJson(file, data) { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(data, null, 2)); }
 
+// slots already booked in the upload ledger — publish-diagram.mjs (the diagram lane) books the
+// same Tue/Fri slots, so skip any slot either lane already took
+function takenSlots() {
+  const led = loadJson(PUBLISHED_FILE, { uploads: [] });
+  return new Set((led.uploads || []).map((u) => u && u.publishAt).filter(Boolean)
+    .map((s) => new Date(s)).filter((d) => !isNaN(d)).map((d) => d.toISOString()));
+}
 function nextSlotUTC() {
+  const taken = takenSlots();
   const now = new Date(Date.now() + 2 * 3600 * 1000); // must be ≥2h out (YouTube rule)
   for (let d = 0; d < 14; d++) {
     const t = new Date(now.getTime() + d * 24 * 3600 * 1000);
     for (const s of SLOTS_UTC) {
       if (t.getUTCDay() !== s.dow) continue;
       const slot = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), s.h, s.m));
-      if (slot > now) return slot.toISOString();
+      if (slot > now && !taken.has(slot.toISOString())) return slot.toISOString();
     }
   }
   return new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
