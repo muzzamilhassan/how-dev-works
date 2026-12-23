@@ -10,7 +10,8 @@ import { pathToFileURL } from 'node:url';
 
 const ENDPOINT = 'https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=en&q=';
 // non-English targeting + navigational brand queries — never titles, never tags
-const DROP = /in (hindi|tamil|telugu|urdu|bengali|punjabi|malayalam|marathi|kannada|arabic|spanish|french|german|portuguese|russian|turkish|indonesian|korean|japanese|chinese|urdu)|computerphile|fireship|vsauce|khan academy/i;
+// + off-niche office/consumer-device queries (a developer channel never wants them as tags)
+const DROP = /in (hindi|tamil|telugu|urdu|bengali|punjabi|malayalam|marathi|kannada|arabic|spanish|french|german|portuguese|russian|turkish|indonesian|korean|japanese|chinese|urdu)|computerphile|fireship|vsauce|khan academy|\b(power query|power bi|excel|iphone|android|my phone|my laptop|my pc)\b/i;
 const STOP = new Set(['how', 'does', 'do', 'the', 'a', 'an', 'actually', 'work', 'works', 'working', 'what', 'is', 'in', 'to', 'of', 'and', 'vs', 'for', 'with', 'you', 'really', 'it', 'its', 'are', 'why']);
 const LANG_RE = /[^a-z0-9 ]/g;
 
@@ -32,6 +33,22 @@ function seeds(topic) {
   if (core && core.length > 2) s.push(`how does ${core} work`, `what is ${core}`, `${core} explained`);
   return [...new Set(s.map(x => x.toLowerCase()))].filter(x => x.length >= 4 && x.length <= 90);
 }
+// Generic describing words: they appear in queries on every subject, so a match on one of
+// them alone says nothing. "Why Is My Query Slow?" -> subject words [query, slow]; the old
+// half-match rule let "why is my phone very slow" through on "slow" alone.
+const WEAK = new Set(['slow', 'slower', 'fast', 'faster', 'expensive', 'cheap', 'bad', 'good', 'best', 'better', 'worse', 'wrong', 'broken', 'kills', 'matters', 'explained', 'really', 'new']);
+// Keep only queries on the topic's subject (no drift): at least half (rounded up, min 1)
+// of the topic's subject words, counting only non-generic words when the topic has any.
+export function keepRelevant(topic, suggestions) {
+  const all = topicWords(topic);
+  const strong = all.filter(w => !WEAK.has(w));
+  const tw = strong.length ? strong : all;
+  return suggestions.filter((s) => {
+    if (DROP.test(s)) return false;
+    const sw = new Set(topicWords(s));
+    return tw.length === 0 || tw.filter(w => sw.has(w)).length >= Math.max(1, Math.ceil(tw.length / 2));
+  });
+}
 export async function research(topic) {
   const tw = topicWords(topic);
   const out = new Map(); // lower -> original casing
@@ -43,12 +60,7 @@ export async function research(topic) {
       }
     } catch { /* one seed failing is fine */ }
   }
-  // keep only queries that share enough of the topic's subject words (no drift)
-  const kept = [...out.entries()].filter(([, s]) => {
-    const sw = new Set(topicWords(s));
-    const hit = tw.filter(w => sw.has(w)).length;
-    return tw.length === 0 || hit >= Math.max(1, Math.ceil(tw.length / 2));
-  }).map(([, s]) => s);
+  const kept = keepRelevant(topic, [...out.values()]);
 
   // title: best brand-pattern phrase among kept candidates + the topic itself
   const score = (s) => {
