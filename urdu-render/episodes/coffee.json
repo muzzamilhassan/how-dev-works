@@ -1,0 +1,165 @@
+{
+  "slug": "coffee",
+  "voice": "ur-PK-AsadNeural",
+  "rate": "-2%",
+  "hookLines": 3,
+  "titleCard": {
+    "clip": "clips/coffee/p03.mp4",
+    "headline": "THE HISTORY OF COFFEE",
+    "era": "A DOCUMENTARY FILM"
+  },
+  "endCard": {
+    "headline": "THE SEALED HISTORIES",
+    "era": "نئی مہر بند کہانی ہر ہفتے"
+  },
+  "yt": {
+    "title": "History of Coffee — وہ کالا مشروب جس پر مکہ میں کوڑے برسے | #history",
+    "desc": "کافی کی مکمل تاریخ — ایتھوپیا کے جنگلوں سے یمن کے صوفیوں تک، 1511 میں مکہ کی پابندی سے استنبول کے قہوہ خانوں تک، بابا بُدن کے سات بیجوں کی روایت سے لندن کی 'پینی یونیورسٹی' اور لائیڈز آف لندن تک۔ جس مشروب پر بار بار پابندی لگی، وہ دنیا کی صبح کیسے بن گیا؟\n\nThe full history of coffee: wild arabica in Ethiopia's forests and the Kaldi legend, Yemen's Sufis and their night prayers, the word qahwa becoming kahve and coffee, the 1511 Mecca ban, Istanbul's coffeehouses and Murad IV, the port of Mocha, Baba Budan's seven seeds in Karnataka, Dutch coffee carried from Malabar to Java, London's penny universities and Lloyd's, Brazil's slave-run plantations — and South Asia's chai-versus-coffee shift today.\n\nنئی قسط ہر ہفتے — The Sealed Histories\n\n📧 Business: muzzamilhassandev@gmail.com",
+    "tags": [
+      "history of coffee",
+      "coffee history urdu",
+      "کافی کی تاریخ",
+      "urdu documentary",
+      "history in urdu",
+      "baba budan coffee",
+      "ottoman coffeehouse",
+      "mocha yemen coffee",
+      "lloyds of london coffee house",
+      "تاریخ کی کہانیاں",
+      "coffee ban mecca 1511",
+      "coffee ki tareekh"
+    ]
+  },
+  "phrases": [
+    {
+      "text": "پانچ سو سال پہلے مکہ میں ایک فرمان آیا: یہ کالا مشروب بازار میں نہ بکے — اور اسے پینے والوں کو کوڑے مارے گئے۔",
+      "q": "black coffee pouring dark cup",
+      "zoom": 1
+    },
+    {
+      "text": "اور اگلی صدی میں، کہا جاتا ہے، ایک درویش اس کے سات بیج داڑھی میں چھپا کر ہندوستان لے آیا۔",
+      "q": "green coffee beans in hand",
+      "zoom": -1
+    },
+    {
+      "text": "تو سوال یہ ہے: جس مشروب پر بار بار پابندی لگی، وہ دنیا کی صبح کیسے بن گیا؟",
+      "q": "steaming coffee cup morning window",
+      "zoom": 1
+    },
+    {
+      "text": "کہانی ایتھوپیا کے پہاڑی جنگلوں سے شروع ہوتی ہے، جہاں کافی جنگلی اگتی ہے۔ مشہور قصہ ہے کہ ایک چرواہے کی بکریاں سرخ دانے کھا کر اچھلنے لگیں۔",
+      "q": "goats grazing mountain forest",
+      "era": "ETHIOPIA",
+      "zoom": -1
+    },
+    {
+      "text": "مگر یہ قصہ صدیوں بعد لکھا گیا — مؤرخ اسے افسانہ مانتے ہیں۔ کافی پینے کا پہلا پکا ثبوت پندرھویں صدی کے یمن سے ملتا ہے۔",
+      "q": "red coffee cherries on branch",
+      "zoom": 1
+    },
+    {
+      "text": "وہاں کے صوفی رات بھر ذکر کرتے، اور نیند بھگانے کو یہ کالا مشروب پیتے۔ عربی میں نام پڑا قہوہ — جو ترکی میں 'کہوے' بنا، اور انگریزی میں 'کافی'۔",
+      "q": "candle light night prayer beads",
+      "era": "15TH CENTURY — YEMEN",
+      "zoom": -1
+    },
+    {
+      "text": "حاجیوں کے ساتھ یہ مکہ پہنچا، اور قہوہ خانے کھل گئے۔ مگر 1511 میں بازار کے محتسب خائر بیگ کو شکایت ملی کہ یہاں لوگ شراب خانوں کی طرح جمع ہوتے ہیں۔",
+      "q": "desert caravan camels sunset",
+      "era": "1511 — MECCA",
+      "zoom": 1
+    },
+    {
+      "text": "سلطان کے فرمان میں کافی کو شراب جیسا کہا گیا، اور پینے والوں کو کوڑے پڑے۔ مگر یہ پابندی ٹک نہ سکی — لوگ پیتے رہے۔",
+      "q": "old wax sealed letter",
+      "zoom": -1
+    },
+    {
+      "text": "1550 کی دہائی میں شام کے دو تاجروں نے استنبول میں قہوہ خانہ کھولا۔ وہاں شاعر، عالم، داستان گو اور نکمے ایک ساتھ بیٹھتے، اور خبریں پڑھ کر سنائی جاتیں۔",
+      "q": "turkish coffee copper pot",
+      "era": "16TH CENTURY — ISTANBUL",
+      "zoom": 1
+    },
+    {
+      "text": "مگر جہاں لوگ جمع ہو کر باتیں کریں، وہاں حکمران گھبراتے ہیں۔ 1630 کی دہائی میں سلطان مراد چہارم نے استنبول کے قہوہ خانے بند کروا دیے۔",
+      "q": "istanbul mosque skyline dusk",
+      "era": "MURAD IV — ISTANBUL",
+      "zoom": -1
+    },
+    {
+      "text": "پھر بھی کافی نہ رکی۔ سترھویں صدی کے آخر تک دنیا کی تقریباً ساری کافی یمن کی ایک بندرگاہ سے جاتی تھی: مُخا — جسے یورپ والے موکا کہتے تھے۔",
+      "q": "old harbour sailing ships",
+      "era": "MOCHA, YEMEN",
+      "zoom": 1
+    },
+    {
+      "text": "اب وہ روایت: کہا جاتا ہے کہ حج سے لوٹتے صوفی بابا بُدن مُخا سے سات بیج چھپا کر لائے، اور کرناٹک کی پہاڑیوں میں بو دیے۔",
+      "q": "misty green hills plantation",
+      "era": "17TH CENTURY — KARNATAKA",
+      "zoom": -1
+    },
+    {
+      "text": "یہ تاریخ کم، روایت زیادہ ہے — مگر وہ پہاڑیاں آج بھی بابا بُدن گِری کہلاتی ہیں، اور ہندوستان کی کافی وہیں سے شروع مانی جاتی ہے۔",
+      "q": "coffee plants shade trees hillside",
+      "zoom": 1
+    },
+    {
+      "text": "ادھر یورپ کو بھی لت لگ رہی تھی۔ 1650 کی دہائی میں انگلستان میں قہوہ خانے کھلے — ایک پینی میں کافی، اخبار اور بحث۔ لوگ انہیں 'پینی یونیورسٹی' کہنے لگے۔",
+      "q": "old wooden tavern interior candles",
+      "era": "1652 — LONDON",
+      "zoom": -1
+    },
+    {
+      "text": "1688 تک لندن میں ایڈورڈ لائیڈ کا قہوہ خانہ جہاز والوں کا اڈا بن چکا تھا۔ وہیں جہازوں کا بیمہ ہونے لگا — اور آج وہی نام ہے: لائیڈز آف لندن۔",
+      "q": "london city financial district",
+      "headline": "LLOYD'S OF LONDON",
+      "zoom": 1
+    },
+    {
+      "text": "اس پیاس کا فائدہ ولندیزیوں نے اٹھایا: 1696 میں انہوں نے مالابار سے کافی کے پودے جاوا بھیجے۔ پہلی کھیپ سیلاب میں برباد ہوئی، دوسری جڑ پکڑ گئی — اور یمن کا اجارہ ٹوٹ گیا۔",
+      "q": "tropical island coast aerial",
+      "era": "1696 — MALABAR TO JAVA",
+      "zoom": -1
+    },
+    {
+      "text": "مگر اس پیاس کی قیمت کسی اور نے چکائی۔ 1727 میں کافی برازیل پہنچی، اور انیسویں صدی میں اس کے باغات بڑی حد تک غلاموں کی محنت پر چلے — غلامی 1888 میں ختم ہوئی۔",
+      "q": "coffee harvest hands picking cherries",
+      "era": "1727 — BRAZIL",
+      "zoom": 1
+    },
+    {
+      "text": "آج برازیل دنیا کی تقریباً ایک تہائی کافی اگاتا ہے، اور بھارت کی تقریباً ستر فیصد کافی اسی کرناٹک سے آتی ہے۔",
+      "q": "coffee beans drying sun",
+      "era": "TODAY",
+      "zoom": -1
+    },
+    {
+      "text": "اور پاکستان؟ ہم آج بھی چائے والی قوم ہیں، مگر شہروں میں کیفے نوجوانوں کی نئی بیٹھک بن رہے ہیں۔ تو راز یہ ہے: کافی اس لیے جیتی کہ اس نے لوگوں کو جگایا — اور ایک میز پر بٹھا دیا۔",
+      "q": "young friends cafe table talking",
+      "zoom": 1
+    },
+    {
+      "text": "اگلی مہر بند کہانی کاغذ کی ہے — وہ ورق جس پر انسان نے اپنی یادداشت لکھی۔ اور سوال: آپ کی صبح چائے سے شروع ہوتی ہے یا کافی سے؟ کمنٹ میں بتائیے۔",
+      "q": "old paper sheets close up",
+      "zoom": -1
+    }
+  ],
+  "shorts": [
+    {
+      "phrases": [
+        1,
+        3
+      ],
+      "title": "مکہ میں کافی پینے پر کوڑے؟ 1511 کی پابندی | The Sealed Histories",
+      "tags": "history of coffee,coffee ban mecca,coffee history urdu,history shorts urdu,urdu documentary,تاریخ کی کہانیاں"
+    },
+    {
+      "phrases": [
+        11,
+        13
+      ],
+      "title": "بابا بُدن کے سات بیج — ہندوستان میں کافی کیسے آئی؟ | The Sealed Histories",
+      "tags": "baba budan,coffee in india,chikmagalur coffee,history shorts urdu,urdu documentary,کافی کی تاریخ"
+    }
+  ]
+}
