@@ -15,6 +15,8 @@ const W = 1920;
 const H = 1080;
 const COLORS = ['cyan', 'amber', 'green', 'violet', 'red', 'orange', 'pink'];
 const TONES = ['ok', 'err', 'warn', 'info'];
+// panel icons — same set as IconName in src/DiagramExplainer.tsx
+const ICONS = ['server', 'database', 'user', 'phone', 'cache', 'queue', 'lock', 'cloud', 'globe', 'cpu', 'file', 'key', 'bell', 'card'];
 const MAX_BEATS = 130;              // longform episodes run ~85-110 beats (7-9 min)
 const WPM_AT_0 = 170;               // see the length estimate below
 const LONGFORM_MIN_EST_SEC = 330;   // publish law is 300s; 30s margin for estimate error
@@ -174,6 +176,11 @@ const rects = [];
   checkLife(w, p);
   checkAtWord(w, p);
   checkWindow(w, p);
+  if (p.icon !== undefined) {
+    if (!ICONS.includes(p.icon)) errors.push(`${w}: icon "${p.icon}" not in ${ICONS.join('/')}`);
+    else if (p.kind !== undefined && p.kind !== 'card') errors.push(`${w}: icon only shows on cards (this is a ${p.kind} window)`);
+    if (p.db) warns.push(`${w}: db and icon both set — icon wins (db is the legacy spelling of icon "database")`);
+  }
   rects.push({ id: p.id, ...p });
   useColor(w, p.color);
 });
@@ -261,6 +268,81 @@ const panelById = new Map((spec.panels || []).map((p) => [p.id, p]));
   }
   if (typeof s.t !== 'string' || !s.t.trim() || s.t.length > 18) errors.push(`${w}.t: 1–18 chars`);
   if (s.tone !== undefined && !TONES.includes(s.tone)) errors.push(`${w}.tone: "${s.tone}" not in ${TONES.join('/')}`);
+});
+
+// compares (two side-by-side columns, rows reveal in lockstep). compareNeeds() mirrors the
+// GEOMETRY CONTRACT of CompareBlock in src/DiagramExplainer.tsx (COMPARE, WIN_BORDER) — keep in step.
+const MAX_COMPARE_ROWS = 6;
+const MAX_COMPARE_CHARS = 40;
+const MAX_COMPARE_TITLE = 28;
+const CMP = { gap: 56, padY: 10, head: 46, rowH: 40, padX: 16, font: 15, titleFont: 18 };
+const compareNeeds = (cm) => {
+  const n = Math.max(cm.left?.rows?.length || 0, cm.right?.rows?.length || 0);
+  const sides = [cm.left, cm.right];
+  const longest = Math.max(0, ...sides.flatMap((s) => (s?.rows || []).map((r) => String(r).length)));
+  const title = Math.max(0, ...sides.map((s) => String(s?.title || '').length));
+  const B = 3;
+  const colW = Math.max(B + 2 * CMP.padX + 7 + 10 + longest * CMP.font * MONO_ADV, B + 2 * CMP.padX + 4 + 10 + title * CMP.titleFont * SANS_ADV);
+  return { h: B + 2 * CMP.padY + CMP.head + n * CMP.rowH, w: 2 * colW + CMP.gap };
+};
+const cmpIds = new Set();
+(spec.compares || []).forEach((cm, i) => {
+  const w = `compares[${i}](${cm?.id})`;
+  if (!cm || typeof cm !== 'object') { errors.push(`compares[${i}]: must be an object`); return; }
+  if (!cm.id || typeof cm.id !== 'string') errors.push(`${w}: id required`);
+  else if (cmpIds.has(cm.id) || ids.has(cm.id)) errors.push(`${w}: duplicate id (ids are unique across panels and compares)`);
+  cmpIds.add(cm.id);
+  checkBeat(w, cm.beat);
+  checkLife(w, cm);
+  checkAtWord(w, cm);
+  let shapeOk = true;
+  for (const side of ['left', 'right']) {
+    const s = cm[side];
+    if (!s || typeof s !== 'object') { errors.push(`${w}.${side}: { title, rows[] } required`); shapeOk = false; continue; }
+    if (typeof s.title !== 'string' || !s.title.trim() || s.title.length > MAX_COMPARE_TITLE) errors.push(`${w}.${side}.title: 1–${MAX_COMPARE_TITLE} chars`);
+    useColor(`${w}.${side}`, s.color);
+    if (!Array.isArray(s.rows) || s.rows.length < 1 || s.rows.length > MAX_COMPARE_ROWS) {
+      errors.push(`${w}.${side}.rows: need 1–${MAX_COMPARE_ROWS} rows`);
+      shapeOk = false;
+      continue;
+    }
+    s.rows.forEach((r, j) => {
+      if (typeof r !== 'string' || !r.trim()) errors.push(`${w}.${side}.rows[${j}]: non-empty string`);
+      else if (r.length > MAX_COMPARE_CHARS) errors.push(`${w}.${side}.rows[${j}]: ${r.length} chars — max ${MAX_COMPARE_CHARS}`);
+    });
+  }
+  if (shapeOk && cm.left.rows.length !== cm.right.rows.length)
+    errors.push(`${w}: left has ${cm.left.rows.length} rows, right has ${cm.right.rows.length} — both sides need the same row count (rows reveal in pairs)`);
+  if (cm.rowBeats !== undefined && shapeOk) {
+    const n = cm.left.rows.length;
+    const [from, to] = Number.isInteger(cm.beat) ? lifetime(cm) : [0, nBeats];
+    if (!Array.isArray(cm.rowBeats) || cm.rowBeats.length !== n)
+      errors.push(`${w}: rowBeats needs exactly ${n} entries (one per row pair)`);
+    else cm.rowBeats.forEach((b, j) => {
+      if (!Number.isInteger(b) || b < from || b >= to) errors.push(`${w}.rowBeats[${j}]: ${b} must be a beat while the compare is on screen (${from}–${to - 1})`);
+      else if (j > 0 && Number.isInteger(cm.rowBeats[j - 1]) && b < cm.rowBeats[j - 1]) errors.push(`${w}.rowBeats[${j}]: ${b} before rowBeats[${j - 1}] — rows reveal top to bottom`);
+    });
+  }
+  for (const [k, max] of [['x', W], ['y', H]])
+    if (typeof cm[k] !== 'number' || cm[k] < 0 || cm[k] > max) errors.push(`${w}: ${k}=${cm[k]} outside 0–${max}`);
+  if (typeof cm.w !== 'number' || cm.w < 200 || cm.w > W) errors.push(`${w}: w=${cm.w} implausible (200–${W})`);
+  if (shapeOk && typeof cm.x === 'number' && typeof cm.y === 'number' && typeof cm.w === 'number') {
+    const need = compareNeeds(cm);
+    const nw = Math.ceil(need.w), nh = Math.ceil(need.h);
+    if (cm.w < nw) errors.push(`${w}: needs w ≥ ${nw} for its longest row/title (has ${cm.w}) — widen it or shorten the text`);
+    if (cm.x + cm.w > W) errors.push(`${w}: x+w=${cm.x + cm.w} overflows width ${W}`);
+    if (cm.y + nh > H) errors.push(`${w}: y+h=${cm.y + nh} overflows height ${H} (h=${nh} for ${cm.left.rows.length} rows)`);
+    else if (cm.y + nh > H - 140) warns.push(`${w}: y+h=${cm.y + nh} enters caption band (keep above y≈940; h=${nh})`);
+    // overlap with panels while both on screen
+    if (Number.isInteger(cm.beat)) {
+      const [c0, c1] = lifetime(cm);
+      for (const p of rects) {
+        const ov = cm.x < p.x + p.w && p.x < cm.x + cm.w && cm.y < p.y + p.h && p.y < cm.y + nh;
+        const [p0, p1] = lifetime(p);
+        if (ov && c0 < p1 && p0 < c1) warns.push(`${w}: overlaps panel ${p.id} while both on screen`);
+      }
+    }
+  }
 });
 
 // headline parts

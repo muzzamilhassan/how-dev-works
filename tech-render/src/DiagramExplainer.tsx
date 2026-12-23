@@ -32,7 +32,8 @@ export type SpecPanel = {
   h: number;
   beat: number;
   atWord?: number; // pops as the narrator says word #atWord of its beat (see appearF)
-  db?: boolean;
+  db?: boolean; // legacy: same as icon "database"
+  icon?: IconName; // small line icon before `sub` (see PanelIcon)
   color?: string;
   // lifetime (see `endBeat`): leaves at the start of beat `until`; in scene mode it
   // leaves when the next chapter starts unless `keep` (a spine element that carries over)
@@ -77,6 +78,10 @@ export type Spec = {
   accentPerBeat?: string[];
   hook?: { beat: number; text: string };
   badgeFadeBeat?: number;
+  // narration text per beat (make.mjs passes the spec through) — captions re-attach its
+  // punctuation to the TTS words (see captionWords)
+  beats?: { i?: number; text: string }[];
+  compares?: SpecCompare[];
   badges?: SpecBadge[];
   headlines?: SpecHeadline[];
   panels?: SpecPanel[];
@@ -206,7 +211,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   // staggered STAGGER_FRAMES apart among same-kind, same-beat siblings without atWord
   type Timed = { beat: number; atWord?: number };
   const staggerRank = new Map<Timed, number>();
-  for (const list of [panels, edges, spec.statuses ?? []] as Timed[][]) {
+  for (const list of [panels, edges, spec.statuses ?? [], spec.compares ?? []] as Timed[][]) {
     const seen = new Map<number, number>();
     for (const el of list) {
       if (typeof el.atWord === "number") continue;
@@ -219,6 +224,9 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
     typeof el.atWord === "number"
       ? wordF(el.beat, el.atWord)
       : startF(el.beat) + STAGGER_FRAMES * (staggerRank.get(el) ?? 0);
+  // an edge never draws before the panels its endpoints touch have popped (a word-timed
+  // panel can pop later in the beat than its arrow would) — see edgeAppearF
+  const edgeF = edgeAppearF(spec, panels, edges, appearF);
 
   // emphasis pulse: on-screen labels light up while the narrator says one of their words
   // (word duration + 150ms, short attack/release) — key → 0..1
@@ -517,10 +525,10 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             ))}
           </defs>
           {edges.map((e) => {
-            if (frame < appearF(e)) return null;
+            if (frame < edgeF(e)) return null;
             const alive = life(e);
             if (alive <= 0) return null;
-            const t = Math.min(frame - appearF(e), 22);
+            const t = Math.min(frame - edgeF(e), 22);
             const draw = spring({ frame: t, fps, config: { damping: 16 } });
             const c = col(e.color);
             const pulse = e.pulse && beatIdx === e.beat ? 3 + 2.4 * Math.abs(Math.sin(frame / 3)) : 3;
@@ -545,31 +553,37 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
 
         {/* edge label chips */}
         {edges.map((e) => {
-          if (!e.label || frame < appearF(e) + 14) return null;
+          if (!e.label || frame < edgeF(e) + 14) return null;
           const alive = life(e);
           if (alive <= 0) return null;
-          const s = pop(appearF(e) + 14) * alive;
+          const s = pop(edgeF(e) + 14) * alive;
           const c = col(e.color);
           const em = emphasis(e.label);
+          // sized to its text (MONO advance × chars), centred on lx/ly
+          const cw = chipWidth(e.label);
           return (
             <div
               key={e.id + "-lbl"}
               style={{
                 position: "absolute",
-                left: (e.lx ?? 0) - 60,
-                top: (e.ly ?? 0) - 20,
-                width: 120,
+                left: (e.lx ?? 0) - cw / 2,
+                top: (e.ly ?? 0) - CHIP.h / 2,
+                width: cw,
+                height: CHIP.h,
+                boxSizing: "border-box",
+                lineHeight: `${CHIP.h - 2 * CHIP.border}px`,
+                whiteSpace: "nowrap",
                 textAlign: "center",
                 transform: `scale(${0.7 + 0.3 * s})`,
                 opacity: s,
                 fontFamily: MONO,
-                fontSize: 16,
+                fontSize: CHIP.font,
                 fontWeight: 700,
                 color: c,
                 background: em > 0 ? `${c}26` : "#0d1420",
-                border: `1.5px solid ${em > 0 ? c : `${c}55`}`,
+                border: `${CHIP.border}px solid ${em > 0 ? c : `${c}55`}`,
                 borderRadius: 999,
-                padding: "5px 8px",
+                padding: `0 ${CHIP.padX}px`,
                 boxShadow: em > 0 ? `0 0 ${16 * em}px ${c}88` : undefined,
               }}
             >
@@ -585,8 +599,13 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           if (alive <= 0) return null;
           const s = pop(appearF(p));
           // pop flash, or the emphasis pulse while the narrator says the panel's name
-          const flash = Math.max(0, 1 - (frame - appearF(p)) / 26, 0.8 * emphasis(p.title));
+          const flash0 = Math.max(0, 1 - (frame - appearF(p)) / 26, 0.8 * emphasis(p.title));
+          // active state: the panel being talked about breathes (see activeGlow); merged
+          // with the flash by max so it never fights the pop flash / emphasis pulse
+          const act = activeGlow(frame, appearF(p), startF(p.beat + 1), p.beat >= lastBeat, emphasis(p.title));
+          const flash = Math.max(flash0, act.glow);
           const c = col(p.color || spec.accentPerBeat?.[p.beat]);
+          const panelScale = (0.72 + 0.28 * s) * (0.9 + 0.1 * alive) * act.scale;
           if (p.kind && p.kind !== "card")
             return (
               <WindowPanel
@@ -597,7 +616,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 fps={fps}
                 beats={beats}
                 popF={appearF(p)}
-                transform={`scale(${(0.72 + 0.28 * s) * (0.9 + 0.1 * alive)})`}
+                transform={`scale(${panelScale})`}
                 opacity={s * alive}
                 flash={flash}
                 accent={c}
@@ -612,7 +631,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 top: p.y,
                 width: p.w,
                 height: p.h,
-                transform: `scale(${(0.72 + 0.28 * s) * (0.9 + 0.1 * alive)})`,
+                transform: `scale(${panelScale})`,
                 opacity: s * alive,
                 background: PANEL,
                 border: `1.5px solid ${flash > 0 ? c : BORDER}`,
@@ -645,12 +664,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 <span style={{ fontSize: 19, fontWeight: 800, color: TEXT, letterSpacing: 0.4 }}>{p.title}</span>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {p.db ? (
-                  <svg width="20" height="24" viewBox="0 0 20 24">
-                    <ellipse cx="10" cy="5" rx="7" ry="3" fill="none" stroke={SUB} strokeWidth="1.6" />
-                    <path d="M3 5 L3 19 A7 3 0 0 0 17 19 L17 5" fill="none" stroke={SUB} strokeWidth="1.6" />
-                  </svg>
-                ) : null}
+                {p.icon || p.db ? <PanelIcon name={p.icon ?? "database"} /> : null}
                 {p.sub ? (
                   <span style={{ fontFamily: MONO, fontSize: 14, color: SUB }}>{p.sub}</span>
                 ) : null}
@@ -704,6 +718,35 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             );
           });
         })()}
+
+        {/* comparisons: two columns whose rows reveal in lockstep (see CompareBlock) */}
+        {(spec.compares ?? []).map((cm) => {
+          const at = appearF(cm);
+          if (frame < at) return null;
+          const alive = life(cm);
+          if (alive <= 0) return null;
+          const n = Math.max(cm.left.rows.length, cm.right.rows.length);
+          // row i: at rowBeats[i] if given, else spread over the rest of the appear beat
+          const beatEnd = startF(cm.beat) + Math.round(((beats[cm.beat]?.ms ?? 0) / 1000) * fps);
+          const gap = Math.max(6, Math.min(24, Math.floor((beatEnd - at - 16) / Math.max(1, n))));
+          const rowF = Array.from({ length: n }, (_, i) =>
+            typeof cm.rowBeats?.[i] === "number"
+              ? Math.max(startF(cm.rowBeats[i]), at + 10)
+              : at + 10 + gap * i
+          );
+          return (
+            <CompareBlock
+              key={cm.id}
+              cm={cm}
+              rowF={rowF}
+              frame={frame}
+              fps={fps}
+              pop={pop(at)}
+              alive={alive}
+              emphasis={emphasis}
+            />
+          );
+        })}
       </div>
 
       {/* takeaways */}
@@ -778,6 +821,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
       >
         {(() => {
           const b = beats[beatIdx];
+          // TTS boundaries drop punctuation — show the spec text's tokens where they align
+          const shown = captionWords(b.words, spec.beats?.[beatIdx]?.text);
           return b.words.map((w, i) => {
             const abs = b.startMs + w.s;
             const end = abs + w.d;
@@ -796,7 +841,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                   padding: "3px 9px",
                 }}
               >
-                {w.w}
+                {shown[i]}
               </span>
             );
           });
@@ -1155,6 +1200,387 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
             opacity: 0.6,
           }}
         />
+      </div>
+    </div>
+  );
+};
+
+// ---------- panel icons (`icon` on a card; `db: true` = "database")
+// Our own minimal line glyphs on a 24-unit grid, stroked in SUB like the old db cylinder.
+export type IconName =
+  | "server"
+  | "database"
+  | "user"
+  | "phone"
+  | "cache"
+  | "queue"
+  | "lock"
+  | "cloud"
+  | "globe"
+  | "cpu"
+  | "file"
+  | "key"
+  | "bell"
+  | "card";
+const ICON_PATHS: Record<IconName, React.ReactNode> = {
+  server: (
+    <>
+      <rect x="3" y="3" width="18" height="7.5" rx="2" />
+      <rect x="3" y="13.5" width="18" height="7.5" rx="2" />
+      <path d="M7 6.75 H7.01 M7 17.25 H7.01 M11 6.75 H17 M11 17.25 H17" />
+    </>
+  ),
+  database: (
+    <>
+      <ellipse cx="12" cy="5.5" rx="7.5" ry="3" />
+      <path d="M4.5 5.5 V18.5 A7.5 3 0 0 0 19.5 18.5 V5.5 M4.5 12 A7.5 3 0 0 0 19.5 12" />
+    </>
+  ),
+  user: (
+    <>
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21 C4 16.5 7.5 14 12 14 C16.5 14 20 16.5 20 21" />
+    </>
+  ),
+  phone: (
+    <>
+      <rect x="6" y="2" width="12" height="20" rx="2.5" />
+      <path d="M10.5 18.5 H13.5" />
+    </>
+  ),
+  cache: <path d="M13 2 L5 13.5 H11 L10 22 L19 10 H13 Z" />,
+  queue: (
+    <>
+      <rect x="1.5" y="8" width="4.5" height="8" rx="1" />
+      <rect x="7.5" y="8" width="4.5" height="8" rx="1" />
+      <rect x="13.5" y="8" width="4.5" height="8" rx="1" />
+      <path d="M19.5 12 H23 M21 9.5 L23 12 L21 14.5" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="2" />
+      <path d="M8 11 V7.5 A4 4 0 0 1 16 7.5 V11 M12 15 V17" />
+    </>
+  ),
+  cloud: <path d="M7 18.5 A4 4 0 0 1 6.5 10.5 A5.5 5.5 0 0 1 17.2 10 A4.3 4.3 0 0 1 17 18.5 Z" />,
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <ellipse cx="12" cy="12" rx="4" ry="9" />
+      <path d="M3 12 H21" />
+    </>
+  ),
+  cpu: (
+    <>
+      <rect x="6" y="6" width="12" height="12" rx="1.5" />
+      <rect x="9.5" y="9.5" width="5" height="5" />
+      <path d="M9.5 2 V6 M14.5 2 V6 M9.5 18 V22 M14.5 18 V22 M2 9.5 H6 M2 14.5 H6 M18 9.5 H22 M18 14.5 H22" />
+    </>
+  ),
+  file: <path d="M6 2 H14 L19 7 V22 H6 Z M14 2 V7 H19 M9 13 H16 M9 17 H16" />,
+  key: (
+    <>
+      <circle cx="7.5" cy="16" r="4.5" />
+      <path d="M10.7 12.8 L20.5 3 M16.5 7 L19.5 10 M14 9.5 L16.5 12" />
+    </>
+  ),
+  bell: <path d="M6 17 V11 A6 6 0 0 1 18 11 V17 L20 19 H4 Z M10 21.5 A2.2 2.2 0 0 0 14 21.5" />,
+  card: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M2 10 H22 M6 15 H10" />
+    </>
+  ),
+};
+const PanelIcon: React.FC<{ name: IconName }> = ({ name }) => (
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={SUB}
+    strokeWidth="1.7"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    style={{ flexShrink: 0 }}
+  >
+    {ICON_PATHS[name] ?? ICON_PATHS.database}
+  </svg>
+);
+
+// ---------- active state: the panel being talked about breathes
+// Active while its own beat plays (fades in after the pop, out over the last frames before
+// the next beat) or while its title is spoken. `glow` feeds the same border/shadow as the pop
+// flash (merged by max), `scale` is a ≤1.2% slow pulse — calm next to the pop spring.
+const BREATH_FRAMES = 72; // 2.4 s per breath at 30 fps
+const activeGlow = (
+  frame: number,
+  popF: number,
+  nextBeatF: number,
+  isLastBeat: boolean,
+  spoken: number
+): { glow: number; scale: number } => {
+  if (frame < popF) return { glow: 0, scale: 1 };
+  const inBeat = Math.min(
+    interpolate(frame, [popF, popF + 10], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }),
+    isLastBeat
+      ? 1
+      : interpolate(frame, [nextBeatF - 8, nextBeatF], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })
+  );
+  const act = Math.max(inBeat, spoken);
+  if (act <= 0) return { glow: 0, scale: 1 };
+  const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * (frame - popF)) / BREATH_FRAMES);
+  return { glow: act * (0.28 + 0.22 * breath), scale: 1 + 0.012 * act * breath };
+};
+
+// ---------- edge label chips: auto width from the text (MONO advance × code points)
+const CHIP = { font: 16, padX: 10, border: 1.5, h: 34 };
+const chipWidth = (label: string): number =>
+  Math.ceil(Array.from(label).length * CHIP.font * MONO_ADV + 2 * CHIP.padX + 2 * CHIP.border + 2);
+
+// ---------- edges wait for their panels
+// Same endpoint rule as check-spec.mjs's attachment check (ATTACH_PX, nearRect): for each end
+// of the path, the panels within 24 px that are on screen at the edge's beat; the edge draws
+// no earlier than a few frames after the earliest of them has popped (per end, latest end wins).
+const ATTACH_PX = 24;
+const EDGE_AFTER_PANEL = 4;
+const edgeAppearF = (
+  spec: Spec,
+  panels: SpecPanel[],
+  edges: SpecEdge[],
+  appearF: (el: { beat: number; atWord?: number }) => number
+): ((e: SpecEdge) => number) => {
+  const near = (x: number, y: number, p: SpecPanel) =>
+    Math.hypot(Math.max(p.x - x, 0, x - (p.x + p.w)), Math.max(p.y - y, 0, y - (p.y + p.h))) <= ATTACH_PX;
+  const at = new Map<SpecEdge, number>();
+  for (const e of edges) {
+    let f = appearF(e);
+    const nums = (String(e.path ?? "").match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
+    if (nums.length >= 4) {
+      const ends: [number, number][] = [
+        [nums[0], nums[1]],
+        [nums[nums.length - 2], nums[nums.length - 1]],
+      ];
+      for (const [x, y] of ends) {
+        const touching = panels.filter((p) => {
+          const end = endBeat(spec, p);
+          return p.beat <= e.beat && (end === undefined || end > e.beat) && near(x, y, p);
+        });
+        if (touching.length) f = Math.max(f, Math.min(...touching.map((p) => appearF(p))) + EDGE_AFTER_PANEL);
+      }
+    }
+    at.set(e, f);
+  }
+  return (e) => at.get(e) ?? appearF(e);
+};
+
+// ---------- captions keep their punctuation
+// TTS word boundaries strip punctuation ("token, no" → "token" "no"). Walk the beat's TTS
+// words and the whitespace tokens of its spec text in order, matching on letters/digits only;
+// a word that is a whole token shows the token verbatim, a word that is part of a token gets
+// that token's leading/trailing punctuation at its edges. No match within a few tokens → the
+// TTS word as-is (timing always stays the TTS word's).
+const normWord = (s: string): string => s.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+export const captionWords = (words: Word[], text?: string): string[] => {
+  if (!text) return words.map((w) => w.w);
+  const toks = text.split(/\s+/).filter(Boolean);
+  const nt = toks.map(normWord);
+  const out: string[] = [];
+  let j = 0; // current token
+  let pos = 0; // normalized chars of toks[j] already consumed
+  for (const w of words) {
+    const nw = normWord(w.w);
+    if (!nw) {
+      out.push(w.w);
+      continue;
+    }
+    let k = -1;
+    if (j < toks.length && nt[j].startsWith(nw, pos)) k = j;
+    else
+      for (let m = j + 1; m < Math.min(toks.length, j + 4); m++)
+        if (nt[m].startsWith(nw)) {
+          k = m;
+          break;
+        }
+    if (k < 0) {
+      out.push(w.w);
+      continue;
+    }
+    const start = k === j ? pos : 0;
+    const endPos = start + nw.length;
+    const tok = toks[k];
+    if (start === 0 && endPos === nt[k].length) out.push(tok);
+    else {
+      const lead = start === 0 ? (/^[^\p{L}\p{N}]*/u.exec(tok)?.[0] ?? "") : "";
+      const trail = endPos >= nt[k].length ? (/[^\p{L}\p{N}]*$/u.exec(tok)?.[0] ?? "") : "";
+      out.push(lead + w.w + trail);
+    }
+    if (endPos >= nt[k].length) {
+      j = k + 1;
+      pos = 0;
+    } else {
+      j = k;
+      pos = endPos;
+    }
+  }
+  return out;
+};
+
+// ---------- comparison build (spec.compares)
+// Two side-by-side columns (left vs right) whose rows reveal in lockstep: row i of both
+// sides lands together. Lives in the diagram group with panel lifetimes. Occupies x,y,w and
+// a height derived from the row count.
+// GEOMETRY CONTRACT — check-spec.mjs (compareNeeds) mirrors these numbers. Keep in step.
+export type CompareSide = { title: string; rows: string[]; color?: string };
+export type SpecCompare = {
+  id: string;
+  beat: number;
+  atWord?: number;
+  x: number;
+  y: number;
+  w: number;
+  left: CompareSide;
+  right: CompareSide;
+  rowBeats?: number[]; // row i reveals at the start of rowBeats[i]
+  until?: number;
+  keep?: boolean;
+};
+const COMPARE = { gap: 56, padY: 10, head: 46, rowH: 40, padX: 16, font: 15, titleFont: 18 };
+const COMPARE_DEFAULT = { left: "amber", right: "cyan" };
+
+type CompareBlockProps = {
+  cm: SpecCompare;
+  rowF: number[];
+  frame: number;
+  fps: number;
+  pop: number;
+  alive: number;
+  emphasis: (t?: string) => number;
+};
+const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, alive, emphasis }) => {
+  const n = rowF.length;
+  const colW = (cm.w - COMPARE.gap) / 2;
+  const h = 2 * WIN_BORDER + 2 * COMPARE.padY + COMPARE.head + n * COMPARE.rowH;
+  const column = (side: CompareSide, which: "left" | "right") => {
+    const c = col(side.color ?? COMPARE_DEFAULT[which]);
+    const dir = which === "left" ? -1 : 1;
+    return (
+      <div
+        style={{
+          width: colW,
+          height: h,
+          boxSizing: "border-box",
+          background: PANEL,
+          border: `${WIN_BORDER}px solid ${BORDER}`,
+          borderTop: `${WIN_BORDER}px solid ${c}`,
+          borderRadius: 14,
+          boxShadow: "0 6px 22px #00000066",
+          padding: `${COMPARE.padY}px 0`,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
+        <div
+          style={{
+            height: COMPARE.head,
+            flexShrink: 0,
+            boxSizing: "border-box",
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            padding: `0 ${COMPARE.padX}px`,
+            borderBottom: `1px solid ${BORDER}`,
+          }}
+        >
+          <span style={{ width: 4, height: 20, borderRadius: 2, background: c, flexShrink: 0 }} />
+          <span
+            style={{
+              fontSize: COMPARE.titleFont,
+              fontWeight: 800,
+              letterSpacing: 0.4,
+              color: TEXT,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {side.title}
+          </span>
+        </div>
+        {Array.from({ length: n }, (_, i) => {
+          const t = side.rows[i];
+          const s = frame < rowF[i] ? 0 : spring({ frame: frame - rowF[i], fps, config: { damping: 14 } });
+          const em = t ? emphasis(t) : 0;
+          return (
+            <div
+              key={i}
+              style={{
+                height: COMPARE.rowH,
+                flexShrink: 0,
+                boxSizing: "border-box",
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: `0 ${COMPARE.padX}px`,
+                borderBottom: i < n - 1 ? "1px solid #1a2436" : undefined,
+                background: em > 0 ? `${c}${Math.round(0x22 * em).toString(16).padStart(2, "0")}` : undefined,
+              }}
+            >
+              {t && s > 0 ? (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    opacity: s,
+                    transform: `translateX(${dir * (1 - s) * 18}px)`,
+                  }}
+                >
+                  <span style={{ width: 7, height: 7, borderRadius: 4, background: c, flexShrink: 0 }} />
+                  <span style={{ fontFamily: MONO, fontSize: COMPARE.font, color: TEXT, whiteSpace: "nowrap" }}>{t}</span>
+                </div>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: cm.x,
+        top: cm.y,
+        width: cm.w,
+        height: h,
+        display: "flex",
+        gap: COMPARE.gap,
+        transform: `scale(${(0.72 + 0.28 * pop) * (0.9 + 0.1 * alive)})`,
+        opacity: pop * alive,
+      }}
+    >
+      {column(cm.left, "left")}
+      {column(cm.right, "right")}
+      <div
+        style={{
+          position: "absolute",
+          left: cm.w / 2 - 22,
+          top: WIN_BORDER + COMPARE.padY + COMPARE.head / 2 - 14,
+          width: 44,
+          height: 28,
+          boxSizing: "border-box",
+          lineHeight: "25px",
+          textAlign: "center",
+          fontFamily: MONO,
+          fontSize: 14,
+          fontWeight: 700,
+          color: SUB,
+          background: "#0d1524",
+          border: `1.5px solid ${BORDER}`,
+          borderRadius: 999,
+        }}
+      >
+        VS
       </div>
     </div>
   );
