@@ -11,6 +11,7 @@ import { spawnSync } from 'child_process';
 import { google } from 'googleapis';
 import { research } from './tools/yt-research.mjs';
 import { editorialCheck, pickable } from './tools/editorial.mjs';
+import { rankLongCandidates } from './tools/bank-rules.mjs';
 
 const RENDER_REPO = 'muzzamilhassan/quarry-render';
 const RENDER_WORKFLOW = 'tech-video.yml';
@@ -250,17 +251,10 @@ async function main() {
     let topic = typeof topicArg === 'string' && topicArg.trim() ? topicArg.trim() : '';
     if (!topic) {
       const bank = loadJson(BANK_FILE, { topics: [] });
-      // waves (fresh, unexpired) outrank curated outrank regular — trend windows are short
-      const now = Date.now();
-      const waveRank = (t) => (t.wave && (!t.expires || new Date(t.expires) > now) ? 1 : 0);
+      // waves (fresh, unexpired) outrank curated outrank regular — trend windows are short;
       // the upload ledger is the source of truth: never auto-pick a topic that already
-      // went up, even if its bank tombstone was lost (bank 'used' entries were once pruned)
-      const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
-      const alreadyUp = new Set(published.uploads.flatMap(u => [norm(u.topic), norm(u.title)]).filter(Boolean));
-      const ranked = bank.topics.filter(t => t.status === 'new' && !alreadyUp.has(norm(t.title)))
-        .sort((a, b) => waveRank(b) - waveRank(a)
-          || (b.curated ? 1 : 0) - (a.curated ? 1 : 0)
-          || b.score - a.score);
+      // went up, even if its bank tombstone was lost (rules: tools/bank-rules.mjs, tested)
+      const ranked = rankLongCandidates(bank.topics, published.uploads, Date.now());
       // editorial gate: raw trend titles must read as OUR explainer (tools/editorial.mjs);
       // hand-picked (curated) topics are ours and always eligible
       for (const t of ranked) {

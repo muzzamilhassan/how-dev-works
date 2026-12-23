@@ -17,6 +17,7 @@
 //   fresh inside publish-diagram.yml right before every diagram episode)
 import fs from 'fs';
 import { editorialCheck } from './editorial.mjs';
+import { isExpiredWave } from './bank-rules.mjs';
 
 const BANK_FILE = process.env.RADAR_BANK_FILE || 'state/tech-topic-bank.json';
 const WAVE_HOURS = 72;          // reactive waves decay fast
@@ -330,7 +331,7 @@ log('YT trending dev-relevant titles: ' + yt.length);
 // article as 'new' and Publish upload it a second time (Is Coding with AI…, How I built my own OS).
 const live = [];
 for (const t of bank.topics) {
-  if (t.wave && t.status === 'new' && t.expires && new Date(t.expires) < new Date()) { log('wave expired, dropped: "' + t.title + '"'); continue; }
+  if (isExpiredWave(t, new Date())) { log('wave expired, dropped: "' + t.title + '"'); continue; }
   live.push(t);
 }
 bank.topics = live;
