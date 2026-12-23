@@ -19,6 +19,7 @@ const BANK_FILE = 'state/tech-topic-bank.json';
 const PENDING_FILE = 'state/pending-renders.json';
 const PUBLISHED_FILE = 'state/published.json';
 const SKIPPED_FILE = 'state/skipped-renders.json';
+const SHORTS_FILE = 'state/shorts-published.json';
 const MIN_DURATION_SEC = 300;      // shorter renders are test renders — never publish
 const SLOTS_UTC = [                // Tue + Fri 23:30 UTC = 19:30 ET (US prime evening)
   { dow: 2, h: 23, m: 30 },
@@ -213,6 +214,9 @@ async function main() {
   const skipped = loadJson(SKIPPED_FILE, { renders: [] });
   const publishedIds = published.uploads.map(u => String(u.artifactId));
   const skippedIds = skipped.renders.map(s => String(s.artifactId));
+  // Shorts render through the SAME quarry-render workflow + artifact name, so without
+  // this every recent Short looked like an unnamed long render → a false GAP push per run
+  const shortIds = loadJson(SHORTS_FILE, { uploads: [] }).uploads.map(u => String(u.artifactId));
 
   // 1. already-rendered video waiting? upload it first (self-heal for failed upload runs)
   let chosen = null;
@@ -224,6 +228,7 @@ async function main() {
       if (!art) continue;
       if (publishedIds.includes(String(art.id))) continue;
       if (skippedIds.includes(String(art.id))) continue; // rejected render (e.g. test-length) — don't re-adopt
+      if (shortIds.includes(String(art.id))) continue;   // a Short's render, already uploaded by publish-short
       const pend = pending.renders.find(p => String(p.runId) === String(r.databaseId));
       let t = (pend && pend.topic) || '';
       if (!t && nameWaiting && topicArg) {
@@ -314,7 +319,9 @@ async function main() {
   if (isTest) { log('TEST mode — skipping YouTube upload. Chain OK.'); return; }
   if (dur < MIN_DURATION_SEC) {
     log('GAP: render is ' + dur + 's (< ' + MIN_DURATION_SEC + ') — treating as test render, NOT publishing.');
-    notify('How Dev Works - GAP', chosen.topic + ' rendered only ' + dur + 's — not published. Re-render with fallback=true.');
+    // (the old advice, "re-render with fallback=true", selects the legacy hardcoded
+    // Event Loop script — it would have rendered the wrong video)
+    notify('How Dev Works - GAP', chosen.topic + ' rendered only ' + dur + 's — not published. To retry: run Publish with topic="' + chosen.topic + '" and skip_waiting=true (fresh AI script).');
     // record the rejection, or every later run re-adopts this artifact and GAPs forever
     skipped.renders.push({
       date: new Date().toISOString().slice(0, 10),
