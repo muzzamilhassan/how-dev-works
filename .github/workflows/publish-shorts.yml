@@ -32,11 +32,11 @@ jobs:
       - name: ⚙️ Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: 📦 Install googleapis + sharp + fonts (thumbnail generator)
         run: |
-          npm install googleapis sharp --no-save
+          npm ci --no-audit --no-fund   # exact versions from package-lock.json
           mkdir -p ~/.fonts && cp assets/fonts/*.ttf ~/.fonts/ && fc-cache -f >/dev/null
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
@@ -48,10 +48,11 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          IN_TEST: ${{ inputs.test }}   # env, never spliced into the script text
         run: |
-          ARGS=""
-          if [ "${{ inputs.test }}" = "true" ]; then ARGS="$ARGS --test"; fi
-          node publish-short.mjs $ARGS
+          args=()
+          if [ "$IN_TEST" = "true" ]; then args+=(--test); fi
+          node publish-short.mjs "${args[@]}"
 
       - name: 💾 Commit ledger
         env:

@@ -23,10 +23,10 @@ jobs:
       - name: ⚙️ Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: 📦 Install googleapis
-        run: npm install googleapis --no-save
+        run: npm ci --no-audit --no-fund   # exact versions from package-lock.json
 
       - name: 📡 Scan HN, Reddit, Trends, Techmeme, GitHub + YouTube for dev waves
         env:

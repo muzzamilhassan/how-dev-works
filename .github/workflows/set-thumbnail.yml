@@ -25,16 +25,18 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install googleapis + sharp + puppeteer-core + fonts (thumbnail factory)
         run: |
-          npm install googleapis sharp puppeteer-core --no-save
+          npm ci --no-audit --no-fund   # exact versions from package-lock.json
           mkdir -p ~/.fonts && cp assets/fonts/*.ttf ~/.fonts/ && fc-cache -f >/dev/null
 
       - name: Generate thumbnail if a title was given
         if: ${{ inputs.title != '' }}
-        run: node tools/thumbnail-factory.mjs --title "${{ inputs.title }}" --out branding/thumb-generated.png
+        env:
+          IN_TITLE: ${{ inputs.title }}   # env, never spliced into the script text
+        run: node tools/thumbnail-factory.mjs --title "$IN_TITLE" --out branding/thumb-generated.png
 
       - name: Attach thumbnail
         env:

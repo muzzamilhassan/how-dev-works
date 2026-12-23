@@ -39,14 +39,19 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
       - name: Pick episode (input, else next queued)
-        run: node urdu-render/pick-episode.mjs "${{ inputs.script }}" "${{ inputs.upload }}" "${{ inputs.privacy }}"
+        env:
+          # env, never spliced into the script text
+          IN_SCRIPT: ${{ inputs.script }}
+          IN_UPLOAD: ${{ inputs.upload }}
+          IN_PRIVACY: ${{ inputs.privacy }}
+        run: node urdu-render/pick-episode.mjs "$IN_SCRIPT" "$IN_UPLOAD" "$IN_PRIVACY"
 
       - name: 📦 ffmpeg + edge-tts + remotion deps
         if: ${{ env.SKIP != 'true' }}

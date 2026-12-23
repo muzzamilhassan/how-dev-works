@@ -48,11 +48,11 @@ jobs:
       - name: ⚙️ Setup Node.js 20
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: 📦 Install googleapis + sharp + puppeteer-core + fonts (thumbnail factory)
         run: |
-          npm install googleapis sharp puppeteer-core --no-save
+          npm ci --no-audit --no-fund   # exact versions from package-lock.json (googleapis, sharp, puppeteer-core)
           mkdir -p ~/.fonts && cp assets/fonts/*.ttf ~/.fonts/ && fc-cache -f >/dev/null
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
@@ -64,12 +64,19 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          # inputs reach the shell as env vars, never spliced into the script text
+          # (a crafted input could otherwise run commands)
+          IN_MINUTES: ${{ inputs.minutes }}
+          IN_FALLBACK: ${{ inputs.fallback }}
+          IN_TEST: ${{ inputs.test }}
+          IN_SKIP_WAITING: ${{ inputs.skip_waiting }}
+          IN_NAME_WAITING: ${{ inputs.name_waiting }}
         run: |
-          ARGS="--minutes ${{ inputs.minutes }} --fallback ${{ inputs.fallback }}"
-          if [ "${{ inputs.test }}" = "true" ]; then ARGS="$ARGS --test"; fi
-          if [ "${{ inputs.skip_waiting }}" = "true" ]; then ARGS="$ARGS --skip-waiting"; fi
-          if [ "${{ inputs.name_waiting }}" = "true" ]; then ARGS="$ARGS --name-waiting"; fi
-          node publish.mjs $ARGS
+          args=(--minutes "$IN_MINUTES" --fallback "$IN_FALLBACK")
+          if [ "$IN_TEST" = "true" ]; then args+=(--test); fi
+          if [ "$IN_SKIP_WAITING" = "true" ]; then args+=(--skip-waiting); fi
+          if [ "$IN_NAME_WAITING" = "true" ]; then args+=(--name-waiting); fi
+          node publish.mjs "${args[@]}"
 
       - name: 💾 Commit state
         env:
