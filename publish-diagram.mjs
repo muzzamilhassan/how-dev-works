@@ -159,6 +159,9 @@ async function main() {
 
   let entry = null;
   if (specArg) entry = index.specs.find((s) => s.file.replace(/^.*specs[\\/]/, '') === specArg.replace(/^.*specs[\\/]/, ''));
+  // an explicit spec that is not in the ledger must stop the run — falling through to the
+  // "first new spec" pick below would silently render (and upload) a different episode
+  if (specArg && !entry) throw new Error('spec not registered in ' + INDEX_FILE + ': ' + specArg);
   if (!entry && topicArg) entry = index.specs.find((s) => (s.topic || '').toLowerCase() === topicArg.toLowerCase() && s.status === 'new');
   if (!entry && !topicArg) entry = index.specs.find((s) => s.status === 'new');
 
