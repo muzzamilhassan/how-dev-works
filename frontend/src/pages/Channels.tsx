@@ -6,10 +6,21 @@ import {
   Button,
   Card,
   CardHead,
+  SampleBadge,
   SectionHeader,
 } from "../components/ui";
-import { channels, credentials } from "../lib/data";
+import { channels as sampleChannels, credentials } from "../lib/data";
+import { laneCounts } from "../lib/pipeline";
 import { fmtCompact } from "../lib/utils";
+
+// Upload counts are real (committed ledgers, build time); subs/views/tokens stay sample.
+const realUploads: Record<string, number> = {
+  "sealed-histories": laneCounts.urduDone,
+  "how-dev-works": laneCounts.techLong + laneCounts.techShorts,
+};
+const channels = sampleChannels.map((c) =>
+  c.id in realUploads ? { ...c, stats: { ...c.stats, uploads: realUploads[c.id] } } : c,
+);
 
 const credState = {
   verified: { tone: "live" as const, label: "Verified" },
@@ -24,6 +35,9 @@ export function Channels() {
         eyebrow="Network · both lanes live on the dev mail"
         title="Channels & tokens"
         desc="One automation client (“yt-automation”), one credential per lane. Upload rights are scoped tight; the analytics scope is the next grant."
+        action={
+          <SampleBadge why="Subscribers, views and token states are placeholders; upload counts come from the committed ledgers (Urdu: episodes marked done in state/urdu-queue.json)" />
+        }
       />
 
       <div className="grid gap-4 lg:grid-cols-3">

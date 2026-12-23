@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AudioLines, Image as ImageIcon, Film } from "lucide-react";
-import { Badge, Card, Poster, SectionHeader, Tabs, TabItem } from "../components/ui";
+import { Badge, Card, Poster, SampleBadge, SectionHeader, Tabs, TabItem } from "../components/ui";
 import { cn, fmtDur } from "../lib/utils";
 
 const clips = [
@@ -35,11 +35,14 @@ export function Media() {
         title="Media"
         desc="Source clips matched to the script, thumbnails from the photo-poster factory, and every voiceover chunk the TTS worker has produced."
         action={
-          <Tabs defaultValue="clips" onChange={setTab}>
-            <TabItem value="clips">Clips</TabItem>
-            <TabItem value="thumbs">Thumbnails</TabItem>
-            <TabItem value="voice">Voiceover</TabItem>
-          </Tabs>
+          <div className="flex flex-wrap items-center gap-2">
+            <SampleBadge why="Clips, thumbnails and TTS jobs are render-time artifacts that are not committed — placeholders" />
+            <Tabs defaultValue="clips" onChange={setTab}>
+              <TabItem value="clips">Clips</TabItem>
+              <TabItem value="thumbs">Thumbnails</TabItem>
+              <TabItem value="voice">Voiceover</TabItem>
+            </Tabs>
+          </div>
         }
       />
 

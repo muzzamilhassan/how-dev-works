@@ -1,8 +1,11 @@
 /*
- * Demo dataset for the Scriptorium control room, modeled on the real
- * how-dev-works pipeline: The Sealed Histories (Urdu documentary lane,
- * Mon/Thu 06:00 PKT cron) plus the CloudXBerry tech lane. Numbers are
- * plausible placeholders until the yt-analytics scope is wired up.
+ * Types shared by the dashboard + the SAMPLE data that has no committed source yet.
+ *
+ * Real data (episodes, uploads, topic bank, Urdu queue, diagram specs, workflow list)
+ * comes from ./pipeline.ts — a build-time snapshot of the repo's state files. What stays
+ * here is placeholder: channel stats/analytics (need the yt-analytics scope), run history
+ * and logs (need the GitHub API at runtime), media and credential states. Every page that
+ * shows it carries a "Sample data" badge (components/ui.tsx → SampleBadge).
  */
 
 export type EpisodeStatus = "published" | "queued" | "rendering" | "unlisted" | "draft";
@@ -25,134 +28,9 @@ export interface Episode {
   progress?: number; // 0-100 for the lane's current work
   checklist?: { label: string; done: boolean }[];
   notes?: string;
+  lane?: string; // workflow file that publishes it
+  script?: string; // Urdu lane: episode script path inside urdu-render/
 }
-
-export const episodes: Episode[] = [
-  {
-    id: "salt-ep1",
-    code: "UR-E01",
-    title: "Salt: The Mineral That Built Empires",
-    titleUr: "نمک — وہ معدنیہ جس نے سلطنتیں بنائیں",
-    status: "published",
-    format: "episode",
-    videoId: "adOoXt_6Opk",
-    publishedAt: "2026-09-28T06:30:00+05:00",
-    durationSec: 512,
-    words: 1980,
-    hue: 24,
-    notes: "Cold open, question hook, three re-hooks, salt-harvest payoff, loop back to open.",
-  },
-  {
-    id: "salt-s1",
-    code: "UR-S01",
-    title: "The Salt Road That Fed Empires",
-    titleUr: "وہ نمک کا راستہ جس نے سلطنتیں کھلائیں",
-    status: "published",
-    format: "short",
-    videoId: "nvpEvh6GJaM",
-    publishedAt: "2026-09-28T07:10:00+05:00",
-    durationSec: 41,
-    hue: 32,
-  },
-  {
-    id: "salt-s2",
-    code: "UR-S02",
-    title: "Why Wars Were Fought Over Salt",
-    titleUr: "نمک کے لیے کیوں لڑی گئیں جنگیں",
-    status: "published",
-    format: "short",
-    videoId: "BYf_G3IuRC8",
-    publishedAt: "2026-09-28T07:12:00+05:00",
-    durationSec: 38,
-    hue: 12,
-  },
-  {
-    id: "tea-v4",
-    code: "UR-E02-D",
-    title: "Tea — demo cut v4",
-    status: "unlisted",
-    format: "episode",
-    videoId: "sox662ooMVg",
-    publishedAt: "2026-09-26T14:02:00+05:00",
-    durationSec: 486,
-    hue: 96,
-    notes: "Unlisted render test. Thumbnail held until the channel passes youtube.com/verify.",
-  },
-  {
-    id: "silk-ep3",
-    code: "UR-E03",
-    title: "Silk: Threads That Bought Cities",
-    titleUr: "ریشم — وہ دھاگے جس نے شہر خریدے",
-    status: "rendering",
-    format: "episode",
-    scheduledFor: "2026-10-01T06:00:00+05:00",
-    durationSec: 540,
-    words: 2110,
-    hue: 320,
-    stage: "Voicing · tts.py chunk 14/22",
-    progress: 62,
-    checklist: [
-      { label: "Script locked (retention pass)", done: true },
-      { label: "Clip sourcing — fetch-clips --script", done: true },
-      { label: "Voiceover (tts.py)", done: false },
-      { label: "Render 16:9 + DocShort 9:16", done: false },
-      { label: "Thumbnail factory", done: false },
-      { label: "Publish + Shorts cut", done: false },
-    ],
-  },
-  {
-    id: "tea-ep2",
-    code: "UR-E02",
-    title: "Tea: The Leaf That Ruled the World",
-    titleUr: "چائے — وہ پتّا جس نے دنیا پر حکومت کی",
-    status: "queued",
-    format: "episode",
-    scheduledFor: "2026-10-05T06:00:00+05:00",
-    durationSec: 528,
-    words: 2044,
-    hue: 110,
-    checklist: [
-      { label: "Script locked (retention pass)", done: true },
-      { label: "Clip sourcing — fetch-clips --script", done: true },
-      { label: "Voiceover (tts.py)", done: true },
-      { label: "Render 16:9 + DocShort 9:16", done: true },
-      { label: "Thumbnail factory", done: true },
-      { label: "Publish + Shorts cut", done: false },
-    ],
-  },
-  {
-    id: "obsidian-ep4",
-    code: "UR-E04",
-    title: "Obsidian: The First Scalpel",
-    titleUr: "آبسیدین — پہلا جراحی کا چاقو",
-    status: "draft",
-    format: "episode",
-    words: 1420,
-    hue: 260,
-    notes: "Draft at 1,420 words — needs a stronger payoff before it enters the queue.",
-  },
-  {
-    id: "saffron-ep5",
-    code: "UR-E05",
-    title: "Saffron: Worth More Than Gold",
-    titleUr: "زعفران — سونے سے بھی قیمتی",
-    status: "draft",
-    format: "episode",
-    words: 380,
-    hue: 48,
-  },
-  {
-    id: "salt-s3",
-    code: "UR-S03",
-    title: "The Salary Was Salt",
-    titleUr: "تنخواہ نمک تھی",
-    status: "queued",
-    format: "short",
-    scheduledFor: "2026-10-01T07:00:00+05:00",
-    durationSec: 35,
-    hue: 16,
-  },
-];
 
 export interface Workflow {
   id: string;
@@ -162,41 +40,6 @@ export interface Workflow {
   cron: string;
   lane: string;
 }
-
-export const workflows: Workflow[] = [
-  {
-    id: "urdu-publish",
-    name: "Urdu lane · render & publish",
-    file: "urdu-publish.yml",
-    schedule: "Mon & Thu · 06:00 PKT",
-    cron: "0 1 * * 1,4",
-    lane: "The Sealed Histories",
-  },
-  {
-    id: "shorts-cut",
-    name: "Promo Shorts cutter",
-    file: "urdu-shortcuts.yml",
-    schedule: "After episode render",
-    cron: "workflow_dispatch",
-    lane: "The Sealed Histories",
-  },
-  {
-    id: "thumbnail-factory",
-    name: "Thumbnail factory",
-    file: "thumbnail-factory.yml",
-    schedule: "On demand",
-    cron: "workflow_dispatch",
-    lane: "Both lanes",
-  },
-  {
-    id: "tech-lane",
-    name: "Tech lane · CloudXBerry",
-    file: "tech-publish.yml",
-    schedule: "Tue · 15:00 PKT",
-    cron: "0 10 * * 2",
-    lane: "CloudXBerry",
-  },
-];
 
 export type RunStatus = "success" | "failed" | "in_progress" | "queued";
 
@@ -210,16 +53,18 @@ export interface Run {
   actor: string;
 }
 
+/** SAMPLE run history — the real one lives in GitHub Actions. */
 export const runs: Run[] = [
   { id: 842, workflowId: "urdu-publish", trigger: "schedule", status: "success", startedAt: "2026-09-28T01:02:11Z", durationSec: 1493, actor: "cron" },
-  { id: 841, workflowId: "shorts-cut", trigger: "workflow_dispatch", status: "success", startedAt: "2026-09-28T01:41:36Z", durationSec: 486, actor: "muzzamilhassan" },
-  { id: 840, workflowId: "thumbnail-factory", trigger: "workflow_dispatch", status: "success", startedAt: "2026-09-26T09:22:04Z", durationSec: 212, actor: "muzzamilhassan" },
-  { id: 839, workflowId: "tech-lane", trigger: "schedule", status: "queued", startedAt: "2026-09-29T10:00:00Z", durationSec: 0, actor: "cron" },
+  { id: 841, workflowId: "publish-shorts", trigger: "workflow_dispatch", status: "success", startedAt: "2026-09-28T01:41:36Z", durationSec: 486, actor: "muzzamilhassan" },
+  { id: 840, workflowId: "set-thumbnail", trigger: "workflow_dispatch", status: "success", startedAt: "2026-09-26T09:22:04Z", durationSec: 212, actor: "muzzamilhassan" },
+  { id: 839, workflowId: "publish", trigger: "schedule", status: "queued", startedAt: "2026-09-29T10:00:00Z", durationSec: 0, actor: "cron" },
   { id: 838, workflowId: "urdu-publish", trigger: "schedule", status: "success", startedAt: "2026-09-24T01:01:58Z", durationSec: 1611, actor: "cron" },
   { id: 837, workflowId: "urdu-publish", trigger: "schedule", status: "failed", startedAt: "2026-09-21T01:00:41Z", durationSec: 372, actor: "cron" },
   { id: 836, workflowId: "urdu-publish", trigger: "schedule", status: "success", startedAt: "2026-09-17T01:02:20Z", durationSec: 1544, actor: "cron" },
 ];
 
+/** SAMPLE log of an Urdu-lane run. */
 export const runLog: { t: string; line: string; kind: "ok" | "info" | "warn" | "err" | "dim" }[] = [
   { t: "00:00:01", line: "Triggered by schedule · 0 1 * * 1,4 (Mon/Thu 06:00 PKT)", kind: "dim" },
   { t: "00:00:03", line: "Run actions/checkout@v4 — picking next queued episode from state/urdu-queue.json", kind: "info" },
@@ -260,13 +105,13 @@ export const channels: Channel[] = [
     stats: { subs: 1284, views28d: 94200, uploads: 4 },
   },
   {
-    id: "cloudxberry",
-    name: "CloudXBerry",
-    handle: "@CloudXBerry",
+    id: "how-dev-works",
+    name: "How Dev Works",
+    handle: "@HowDevWorks",
     kind: "Tech explainers · dev mail",
-    status: "paused",
+    status: "live",
     token: { label: "TECH OAuth token", state: "verified" },
-    note: "First render queued for the Tuesday cron — DNS-security episode in review.",
+    note: "Long videos Tue/Fri, Shorts Mon/Wed/Sat — upload counts come from the committed ledgers.",
     hue: 205,
     stats: { subs: 0, views28d: 0, uploads: 0 },
   },
@@ -288,7 +133,7 @@ export const credentials: Credential[] = [
   { id: "push", name: "Phone push (publish links)", scope: "notifications", state: "verified", hint: "Fires on every successful publish step" },
 ];
 
-/* ---------- analytics (demo) ---------- */
+/* ---------- analytics (SAMPLE — needs the yt-analytics scope) ---------- */
 
 export const views28d = [
   { d: "Sep 2", views: 900 }, { d: "Sep 3", views: 1240 }, { d: "Sep 4", views: 1610 },
@@ -338,6 +183,7 @@ export interface ActivityItem {
   at: string; // ISO
 }
 
+/** SAMPLE activity (the Overview ticker uses the real upload ledgers instead). */
 export const activity: ActivityItem[] = [
   { id: "a1", kind: "publish", text: "Published UR-E01 “Salt” + 2 Shorts", meta: "public · captions en/ur", at: "2026-09-28T06:30:00+05:00" },
   { id: "a2", kind: "render", text: "DocShort 9:16 rendered", meta: "Shorts-safe layout", at: "2026-09-28T06:21:10+05:00" },
@@ -347,6 +193,7 @@ export const activity: ActivityItem[] = [
   { id: "a6", kind: "thumb", text: "Thumbnail re-generated (photo-poster)", meta: "both public videos", at: "2026-09-26T09:25:40+05:00" },
 ];
 
+/** SAMPLE channel KPIs — no committed source until the yt-analytics scope lands. */
 export const kpis = {
   subs: { value: 1284, delta: +38, label: "Subscribers" },
   views: { value: 94200, delta: +112, label: "Views · 28d" },

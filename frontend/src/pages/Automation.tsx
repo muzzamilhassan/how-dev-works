@@ -5,12 +5,15 @@ import {
   Button,
   Card,
   CardHead,
+  LiveStateBadge,
   RunBadge,
+  SampleBadge,
   SectionHeader,
   Tabs,
   TabItem,
 } from "../components/ui";
-import { runLog, runs, workflows } from "../lib/data";
+import { runLog, runs, type Workflow } from "../lib/data";
+import { realWorkflows, snapshotAt } from "../lib/pipeline";
 import { cn, fmtDur, relTime } from "../lib/utils";
 
 const logTone = {
@@ -21,10 +24,15 @@ const logTone = {
   dim: "text-faint",
 } as const;
 
+// The workflow list is real (.github/workflows, read at build time). Run history and logs
+// need the GitHub API at runtime, so they stay sample data and are labelled as such.
+const workflows: Workflow[] = realWorkflows ?? [];
+const NO_WORKFLOW: Workflow = { id: "none", name: "No workflows in this build", file: "—", schedule: "—", cron: "—", lane: "—" };
+
 export function Automation() {
-  const [wfId, setWfId] = useState("urdu-publish");
+  const [wfId, setWfId] = useState(workflows.find((w) => w.id === "urdu-publish")?.id ?? workflows[0]?.id ?? "none");
   const [view, setView] = useState("logs");
-  const wf = workflows.find((w) => w.id === wfId)!;
+  const wf = workflows.find((w) => w.id === wfId) ?? workflows[0] ?? NO_WORKFLOW;
 
   const wfRuns = useMemo(() => runs.filter((r) => r.workflowId === wfId), [wfId]);
   const latest = wfRuns[0] ?? runs[0];
@@ -36,9 +44,12 @@ export function Automation() {
         title="Automation runs"
         desc="Crons and dispatch workflows that carry episodes from script to published. The Urdu lane fires on schedule; everything else runs on demand."
         action={
-          <Button variant="primary" icon={WorkflowIcon}>
-            Run workflow
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <LiveStateBadge at={snapshotAt} what="workflow files" />
+            <Button variant="primary" icon={WorkflowIcon}>
+              Run workflow
+            </Button>
+          </div>
         }
       />
 
@@ -81,7 +92,12 @@ export function Automation() {
             <CardHead
               eyebrow={`${wf.file} · ${wf.schedule}`}
               title="Run history"
-              action={<Badge tone="info">{wfRuns.length} runs on record</Badge>}
+              action={
+                <span className="flex items-center gap-2">
+                  <SampleBadge why="Run history lives in GitHub Actions — these runs are placeholders" />
+                  <Badge tone="info">{wfRuns.length} runs on record</Badge>
+                </span>
+              }
             />
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-sm">
@@ -138,10 +154,13 @@ export function Automation() {
                 </span>
               }
               action={
-                <Tabs defaultValue="logs" value={view} onChange={setView}>
-                  <TabItem value="summary">Summary</TabItem>
-                  <TabItem value="logs">Logs</TabItem>
-                </Tabs>
+                <span className="flex items-center gap-2">
+                  <SampleBadge why="A sample Urdu-lane run — real logs live in GitHub Actions" />
+                  <Tabs defaultValue="logs" value={view} onChange={setView}>
+                    <TabItem value="summary">Summary</TabItem>
+                    <TabItem value="logs">Logs</TabItem>
+                  </Tabs>
+                </span>
               }
             />
             {view === "logs" ? (

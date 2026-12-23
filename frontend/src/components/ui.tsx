@@ -154,6 +154,27 @@ export function Badge({
   );
 }
 
+/** Marks placeholder numbers that have no committed source yet (see lib/data.ts). */
+export function SampleBadge({ why = "No committed source yet — placeholder numbers" }: { why?: string }) {
+  return (
+    <span title={why}>
+      <Badge tone="warn">Sample data</Badge>
+    </span>
+  );
+}
+
+/** Marks data frozen from the repo's committed state at build time (lib/pipeline.ts). */
+export function LiveStateBadge({ at, what = "committed state" }: { at: string; what?: string }) {
+  const d = new Date(at);
+  return (
+    <span title={`Snapshot of the repo's ${what}, taken when this build was made (${d.toISOString()}). Redeploy to refresh.`}>
+      <Badge tone="live" dot>
+        Repo state · {d.toISOString().slice(0, 10)}
+      </Badge>
+    </span>
+  );
+}
+
 const statusMap: Record<EpisodeStatus, { tone: BadgeTone; label: string; pulse?: boolean }> = {
   published: { tone: "live", label: "Published", pulse: true },
   queued: { tone: "info", label: "Queued" },

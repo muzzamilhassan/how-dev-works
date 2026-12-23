@@ -5,12 +5,16 @@ import {
   Button,
   Card,
   CardHead,
+  SampleBadge,
   Select,
   StatusBadge,
   Textarea,
 } from "../components/ui";
-import { episodes } from "../lib/data";
+import type { Episode } from "../lib/data";
+import { urduEpisodes as episodes } from "../lib/pipeline";
 import { cn } from "../lib/utils";
+
+const NO_EPISODE: Episode = { id: "none", code: "—", title: "No episode scripts in this build", status: "draft", format: "episode", hue: 0 };
 
 interface Block {
   id: string;
@@ -92,11 +96,11 @@ function captionChunks(text: string, max = 72) {
 }
 
 export function Studio() {
-  const [epId, setEpId] = useState("silk-ep3");
+  const [epId, setEpId] = useState(episodes[0]?.id ?? "");
   const [blocks, setBlocks] = useState<Block[]>(SEED_BLOCKS);
   const [voice, setVoice] = useState(VOICES[0].value);
   const [rate, setRate] = useState(0);
-  const ep = episodes.find((e) => e.id === epId) ?? episodes[0];
+  const ep = episodes.find((e) => e.id === epId) ?? episodes[0] ?? NO_EPISODE;
 
   const totalWords = useMemo(() => blocks.reduce((n, b) => n + words(b.text), 0), [blocks]);
   const estSec = Math.round(totalWords / 2.5); // ~150 wpm narration
@@ -107,7 +111,7 @@ export function Studio() {
   return (
     <>
       <div className="mb-5">
-        <div className="eyebrow mb-1.5">Script studio · retention-first drafts</div>
+        <div className="eyebrow mb-1.5 flex items-center gap-2">Script studio · retention-first drafts <SampleBadge why="The episode rail lists the real scripts in urdu-render/episodes; the editor blocks below are a sample draft" /></div>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="font-display text-[32px] leading-tight text-ink">{ep.title}</h1>

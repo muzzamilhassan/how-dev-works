@@ -22,19 +22,15 @@ import {
   CardHead,
   Checklist,
   Poster,
+  LiveStateBadge,
   Progress,
+  SampleBadge,
   SectionHeader,
   StatCard,
   StatusBadge,
 } from "../components/ui";
-import {
-  activity,
-  episodes,
-  formatSplit,
-  kpis,
-  views28d,
-  type ActivityItem,
-} from "../lib/data";
+import { formatSplit, kpis, views28d, type ActivityItem } from "../lib/data";
+import { recentActivity, snapshotAt, uploadsByWeekday, urduEpisodes } from "../lib/pipeline";
 import { fmtCompact, fmtDay, fmtDur, fmtPKT, nextUrduRun, relTime } from "../lib/utils";
 
 const activityIcon: Record<ActivityItem["kind"], React.ComponentType<{ className?: string }>> = {
@@ -55,14 +51,16 @@ const activityTone: Record<ActivityItem["kind"], string> = {
   auth: "text-muted bg-surface",
 };
 
-function nowInLane() {
-  return episodes.find((e) => e.status === "rendering") ?? null;
+// no committed source says what is rendering right now — the lane card shows what the
+// next cron run will take: the first queued script in state/urdu-queue.json
+function nextInLane() {
+  return urduEpisodes.find((e) => e.status === "rendering") ?? urduEpisodes.find((e) => e.status === "queued") ?? null;
 }
 
 export function Overview() {
   const next = nextUrduRun(new Date());
-  const lane = nowInLane();
-  const upcoming = episodes
+  const lane = nextInLane();
+  const upcoming = urduEpisodes
     .filter((e) => e.status === "queued" || e.status === "rendering")
     .slice(0, 5);
 
@@ -95,9 +93,17 @@ export function Overview() {
 
         <Card className="flex flex-col lg:col-span-4">
           <CardHead
-            eyebrow="In the lane now"
-            title={lane ? lane.code : "Idle"}
-            action={lane ? <Badge tone="warn" dot pulse>Rendering</Badge> : null}
+            eyebrow={lane?.status === "rendering" ? "In the lane now" : "Next in the lane"}
+            title={lane ? lane.code : "Queue empty"}
+            action={
+              lane ? (
+                lane.status === "rendering" ? (
+                  <Badge tone="warn" dot pulse>Rendering</Badge>
+                ) : (
+                  <Badge tone="info" dot>Next up</Badge>
+                )
+              ) : null
+            }
           />
           {lane ? (
             <div className="flex flex-1 flex-col px-5 py-4">
@@ -107,13 +113,21 @@ export function Overview() {
                   {lane.titleUr}
                 </p>
               ) : null}
-              <div className="mt-4">
-                <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="font-mono text-muted">{lane.stage}</span>
-                  <span className="font-mono font-medium text-ink tabular">{lane.progress}%</span>
+              {lane.progress !== undefined ? (
+                <div className="mt-4">
+                  <div className="mb-1.5 flex items-center justify-between text-xs">
+                    <span className="font-mono text-muted">{lane.stage}</span>
+                    <span className="font-mono font-medium text-ink tabular">{lane.progress}%</span>
+                  </div>
+                  <Progress value={lane.progress} tone="warn" />
                 </div>
-                <Progress value={lane.progress ?? 0} tone="warn" />
-              </div>
+              ) : (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {lane.words ? <Badge>{lane.words} words</Badge> : null}
+                  {lane.durationSec ? <Badge tone="info">≈ {fmtDur(lane.durationSec)} est.</Badge> : null}
+                  {lane.script ? <Badge>{lane.script}</Badge> : null}
+                </div>
+              )}
               {lane.checklist ? (
                 <div className="mt-4">
                   <Checklist items={lane.checklist.slice(0, 3)} />
@@ -130,10 +144,17 @@ export function Overview() {
                 </Link>
               </div>
             </div>
-          ) : null}
+          ) : (
+            <p className="px-5 py-4 text-sm text-muted">
+              Every script in state/urdu-queue.json is published — the next cron run skips until a new episode is queued.
+            </p>
+          )}
         </Card>
 
         <div className="grid min-w-0 grid-cols-2 gap-4 lg:col-span-4">
+          <div className="col-span-2 -mb-2 flex justify-end">
+            <SampleBadge why="Channel KPIs need the yt-analytics scope — placeholder numbers" />
+          </div>
           <StatCard label={kpis.subs.label} value={kpis.subs.value} delta={kpis.subs.delta} icon={Users} />
           <StatCard label={kpis.views.label} value={kpis.views.value} delta={kpis.views.delta} icon={Eye} />
           <StatCard label={kpis.watchHours.label} value={kpis.watchHours.value} delta={kpis.watchHours.delta} icon={Timer} />
@@ -148,8 +169,9 @@ export function Overview() {
             eyebrow="Ledger · last 28 days"
             title="Views"
             action={
-              <span className="font-mono text-xs text-live">
-                ▲ {fmtCompact(kpis.views.value)} total
+              <span className="flex items-center gap-2">
+                <SampleBadge why="Views need the yt-analytics scope — placeholder numbers" />
+                <span className="font-mono text-xs text-live">▲ {fmtCompact(kpis.views.value)} total</span>
               </span>
             }
           />
@@ -159,9 +181,12 @@ export function Overview() {
         </Card>
 
         <Card className="lg:col-span-4">
-          <CardHead eyebrow="Ticker" title="Recent activity" />
+          <CardHead eyebrow="Ticker · upload ledgers" title="Recent activity" action={<LiveStateBadge at={snapshotAt} what="upload ledgers" />} />
           <ul className="px-5 py-2">
-            {activity.map((a) => {
+            {recentActivity.length === 0 ? (
+              <li className="py-3 text-[13px] text-muted">No uploads in the committed ledgers yet.</li>
+            ) : null}
+            {recentActivity.map((a) => {
               const Icon = activityIcon[a.kind];
               return (
                 <li key={a.id} className="flex gap-3 border-b border-line py-3 last:border-0">
@@ -185,7 +210,7 @@ export function Overview() {
       <div className="mt-4 grid gap-4 lg:grid-cols-12">
         <Card className="lg:col-span-8">
           <CardHead
-            eyebrow="Queue of record"
+            eyebrow="Queue of record · state/urdu-queue.json"
             title="Up next"
             action={
               <Link to="/queue" className="flex items-center gap-1 text-[13px] font-medium text-accent hover:text-accent-strong">
@@ -194,6 +219,9 @@ export function Overview() {
             }
           />
           <ul className="divide-y divide-line px-5">
+            {upcoming.length === 0 ? (
+              <li className="py-3 text-[13px] text-muted">Nothing queued — add an episode script to state/urdu-queue.json.</li>
+            ) : null}
             {upcoming.map((e) => (
               <li key={e.id} className="flex items-center gap-4 py-3">
                 <Link to="/queue" className="w-24 shrink-0">
@@ -225,7 +253,7 @@ export function Overview() {
 
         <div className="grid min-w-0 content-start gap-4 lg:col-span-4">
           <Card>
-            <CardHead eyebrow="Where views come from" title="Format mix" />
+            <CardHead eyebrow="Where views come from" title="Format mix" action={<SampleBadge />} />
             <div className="px-5 pb-5 pt-2">
               <FormatDonut data={formatSplit} />
               <div className="mt-1 flex justify-center gap-4 text-xs text-muted">
@@ -239,15 +267,9 @@ export function Overview() {
             </div>
           </Card>
           <Card>
-            <CardHead eyebrow="Publish rhythm" title="Uploads by weekday" />
+            <CardHead eyebrow="Publish rhythm · How Dev Works ledgers (UTC)" title="Uploads by weekday" />
             <div className="px-3 pb-4 pt-2">
-              <WeekdayBars
-                data={[
-                  { day: "Mon", uploads: 3 }, { day: "Tue", uploads: 1 }, { day: "Wed", uploads: 0 },
-                  { day: "Thu", uploads: 2 }, { day: "Fri", uploads: 0 }, { day: "Sat", uploads: 0 },
-                  { day: "Sun", uploads: 0 },
-                ]}
-              />
+              <WeekdayBars data={uploadsByWeekday} />
             </div>
           </Card>
         </div>

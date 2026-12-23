@@ -6,14 +6,18 @@ import {
   Plus,
   Search,
   ListVideo,
+  Lightbulb,
+  Workflow as WorkflowIcon,
 } from "lucide-react";
 import {
   Badge,
   Button,
   Card,
+  CardHead,
   Checklist,
   EmptyState,
   Input,
+  LiveStateBadge,
   Modal,
   Poster,
   Progress,
@@ -22,7 +26,8 @@ import {
   Tabs,
   TabItem,
 } from "../components/ui";
-import { episodes, type Episode, type EpisodeStatus } from "../lib/data";
+import type { Episode, EpisodeStatus } from "../lib/data";
+import { diagramSpecs, snapshotAt, techUploads, topicBank, urduEpisodes, type BankIdea } from "../lib/pipeline";
 import { fmtDay, fmtDur, fmtPKT, relTime } from "../lib/utils";
 
 const FILTERS: { value: string; label: string }[] = [
@@ -42,6 +47,7 @@ function matchFilter(e: Episode, filter: string) {
 function scheduleCell(e: Episode) {
   if (e.publishedAt && e.status === "published")
     return { main: relTime(e.publishedAt), sub: "went out" };
+  if (e.status === "published") return { main: "done", sub: "went out" };
   if (e.scheduledFor) {
     const d = new Date(e.scheduledFor);
     return { main: fmtPKT(d), sub: fmtDay(d) };
@@ -49,10 +55,27 @@ function scheduleCell(e: Episode) {
   return { main: "—", sub: "unscheduled" };
 }
 
+type Lane = "urdu" | "tech";
+
+const LANES: Record<Lane, { eyebrow: string; title: string; desc: string }> = {
+  urdu: {
+    eyebrow: "Queue of record · mirrors state/urdu-queue.json",
+    title: "Publishing queue",
+    desc: "The Monday/Thursday cron picks the next queued episode script in order. Scripts not in the queue stay out of the lane as drafts.",
+  },
+  tech: {
+    eyebrow: "Upload ledgers · state/published.json + state/shorts-published.json",
+    title: "How Dev Works uploads",
+    desc: "Every long video and Short the tech lanes uploaded, newest first. Videos scheduled for a future slot show as queued.",
+  },
+};
+
 export function Queue() {
+  const [lane, setLane] = useState<Lane>("urdu");
   const [filter, setFilter] = useState("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Episode | null>(null);
+  const episodes = lane === "urdu" ? urduEpisodes : techUploads;
 
   const rows = useMemo(
     () =>
@@ -62,30 +85,37 @@ export function Queue() {
           (query.trim() === "" ||
             `${e.title} ${e.titleUr ?? ""} ${e.code}`.toLowerCase().includes(query.toLowerCase())),
       ),
-    [filter, query],
+    [episodes, filter, query],
   );
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: episodes.length };
     for (const e of episodes) c[e.status] = (c[e.status] ?? 0) + 1;
     return c;
-  }, []);
+  }, [episodes]);
 
   return (
     <>
       <SectionHeader
-        eyebrow="Queue of record · mirrors state/urdu-queue.json"
-        title="Publishing queue"
-        desc="The Monday/Thursday cron picks the next queued episode in order. Drafts stay out of the lane until their script passes the retention pass."
+        eyebrow={LANES[lane].eyebrow}
+        title={LANES[lane].title}
+        desc={LANES[lane].desc}
         action={
-          <Button variant="primary" icon={Plus}>
-            New episode
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <LiveStateBadge at={snapshotAt} what="queue and upload ledgers" />
+            <Tabs defaultValue="urdu" value={lane} onChange={(v) => setLane(v as Lane)}>
+              <TabItem value="urdu">Sealed Histories</TabItem>
+              <TabItem value="tech">How Dev Works</TabItem>
+            </Tabs>
+            <Button variant="primary" icon={Plus}>
+              New episode
+            </Button>
+          </div>
         }
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <Tabs defaultValue="all" onChange={setFilter} className="flex-wrap">
+        <Tabs defaultValue="all" value={filter} onChange={setFilter} className="flex-wrap">
           {FILTERS.map((f) => (
             <TabItem key={f.value} value={f.value}>
               {f.label}
@@ -218,6 +248,8 @@ export function Queue() {
         )}
       </Card>
 
+      {lane === "tech" ? <TechBacklog /> : null}
+
       <EpisodeSheet episode={selected} onClose={() => setSelected(null)} />
     </>
   );
@@ -263,7 +295,7 @@ function EpisodeSheet({ episode, onClose }: { episode: Episode | null; onClose: 
             </div>
             <div>
               <div className="eyebrow">Lane</div>
-              <p className="mt-1 font-mono text-[13px] text-ink">urdu-publish.yml</p>
+              <p className="mt-1 font-mono text-[13px] text-ink">{episode.lane ?? "—"}</p>
             </div>
           </div>
 
@@ -282,6 +314,10 @@ function EpisodeSheet({ episode, onClose }: { episode: Episode | null; onClose: 
               <div className="eyebrow mb-2.5">Pipeline checklist</div>
               <Checklist items={episode.checklist} />
             </div>
+          ) : null}
+
+          {episode.script ? (
+            <p className="mt-3 font-mono text-[11px] text-faint">urdu-render/{episode.script}</p>
           ) : null}
 
           {episode.notes ? (
@@ -309,5 +345,84 @@ function EpisodeSheet({ episode, onClose }: { episode: Episode | null; onClose: 
         </div>
       </div>
     </Modal>
+  );
+}
+
+const gateTone = { pass: "live", curated: "accent", fail: "danger", unknown: "neutral" } as const;
+const gateLabel = { pass: "Gate pass", curated: "Curated", fail: "Gate fail", unknown: "Gate n/a" } as const;
+
+/** Tech lane backlog: the topic bank's open ideas (Publish order) + the diagram-lane ledger. */
+function TechBacklog() {
+  return (
+    <div className="mt-4 grid gap-4 lg:grid-cols-12">
+      <Card className="lg:col-span-7">
+        <CardHead
+          eyebrow={`state/tech-topic-bank.json${topicBank?.updated ? " · updated " + relTime(topicBank.updated) : ""}`}
+          title="Topic bank · next up"
+          action={
+            topicBank ? (
+              <Badge tone="info">
+                {topicBank.open.length} open · {topicBank.counts.used ?? 0} used
+              </Badge>
+            ) : null
+          }
+        />
+        {!topicBank || topicBank.open.length === 0 ? (
+          <EmptyState
+            icon={Lightbulb}
+            title={topicBank ? "Bank is empty" : "Topic bank not in this build"}
+            desc={
+              topicBank
+                ? "No open ideas — Publish will skip its slot and send a GAP alert until curated topics are added."
+                : "state/tech-topic-bank.json was not readable when the dashboard was built."
+            }
+          />
+        ) : (
+          <ul className="divide-y divide-line px-5">
+            {topicBank.open.slice(0, 12).map((t: BankIdea) => (
+              <li key={t.id} className="flex items-center gap-3 py-2.5">
+                <span className="w-10 shrink-0 font-mono text-[11px] text-faint tabular">{t.score ?? "—"}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13.5px] font-medium text-ink">{t.title}</p>
+                  <p className="truncate font-mono text-[10.5px] text-faint">
+                    {t.wave ? "wave · " : ""}
+                    {t.source ?? "bank"}
+                    {t.reasons.length ? " · " + t.reasons.join("; ") : ""}
+                  </p>
+                </div>
+                <Badge tone={gateTone[t.gate]}>{gateLabel[t.gate]}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="lg:col-span-5">
+        <CardHead eyebrow="tech-render/specs/index.json" title="Diagram lane" />
+        {!diagramSpecs || diagramSpecs.specs.length === 0 ? (
+          <EmptyState
+            icon={WorkflowIcon}
+            title={diagramSpecs ? "No specs yet" : "Spec ledger not in this build"}
+            desc="Diagram episodes appear here once publish-diagram writes their spec."
+          />
+        ) : (
+          <ul className="divide-y divide-line px-5">
+            {diagramSpecs.specs.map((d) => (
+              <li key={d.file} className="py-2.5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="min-w-0 truncate text-[13.5px] font-medium text-ink">{d.topic}</p>
+                  <Badge tone={d.status === "done" ? "live" : d.status === "new" ? "info" : d.status === "too-short" ? "danger" : "warn"}>
+                    {d.status}
+                  </Badge>
+                </div>
+                <p className="mt-0.5 truncate font-mono text-[10.5px] text-faint">
+                  {d.file} · {d.longform ? "longform" : "test mode"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    </div>
   );
 }
