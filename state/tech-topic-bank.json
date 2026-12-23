@@ -1,7 +1,232 @@
 {
-  "updated": "2026-12-22T07:04:00.013Z",
+  "updated": "2026-12-23T06:33:57.060Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
+    {
+      "id": "curated-r02",
+      "title": "How Kubernetes Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "kubernetes",
+        "containers",
+        "devops"
+      ],
+      "score": 479,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r03",
+      "title": "How Load Balancers Actually Work",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "load balancing",
+        "networking",
+        "scaling"
+      ],
+      "score": 478,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r04",
+      "title": "How Caching Actually Works (and Why It Breaks)",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "caching",
+        "performance",
+        "backend"
+      ],
+      "score": 477,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r05",
+      "title": "How OAuth Login Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "oauth",
+        "authentication",
+        "security"
+      ],
+      "score": 476,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r06",
+      "title": "How Password Hashing Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "passwords",
+        "hashing",
+        "security"
+      ],
+      "score": 475,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r07",
+      "title": "How Database Transactions Actually Work",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "database",
+        "transactions",
+        "acid"
+      ],
+      "score": 474,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r08",
+      "title": "How Message Queues Actually Work",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "message queue",
+        "async",
+        "backend"
+      ],
+      "score": 473,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r09",
+      "title": "How WebSockets Actually Work",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "websockets",
+        "networking",
+        "realtime"
+      ],
+      "score": 472,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r10",
+      "title": "How a CDN Makes Websites Fast",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "cdn",
+        "networking",
+        "performance"
+      ],
+      "score": 471,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r11",
+      "title": "How SSH Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "ssh",
+        "security",
+        "networking"
+      ],
+      "score": 470,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r12",
+      "title": "Stack vs Heap: What Actually Happens to Your Memory",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "memory",
+        "stack",
+        "heap"
+      ],
+      "score": 469,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r13",
+      "title": "How a Compiler Turns Code into a Program",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "compilers",
+        "programming languages",
+        "internals"
+      ],
+      "score": 468,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r14",
+      "title": "How Git Merge Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "git",
+        "version control",
+        "merge"
+      ],
+      "score": 467,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r15",
+      "title": "How JWTs Actually Work (and When Not to Use Them)",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "jwt",
+        "authentication",
+        "security"
+      ],
+      "score": 466,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r16",
+      "title": "How Unicode and UTF-8 Actually Work",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "unicode",
+        "utf-8",
+        "text encoding"
+      ],
+      "score": 465,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
     {
       "id": "wave-2026-12-20-1",
       "title": "What code looks like when you're blind",
@@ -70,175 +295,6 @@
       ],
       "score": 19,
       "addedAt": "2026-12-02",
-      "status": "new"
-    },
-    {
-      "id": "GIqM4P76d",
-      "title": "Don't Write Markdown Files for Your Coding Agent. Write Scripts.",
-      "url": "https://dev.to/dannwaneri/dont-write-markdown-files-for-your-coding-agent-write-scripts-j00",
-      "source": "DEV",
-      "tags": [
-        "ai",
-        "devops",
-        "ai-agents",
-        "devtools",
-        "productivity",
-        "cicd",
-        "claude-code"
-      ],
-      "score": 19,
-      "addedAt": "2026-11-07",
-      "status": "new"
-    },
-    {
-      "id": "VlEWp3w7G",
-      "title": "well this is bad",
-      "url": "https://www.youtube.com/watch?v=B3_Ftfhkzz0",
-      "source": "ThePrimeTime",
-      "tags": [
-        "ui-design"
-      ],
-      "score": 19,
-      "addedAt": "2026-11-07",
-      "status": "new"
-    },
-    {
-      "id": "NsyvHz0Sh",
-      "title": "What I Actually Learn When I Build With AI",
-      "url": "https://dev.to/sizzlebop/what-i-actually-learn-when-i-build-with-ai-1074",
-      "source": "DEV",
-      "tags": [
-        "ai",
-        "productivity",
-        "ai-coding",
-        "code-review",
-        "vibe-coding"
-      ],
-      "score": 19,
-      "addedAt": "2026-10-18",
-      "status": "new"
-    },
-    {
-      "id": "gxa7Vv6N6",
-      "title": "OpenCode got hacked",
-      "url": "https://www.youtube.com/watch?v=9OahTki4cPA",
-      "source": "ThePrimeTime",
-      "tags": [
-        "ui-design"
-      ],
-      "score": 17,
-      "addedAt": "2026-10-25",
-      "status": "new"
-    },
-    {
-      "id": "BkbDbNDuV",
-      "title": "Tailwind has a huge problem...",
-      "url": "https://www.youtube.com/watch?v=tHBbNNh1-OE",
-      "source": "Awesome",
-      "tags": [
-        "webdev",
-        "open-source",
-        "tailwind-css",
-        "shopify"
-      ],
-      "score": 17,
-      "addedAt": "2026-09-26",
-      "status": "new"
-    },
-    {
-      "id": "aTdo6IAsR",
-      "title": "Flowers Made with CSS Code",
-      "url": "https://dev.to/startupcafe/flowers-made-with-css-code-4b06",
-      "source": "DEV",
-      "tags": [
-        "webdev",
-        "css",
-        "tailwind-css"
-      ],
-      "score": 16,
-      "addedAt": "2026-12-21",
-      "status": "new"
-    },
-    {
-      "id": "2OhyeYKXW",
-      "title": "The Internet’s Graffiti: Hidden Content on Popular Websites",
-      "url": "https://javascript.plainenglish.io/the-internets-graffiti-hidden-content-on-popular-websites-12c430e3dd8d",
-      "source": "JavaScript in Plain English",
-      "tags": [
-        "webdev"
-      ],
-      "score": 16,
-      "addedAt": "2026-10-03",
-      "status": "new"
-    },
-    {
-      "id": "IX55YQWQM",
-      "title": "What do you think I should make next?",
-      "url": "https://dev.to/gtref/what-do-you-think-i-should-make-next-1clf",
-      "source": "DEV",
-      "tags": [
-        "general-programming",
-        "productivity",
-        "golang"
-      ],
-      "score": 15,
-      "addedAt": "2026-11-19",
-      "status": "new"
-    },
-    {
-      "id": "d5JYRFE1s",
-      "title": "How we made a 9 MB WebAssembly module feel faster without removing a single byte",
-      "url": "https://dev.to/bra31k/how-we-made-a-9-mb-webassembly-module-feel-faster-without-removing-a-single-byte-5h3a",
-      "source": "DEV",
-      "tags": [
-        "webdev",
-        "react",
-        "frontend",
-        "nextjs",
-        "webassembly"
-      ],
-      "score": 15,
-      "addedAt": "2026-10-10",
-      "status": "new"
-    },
-    {
-      "id": "biHiCOLY9",
-      "title": "finally a language for vibecoders",
-      "url": "https://www.youtube.com/watch?v=c7k3ehM3oWI",
-      "source": "ThePrimeTime",
-      "tags": [
-        "ui-design"
-      ],
-      "score": 14,
-      "addedAt": "2026-11-20",
-      "status": "new"
-    },
-    {
-      "id": "Z0KZ9GoaQ",
-      "title": "Stop Guessing Between CSS IDs and Classes: A Simple Visual Guide",
-      "url": "https://medium.com/@design.codder12/stop-guessing-between-css-ids-and-classes-a-simple-visual-guide-bc4507e33678",
-      "source": "Medium",
-      "tags": [
-        "webdev",
-        "javascript",
-        "css",
-        "html"
-      ],
-      "score": 10,
-      "addedAt": "2026-12-06",
-      "status": "new"
-    },
-    {
-      "id": "bsP1uCdc3",
-      "title": "How to Vibe Code a Web App With AI (2027 Beginner's Tutorial)",
-      "url": "https://www.youtube.com/watch?v=yL9x8xhLHtY",
-      "source": "Tech With Lucy",
-      "tags": [
-        "webdev",
-        "vibe-coding"
-      ],
-      "score": 10,
-      "addedAt": "2026-11-22",
       "status": "new"
     },
     {
@@ -470,23 +526,6 @@
       "videoId": "7_FBiOslvUE"
     },
     {
-      "id": "VIVynMBNG",
-      "title": "AI Is Already Better at Coding Than Most Software Developers",
-      "url": "https://dev.to/sylwia-lask/ai-is-already-better-at-coding-than-most-software-developers-4hno",
-      "source": "DEV",
-      "tags": [
-        "ai",
-        "webdev",
-        "career",
-        "ai-coding",
-        "vibe-coding"
-      ],
-      "score": 339,
-      "addedAt": "2026-09-21",
-      "status": "rejected",
-      "note": "off-brand opinion headline — auto-pick skipped; curated list takes priority"
-    },
-    {
       "id": "curated-r01",
       "title": "How TCP Actually Works",
       "url": "",
@@ -503,229 +542,21 @@
       "videoId": "5EgL4Rhvw0I"
     },
     {
-      "id": "curated-r02",
-      "title": "How Kubernetes Actually Works",
-      "url": "",
-      "source": "editorial reserve 2026-12",
+      "id": "VIVynMBNG",
+      "title": "AI Is Already Better at Coding Than Most Software Developers",
+      "url": "https://dev.to/sylwia-lask/ai-is-already-better-at-coding-than-most-software-developers-4hno",
+      "source": "DEV",
       "tags": [
-        "kubernetes",
-        "containers",
-        "devops"
+        "ai",
+        "webdev",
+        "career",
+        "ai-coding",
+        "vibe-coding"
       ],
-      "score": 479,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r03",
-      "title": "How Load Balancers Actually Work",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "load balancing",
-        "networking",
-        "scaling"
-      ],
-      "score": 478,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r04",
-      "title": "How Caching Actually Works (and Why It Breaks)",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "caching",
-        "performance",
-        "backend"
-      ],
-      "score": 477,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r05",
-      "title": "How OAuth Login Actually Works",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "oauth",
-        "authentication",
-        "security"
-      ],
-      "score": 476,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r06",
-      "title": "How Password Hashing Actually Works",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "passwords",
-        "hashing",
-        "security"
-      ],
-      "score": 475,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r07",
-      "title": "How Database Transactions Actually Work",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "database",
-        "transactions",
-        "acid"
-      ],
-      "score": 474,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r08",
-      "title": "How Message Queues Actually Work",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "message queue",
-        "async",
-        "backend"
-      ],
-      "score": 473,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r09",
-      "title": "How WebSockets Actually Work",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "websockets",
-        "networking",
-        "realtime"
-      ],
-      "score": 472,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r10",
-      "title": "How a CDN Makes Websites Fast",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "cdn",
-        "networking",
-        "performance"
-      ],
-      "score": 471,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r11",
-      "title": "How SSH Actually Works",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "ssh",
-        "security",
-        "networking"
-      ],
-      "score": 470,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r12",
-      "title": "Stack vs Heap: What Actually Happens to Your Memory",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "memory",
-        "stack",
-        "heap"
-      ],
-      "score": 469,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r13",
-      "title": "How a Compiler Turns Code into a Program",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "compilers",
-        "programming languages",
-        "internals"
-      ],
-      "score": 468,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r14",
-      "title": "How Git Merge Actually Works",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "git",
-        "version control",
-        "merge"
-      ],
-      "score": 467,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r15",
-      "title": "How JWTs Actually Work (and When Not to Use Them)",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "jwt",
-        "authentication",
-        "security"
-      ],
-      "score": 466,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
-    },
-    {
-      "id": "curated-r16",
-      "title": "How Unicode and UTF-8 Actually Work",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "unicode",
-        "utf-8",
-        "text encoding"
-      ],
-      "score": 465,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true
+      "score": 339,
+      "addedAt": "2026-09-21",
+      "status": "rejected",
+      "note": "off-brand opinion headline — auto-pick skipped; curated list takes priority"
     }
   ]
 }
