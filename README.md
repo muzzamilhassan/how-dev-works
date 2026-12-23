@@ -81,10 +81,14 @@ Actions → **Publish** → Run workflow:
 
 Auto-pick never publishes a raw trend headline as-is. [tools/editorial.mjs](tools/editorial.mjs) only lets a title through when it reads as *our* explainer: explainer-shaped ("How X Actually Works", "X vs Y", "Inside…"), about a mechanism, third-person, evergreen, and not promo, drama, a how-to tutorial or someone's career story. It is used by Publish, Publish Short (fallback pick), the diagram lane's wave pick, and the Trend Radar (failing stories become phone suggestions, not waves).
 
-Hand-picked topics (`"curated": true` in `state/tech-topic-bank.json`) skip the gate and outrank regular ideas; only fresh waves that pass the gate outrank them. **Keep that reserve stocked** — when no open topic passes, Publish skips the slot and sends a GAP alert. Tests: `node --test tools/`.
+Hand-picked topics (`"curated": true` in `state/tech-topic-bank.json`) skip the gate and outrank regular ideas; only fresh waves that pass the gate outrank them. **Keep that reserve stocked** — when no open topic passes, Publish skips the slot and sends a GAP alert.
 
 ## State (committed by CI with `[skip ci]`)
 
 - `state/tech-topic-bank.json` — open topic ideas + used history
 - `state/pending-renders.json` — dispatched renders awaiting upload (topic ↔ run mapping)
 - `state/published.json` — upload log (videoId, publishAt, artifactId — idempotency: an artifact never uploads twice)
+
+## Tests
+
+`npm test` at the repo root (no install needed — node:test only) runs `tools/*.test.mjs` and `test/*.test.mjs`: the editorial gate, the topic-bank rules (`tools/bank-rules.mjs` — wave prune, long-video and Shorts pick order), the Urdu episode validator and queue picker, and the diagram spec checker against the committed specs plus a small fixture (`test/fixtures/`). CI: `.github/workflows/tests.yml` on push / pull request.

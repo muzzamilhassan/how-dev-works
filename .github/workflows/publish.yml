@@ -86,8 +86,17 @@ jobs:
           git config user.email "bot@howdevworks"
           git add state/ || true
           git diff --cached --quiet || git commit -m "publish state [skip ci]"
-          git pull --rebase || true
-          if ! git push; then
+          # pull --rebase + push, up to 3 tries. A failed rebase is aborted (never left
+          # mid-rebase, which made the old `|| true` push fail confusingly); --autostash keeps
+          # unrelated working-tree edits from blocking the pull.
+          pushed=false
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash && git push; then pushed=true; break; fi
+            git rebase --abort 2>/dev/null || true
+            echo "::warning::state push attempt $attempt/3 failed"
+            if [ "$attempt" -lt 3 ]; then sleep $((attempt * 15)); fi
+          done
+          if [ "$pushed" != "true" ]; then
             [ -n "$NTFY_TOPIC" ] && curl -s -H "Title: How Dev Works - STATE PUSH FAILED" -d "publish ledger not saved — next run may re-upload a video" "https://ntfy.sh/$NTFY_TOPIC" || true
             exit 1
           fi

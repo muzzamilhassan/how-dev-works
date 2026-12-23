@@ -12,7 +12,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { google } from 'googleapis';
 import { research } from './tools/yt-research.mjs';
-import { pickable } from './tools/editorial.mjs';
+import { pickShortTopic } from './tools/bank-rules.mjs';
 
 const RENDER_REPO = 'muzzamilhassan/quarry-render';
 const RENDER_WORKFLOW = 'tech-video.yml';           // same workflow — minutes=1 switches it to short scripts
@@ -108,24 +108,8 @@ function makeVertical(inFile, outFile, cardPng) {
   if (r.error || r.status !== 0) throw new Error('ffmpeg vertical repack failed: ' + String(r.error || r.stderr || '').slice(-300));
 }
 
-function pickTopic(bank, explicit, longUploads, promotedTopics) {
-  if (explicit) return explicit;
-  // Promo the most recent PUBLISHED long video that doesn't have a short yet.
-  // (Sorting the bank's `used` topics by addedAt repeatedly returned the same one —
-  // HTTPS got promoted four times before this dedupe.)
-  const recent = [...(longUploads || [])]
-    .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-  for (const u of recent) {
-    const t = u.topic || u.title;
-    if (t && !promotedTopics.has(t)) return t;
-  }
-  // every published long already has its promo — fall back to a fresh bank idea that has
-  // not had a short yet (shorts never mark bank topics used, so without this check the same
-  // top idea got a new short every run: "No more tech debt" went up 5 times)
-  const idea = bank.topics.filter(t => t.status === 'new' && !promotedTopics.has(t.title) && pickable(t))
-    .sort((a, b) => (b.curated ? 1 : 0) - (a.curated ? 1 : 0) || b.score - a.score)[0];
-  return idea ? idea.title : null;
-}
+// topic pick rules live in tools/bank-rules.mjs (pure, tested)
+const pickTopic = pickShortTopic;
 
 function buildDescription(topic, phrase) {
   return (phrase || topic) + ' — the whole idea in under two minutes. No hype, no fluff: just the machine, opened up.\n\n'

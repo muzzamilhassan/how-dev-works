@@ -37,8 +37,29 @@ npm run preview  # serve the production build
 | `/analytics`  | Views, retention, format mix, geographies, top content                    |
 | `/settings`   | Theme, lane clock & arm switch, phone-push preferences, lane controls     |
 
-All data is demo data (`src/lib/data.ts`) modeled on the real pipeline. It is ready to
-be swapped for real API calls once the `yt-analytics` scope is added to the token.
+### Where the data comes from
+
+`npm run dev` / `npm run build` first run `scripts/snapshot.mjs` (npm `predev` /
+`prebuild`), which reads the state the GitHub Actions lanes commit and writes
+`src/generated/pipeline.json` (gitignored — always regenerated, never committed).
+`src/lib/pipeline.ts` turns it into the dashboard's views. No tokens, no network: the
+dashboard shows the repo **as of the commit it was built from** — redeploy to refresh.
+
+| Real (build-time snapshot, "Repo state" badge)            | Source                                            |
+| --------------------------------------------------------- | ------------------------------------------------- |
+| Urdu queue, published/queued/unqueued scripts, Studio rail | `state/urdu-queue.json` + `urdu-render/episodes/` |
+| How Dev Works long uploads and Shorts, activity, weekdays  | `state/published.json`, `state/shorts-published.json` |
+| Topic bank (Publish order + editorial gate verdict)        | `state/tech-topic-bank.json` + `tools/editorial.mjs` |
+| Diagram lane ledger                                        | `tech-render/specs/index.json`                    |
+| Workflow list, schedules and crons                         | `.github/workflows/*.yml`                         |
+| Upload counts on the channel cards                         | the ledgers above                                 |
+
+Everything else — subscribers, views, retention, geographies, run history and logs,
+media, credential states, the Studio editor blocks — has no committed source yet and
+stays as placeholder data in `src/lib/data.ts`, marked with a **Sample data** badge.
+Analytics goes live once the `yt-analytics` scope is in the token. If the build runs
+without the rest of the repo (only `frontend/` present), each missing source becomes
+`null` and the pages say so instead of failing.
 
 ## Access lock
 

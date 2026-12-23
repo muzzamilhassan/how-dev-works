@@ -4,7 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "snapshot": "node scripts/snapshot.mjs",
+    "predev": "node scripts/snapshot.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/snapshot.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },

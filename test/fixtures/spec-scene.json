@@ -1,0 +1,41 @@
+{
+  "id": "fixture-scene",
+  "title": "How an Order Reaches the Database",
+  "longform": false,
+  "scenes": true,
+  "voice": "en-US-GuyNeural",
+  "rate": "+6%",
+  "accentPerBeat": ["cyan", "cyan", "amber", "green", "green", "violet"],
+  "hook": { "beat": 0, "text": "POST /orders" },
+  "chapters": [
+    { "beat": 0, "label": "THE REQUEST" },
+    { "beat": 3, "label": "THE PROOF" }
+  ],
+  "headlines": [
+    { "beat": 0, "parts": [{ "t": "One click, " }, { "t": "one row.", "tint": true }] }
+  ],
+  "panels": [
+    { "id": "api", "title": "API SERVER", "sub": "validates the order", "x": 200, "y": 300, "w": 240, "h": 100, "beat": 0, "color": "cyan" },
+    { "id": "db", "title": "DATABASE", "sub": "orders table", "x": 700, "y": 300, "w": 240, "h": 100, "beat": 1, "db": true, "color": "amber" },
+    { "id": "term", "kind": "terminal", "title": "shell", "lines": ["$ curl -X POST api/orders", "201 Created"], "x": 600, "y": 500, "w": 420, "h": 160, "beat": 3, "color": "green" }
+  ],
+  "edges": [
+    { "id": "e-api-db", "path": "M 440 350 L 700 350", "beat": 1, "color": "cyan", "label": "INSERT", "lx": 570, "ly": 330 }
+  ],
+  "statuses": [
+    { "panel": "db", "beat": 2, "t": "ROW WRITTEN", "tone": "ok" }
+  ],
+  "takeaways": [
+    { "t": "The API checks the order before the database sees it", "color": "cyan" }
+  ],
+  "takeawaysBeat": 5,
+  "outro": "Next: how the database keeps that row safe",
+  "beats": [
+    { "text": "You press buy, and a single request leaves your browser for the API server." },
+    { "text": "The server checks the order, then hands one insert statement to the database." },
+    { "text": "The database writes the row and answers back that the order is safely stored." },
+    { "text": "From a terminal you can send the exact same request and watch the reply arrive." },
+    { "text": "A two hundred one status means a brand new order row now exists on disk." },
+    { "text": "So one click became one checked request, one insert, and one durable row." }
+  ]
+}

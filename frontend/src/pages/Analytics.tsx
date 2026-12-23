@@ -6,6 +6,7 @@ import {
   Card,
   CardHead,
   Progress,
+  SampleBadge,
   SectionHeader,
   StatCard,
   Tabs,
@@ -23,11 +24,14 @@ export function Analytics() {
         title="Analytics"
         desc="What the lane earns you: reach by format, where viewers stay, and which titles pull. Numbers go live the moment the scope lands in the token."
         action={
-          <Tabs defaultValue="28" value={range} onChange={setRange}>
-            <TabItem value="7">7d</TabItem>
-            <TabItem value="28">28d</TabItem>
-            <TabItem value="90">90d</TabItem>
-          </Tabs>
+          <div className="flex flex-wrap items-center gap-2">
+            <SampleBadge why="Every number on this page is a placeholder until the yt-analytics scope is in the token" />
+            <Tabs defaultValue="28" value={range} onChange={setRange}>
+              <TabItem value="7">7d</TabItem>
+              <TabItem value="28">28d</TabItem>
+              <TabItem value="90">90d</TabItem>
+            </Tabs>
+          </div>
         }
       />
 
