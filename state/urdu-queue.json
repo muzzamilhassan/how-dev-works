@@ -4,7 +4,10 @@
     "episodes/sugar.json",
     "episodes/company.json",
     "episodes/spices.json",
-    "episodes/time.json"
+    "episodes/time.json",
+    "episodes/coffee.json",
+    "episodes/paper.json",
+    "episodes/gold.json"
   ],
   "done": [
     "episodes/salt.json"
