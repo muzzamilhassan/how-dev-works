@@ -79,6 +79,67 @@ export function buildRepairPrompt(spec, targeted) {
   return [{ role: 'system', content: system }, { role: 'user', content: user }];
 }
 
+// ---------- too short: extend existing beats instead of rewriting the episode
+// The 2026-12-23 third test run produced a spec whose ONLY error was "estimated ~316s ...
+// needs ≥ 330s", and the whole episode was thrown away. Appending a sentence to some beats
+// fixes that: words go on the END of a beat, so beat indices and every atWord stay valid.
+export const MAX_EXTEND_SEC = 90;   // further short than this → rewrite instead
+const BEAT_MAX_CHARS = 400;         // check-spec: beats[i].text 5–400 chars
+
+// split whole-spec errors into the length shortfall (if any) and the rest
+export function splitGlobal(global) {
+  let shortfall = null;
+  const other = [];
+  for (const m of global) {
+    const s = m.match(/^longform: estimated ~(\d+)s .*needs ≥ (\d+)s/);
+    if (s) shortfall = { est: Number(s[1]), min: Number(s[2]) };
+    else other.push(m);
+  }
+  return { shortfall, other };
+}
+
+// words to add, from check-spec's estimate (same wpm: 170 × (1 + rate%)), + 5s margin
+export function wordsNeeded(spec, shortfall) {
+  const ratePct = Number((/^([+-]?\d+)%$/.exec(String(spec.rate || '+6%')) || [0, 6])[1]);
+  const wpm = 170 * (1 + ratePct / 100);
+  return Math.ceil((shortfall.min - shortfall.est + 5) * wpm / 60);
+}
+
+export function buildExtendPrompt(spec, words) {
+  const beats = (spec.beats || []).map((b, i) => `${i}: ${String(b?.text || '')}`);
+  const n = Math.max(2, Math.ceil(words / 12));
+  const system = 'You lengthen the narration of a calm, visual explainer video. Reply with ONE JSON object only, no prose.';
+  const user = [
+    `The narration is about ${words} words too short. Add at least ${words} words in total by appending ONE short sentence (8-16 words) to each of about ${n} beats.`,
+    'Each added sentence continues that beat\'s own thought: a concrete detail, number or consequence of what was just said. Same calm voice; no new topics, no "subscribe", no questions to the viewer.',
+    'Spread the additions across the episode (the mechanism and the proof chapters are best); skip the first beat and the last beat.',
+    `A beat's text including the addition must stay under ${BEAT_MAX_CHARS} characters.`,
+    'NARRATION (index: text):\n' + beats.join('\n'),
+    'REPLY FORMAT: {"<beat index>": "<sentence to append>", ...}',
+  ].join('\n\n');
+  return [{ role: 'system', content: system }, { role: 'user', content: user }];
+}
+
+// Appends each addition to its beat. Returns { spec, added: words added, used: [indices] }.
+export function applyExtend(spec, reply) {
+  const out = JSON.parse(JSON.stringify(spec));
+  let added = 0;
+  const used = [];
+  for (const [k, v] of Object.entries(reply || {})) {
+    const i = Number(k);
+    if (!Number.isInteger(i) || i < 0 || i >= (out.beats || []).length || typeof v !== 'string') continue;
+    const add = v.replace(/\s+/g, ' ').trim();
+    if (!add) continue;
+    const text = String(out.beats[i].text || '').trim();
+    const next = text + (/[.!?…]$/.test(text) ? ' ' : '. ') + add;
+    if (next.length > BEAT_MAX_CHARS) continue;
+    out.beats[i].text = next;
+    added += add.split(/\s+/).filter(Boolean).length;
+    used.push(i);
+  }
+  return { spec: out, added, used };
+}
+
 // Returns { spec: patched copy, applied: [...keys], dropped: [...keys], ignored: [...keys] }.
 // Keys not asked for are ignored; null is honoured only for DROPPABLE collections.
 export function applyRepair(spec, targetedKeys, reply) {

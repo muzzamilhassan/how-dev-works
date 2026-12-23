@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, runNode, tmpDir, readJson, writeJson, clone } from './helpers.mjs';
-import { parseCheckErrors, buildRepairPrompt, applyRepair, lifetime } from '../tech-render/repair-spec.mjs';
+import { parseCheckErrors, buildRepairPrompt, applyRepair, lifetime, splitGlobal, wordsNeeded, applyExtend } from '../tech-render/repair-spec.mjs';
 
 const RENDER = path.join(ROOT, 'tech-render');
 const CHECK = path.join(RENDER, 'check-spec.mjs');
@@ -91,4 +91,28 @@ test('a missing key or a non-object value leaves the item as it was', () => {
   const r = applyRepair(s, ['edges[0]', 'statuses[0]'], { 'statuses[0]': 'fixed!' });
   assert.deepEqual(r.ignored, ['edges[0]', 'statuses[0]']);
   assert.deepEqual(r.spec.edges[0], s.edges[0]);
+});
+
+test('splitGlobal pulls out the length shortfall; wordsNeeded matches check-spec\'s speech rate', () => {
+  const { shortfall, other } = splitGlobal([
+    'longform: estimated ~316s (85 beats, 856 words) — needs ≥ 330s (300s publish minimum + margin). Add beats: ~3 more of 12-16 words.',
+    'takeawaysBeat: beat 85 out of range (0–82)',
+  ]);
+  assert.deepEqual(shortfall, { est: 316, min: 330 });
+  assert.deepEqual(other, ['takeawaysBeat: beat 85 out of range (0–82)']);
+  // +6% → 180.2 wpm; (14s + 5s margin) × 180.2 / 60 = 57.06 → 58
+  assert.equal(wordsNeeded({ rate: '+6%' }, shortfall), 58);
+  assert.equal(splitGlobal(['scenes: must be true/false']).shortfall, null);
+});
+
+test('applyExtend appends after the existing words, adds a full stop if missing, and skips bad entries', () => {
+  const s = { beats: [{ text: 'First beat.' }, { text: 'No stop here' }, { text: 'x'.repeat(395) }, { text: 'Last.' }] };
+  const r = applyExtend(s, { 0: 'One more  sentence.', 1: 'Added.', 2: 'Too long now.', 9: 'Out of range.', 3: 42, '-1': 'neg' });
+  assert.equal(r.spec.beats[0].text, 'First beat. One more sentence.');
+  assert.equal(r.spec.beats[1].text, 'No stop here. Added.');
+  assert.equal(r.spec.beats[2].text, 'x'.repeat(395), 'would pass 400 chars → skipped');
+  assert.equal(r.spec.beats[3].text, 'Last.');
+  assert.deepEqual(r.used, [0, 1]);
+  assert.equal(r.added, 4);
+  assert.equal(s.beats[0].text, 'First beat.', 'input spec is not mutated');
 });

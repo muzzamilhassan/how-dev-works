@@ -8,7 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { UNIVERSE_PROMPT } from './universe.mjs';
-import { parseCheckErrors, buildRepairPrompt, applyRepair } from './repair-spec.mjs';
+import { parseCheckErrors, buildRepairPrompt, applyRepair, splitGlobal, wordsNeeded, buildExtendPrompt, applyExtend, MAX_EXTEND_SEC } from './repair-spec.mjs';
 
 const arg = (name, def) => {
   const i = process.argv.indexOf('--' + name);
@@ -303,30 +303,44 @@ for (let attempt = 0; attempt < GENERATIONS && !spec; attempt++) {
     const chk = runCheck(cand);
     if (chk.ok) { console.log(chk.stdout.trim()); spec = cand; break; }
     const { targeted, global } = parseCheckErrors(chk.out);
+    const { shortfall, other } = splitGlobal(global);
     console.error('[write-spec] check failed:\n' + chk.out.trim().split(/\r?\n/).filter((l) => l.includes('ERROR')).slice(0, 12).join('\n'));
-    if (global.length || !targeted.size) {
-      // whole-spec problem (length, structure ...): item patches cannot fix it → rewrite
+    const tooShortToExtend = shortfall && shortfall.min - shortfall.est > MAX_EXTEND_SEC;
+    if (other.length || tooShortToExtend || (!targeted.size && !shortfall)) {
+      // whole-spec problem (structure, or far too short): patches cannot fix it → rewrite
       lessons = (global.length ? global : ['check-spec failed']).map((m) => '- ' + m).join('\n').slice(0, 1500);
-      console.error('[write-spec] not item-level — next attempt rewrites the spec');
+      console.error('[write-spec] not repairable in place — next attempt rewrites the spec');
       break;
     }
     if (round >= REPAIR_ROUNDS) {
-      lessons = '- the layout had errors that item repairs could not fix: ' + [...targeted.keys()].join(', ');
+      lessons = '- errors that in-place repairs could not fix: ' + [...targeted.keys(), ...(shortfall ? ['too short'] : [])].join(', ');
       console.error('[write-spec] repairs exhausted — next attempt rewrites the spec');
       break;
     }
-    const keys = [...targeted.keys()];
-    process.stdout.write(`[write-spec] targeted repair ${round + 1}/${REPAIR_ROUNDS}: ${keys.join(', ')}\n`);
-    let reply;
-    try {
-      reply = parseJSONLoose(await callLLM(buildRepairPrompt(cand, targeted)));
-    } catch (e) {
-      console.error('[write-spec] repair reply unusable: ' + String(e.message).slice(0, 160));
-      continue; // counts as a round; the check above reruns on the unchanged spec
+    // too short (but close): append sentences to existing beats — indices and atWords stay valid
+    if (shortfall) {
+      const words = wordsNeeded(cand, shortfall);
+      process.stdout.write(`[write-spec] extend ${round + 1}/${REPAIR_ROUNDS}: ~${shortfall.est}s of ${shortfall.min}s → adding ~${words} words\n`);
+      try {
+        const x = applyExtend(cand, parseJSONLoose(await callLLM(buildExtendPrompt(cand, words))));
+        console.error(`[write-spec] extend: +${x.added} words on ${x.used.length} beats`);
+        cand = x.spec;
+      } catch (e) {
+        console.error('[write-spec] extend reply unusable: ' + String(e.message).slice(0, 160));
+      }
     }
-    const r = applyRepair(cand, keys, reply);
-    console.error(`[write-spec] repair: fixed ${r.applied.length}, dropped ${r.dropped.length}${r.dropped.length ? ' (' + r.dropped.join(', ') + ')' : ''}, ignored ${r.ignored.length}`);
-    cand = r.spec;
+    if (targeted.size) {
+      const keys = [...targeted.keys()];
+      process.stdout.write(`[write-spec] targeted repair ${round + 1}/${REPAIR_ROUNDS}: ${keys.join(', ')}\n`);
+      try {
+        const r = applyRepair(cand, keys, parseJSONLoose(await callLLM(buildRepairPrompt(cand, targeted))));
+        console.error(`[write-spec] repair: fixed ${r.applied.length}, dropped ${r.dropped.length}${r.dropped.length ? ' (' + r.dropped.join(', ') + ')' : ''}, ignored ${r.ignored.length}`);
+        cand = r.spec;
+      } catch (e) {
+        // counts as a round; the check above reruns on the unchanged items
+        console.error('[write-spec] repair reply unusable: ' + String(e.message).slice(0, 160));
+      }
+    }
   }
 }
 if (!spec) { console.error('[write-spec] spec still failing after retries'); process.exit(1); }

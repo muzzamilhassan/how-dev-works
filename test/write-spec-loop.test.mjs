@@ -59,11 +59,30 @@ test('a whole-spec error (too short) triggers a fresh rewrite carrying the reaso
   short.longform = true;
   const { run, out, requests } = setup([JSON.stringify(short), JSON.stringify(SPEC)]);
   assert.equal(run.status, 0, out);
-  assert.match(out, /not item-level — next attempt rewrites the spec/);
+  assert.match(out, /not repairable in place — next attempt rewrites the spec/);
   assert.equal(requests.length, 2);
   const second = requests[1].messages[1].content;
   assert.match(second, /rejected for these reasons/);
   assert.ok(!second.includes(short.beats[5].text), 'the rewrite request must not carry the old spec');
+});
+
+test('slightly too short: sentences are appended to existing beats, no rewrite (2026-12-23 run 3)', () => {
+  const short = clone(SPEC);
+  short.rate = '+84%';                       // same beats, faster voice → estimate ~315s of 330s
+  const sentence = 'Every one of those steps costs real time on a busy server.'; // 12 words
+  const extend = Object.fromEntries([10, 20, 30, 40, 50, 60, 70, 80, 90].map((i) => [String(i), sentence]));
+  const { work, run, out, requests } = setup([JSON.stringify(short), extend]);
+  assert.equal(run.status, 0, out);
+  assert.match(out, /extend 1\/3: ~315s of 330s → adding ~105 words/);
+  assert.match(out, /extend: \+108 words on 9 beats/);
+  assert.equal(requests.length, 2, 'one generation + one extend call, no rewrite');
+  const ext = requests[1].messages[1].content;
+  assert.match(ext, /about 105 words too short/);
+  assert.ok(!ext.includes('"panels"') && !ext.includes('PANELS'), 'extend request carries narration only');
+  const saved = readJson(path.join(work, 'specs', 't.json'));
+  assert.equal(saved.beats.length, SPEC.beats.length);
+  assert.ok(saved.beats[10].text.startsWith(SPEC.beats[10].text), 'original words stay first (atWord indices unchanged)');
+  assert.ok(saved.beats[10].text.endsWith(sentence));
 });
 
 test('a failed API call is retried as a fresh attempt and never becomes a "lesson"; a cut-off reply does', () => {
