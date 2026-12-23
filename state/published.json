@@ -500,18 +500,21 @@
       "videoId": "7gf1OdHmGSI",
       "publishAt": "2026-12-29T23:30:00.000Z",
       "style": "diagram",
-      "searchPhrase": "why is my phone charging very slow",
+      "searchPhrase": "Why Is My Query Slow?",
       "tags": [
-        "why is my phone charging very slow",
-        "power query slow refresh",
-        "why is my laptop very slow",
-        "why is my phone very slow",
-        "how dev works",
         "Why Is My Query Slow?",
-        "programming explained",
-        "software engineering"
+        "sql query optimization",
+        "sql performance tuning",
+        "optimize slow sql query",
+        "database indexing explained",
+        "sql explain plan",
+        "sql explain analyze",
+        "sql query optimization techniques",
+        "how dev works",
+        "programming explained"
       ],
-      "spec": "specs/2026-12-24-why-is-my-query-slow.json"
+      "spec": "specs/2026-12-24-why-is-my-query-slow.json",
+      "detailsUpdatedAt": "2026-12-23T15:30:05.693Z"
     }
   ]
 }
