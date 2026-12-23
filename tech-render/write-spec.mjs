@@ -52,7 +52,7 @@ Return ONLY valid minified-or-pretty JSON (no markdown fences, no commentary) wi
  "badges": [{ "t": "01 · WORD", "beat": 1, "color": "cyan" } ], "badgeFadeBeat": <beat>,
  "headlines": [{ "beat": <int>, "parts": [{ "t": "plain " }, { "t": "TINTED", "tint": true }] } ],
  "panels": [{ "id": "kebab-id", "title": "UPPER TITLE", "sub": "mono detail", "badge": "01",
-              "x": 0, "y": 0, "w": 240, "h": 100, "beat": <int>, "atWord": <int, optional>, "db": false, "color": "cyan", "keep": false },
+              "x": 0, "y": 0, "w": 240, "h": 100, "beat": <int>, "atWord": <int, optional>, "icon": "server|database|user|phone|cache|queue|lock|cloud|globe|cpu|file|key|bell|card (optional)", "color": "cyan", "keep": false },
             { "id": "kebab-id", "kind": "terminal|browser|phone", "title": "window title", "url": "browser only",
               "lines": ["$ real command", "real output"], "typeBeats": 1, "x": 0, "y": 0, "w": 420, "h": 170, "beat": <int>, "atWord": <int, optional> } ],
  "edges": [{ "id": "e-id", "path": "M x y L x y", "beat": <int>, "atWord": <int, optional>, "color": "green",
@@ -60,6 +60,9 @@ Return ONLY valid minified-or-pretty JSON (no markdown fences, no commentary) wi
              "flow": <optional, only where something moves: { "dots": 2, "beat": <int>, "until": <int>, "reverse": false }> } ],
  "counters": [{ "id": "kebab-id", "x": 1440, "y": 600, "beat": <int>, "atWord": <int, optional>, "from": 0, "to": 12480,
                 "suffix": "/min", "label": "<=24 chars", "color": "amber", "durationMs": 1200 } ],
+ "compares": [{ "id": "kebab-id", "beat": <int>, "atWord": <int, optional>, "x": 0, "y": 0, "w": 900,
+                "left": { "title": "OPTION A", "rows": ["<=40 chars", ...] }, "right": { "title": "OPTION B", "rows": ["same count as left"] },
+                "rowBeats": [<int per row, optional>] } ],
  "takeaways": [{ "t": "<=55 chars", "color": "green" } ],
  "takeawaysBeat": <int = last beat index>,
  "outro": "<=55 chars payoff line>",
@@ -98,6 +101,16 @@ HOUSE LAW (from channel research — never violate):
   browser h >= 103 + 25*lines, phone h >= 115 + 36*lines; w >= 45 + 9.6*longest line (terminal/browser),
   w >= 70 + 9*longest line (phone). Typical: terminal/browser 380-620 wide, phone 260-320 wide x 380-560 tall.
   A status may sit on a window (it pins to the window's top-right corner).
+- icon (cards only, optional): a small line icon before the sub line, naming WHAT the box is: server, database,
+  user, phone, cache, queue, lock, cloud, globe, cpu, file, key, bell, card (payment card). Give most cards one;
+  only from this list. (Old "db": true still means icon "database".)
+- compares (0-2 per episode): an "X vs Y" chapter gets ONE comparison: two side-by-side columns, left.title vs
+  right.title, whose rows reveal in pairs (row i of both sides together) — at rowBeats[i] if given (one beat per
+  pair, non-decreasing, while the compare is on screen), else staggered right after it pops. 1-6 rows per side,
+  BOTH sides the same count, each row <= 40 chars and parallel (row i left answers row i right: "1 round trip" vs
+  "3 round trips"). titles <= 28 chars. Height is automatic: 69 + 40*rows; w >= 56 + 2*(52 + 9*longest row).
+  Typical: x 460-560, y 300-380, w 820-1000. Lifetime/keep/until work like panels; give it its own scene space
+  (no panels under it).
 - edges: 4-40 (scenes:true: only between panels on screen together). Paths are absolute SVG: "M x y L x y" or "M x y C x1 y1 x2 y2 x y".
   Draw structure edges in the beat the structure appears; the ONE edge being discussed gets "pulse": true on its own beat.
   Every edge with a label needs lx,ly near its midpoint. Return/ack edges may curve over the top (control points y≈200-260).
@@ -142,13 +155,14 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
  "chapters":[{"beat":0,"label":"THE PROBLEM"},{"beat":3,"label":"THE TREE"},{"beat":7,"label":"RECAP"}],
  "statuses":[{"panel":"heap","beat":1,"t":"1B ROWS SCANNED","tone":"warn"},{"panel":"leaf2","beat":5,"t":"ROW 42 FOUND","tone":"ok"}],
  "headlines":[{"beat":0,"parts":[{"t":"Find "},{"t":"one row","tint":true},{"t":" in a billion."}]},{"beat":3,"parts":[{"t":"Start at the "},{"t":"root.","tint":true}]}],
- "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","x":110,"y":450,"w":270,"h":110,"beat":1,"atWord":8,"db":true,"color":"red"},
-           {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","x":1130,"y":260,"w":250,"h":100,"beat":2,"color":"cyan","keep":true},
+ "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","x":110,"y":450,"w":270,"h":110,"beat":1,"atWord":8,"icon":"database","color":"red"},
+           {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","x":1130,"y":260,"w":250,"h":100,"beat":2,"icon":"file","color":"cyan","keep":true},
            {"id":"psql","kind":"terminal","title":"psql — shop","lines":["$ EXPLAIN SELECT * FROM users","    WHERE id = 42;","Seq Scan on users","  rows=1000000000 cost=0..2.1M"],"x":450,"y":420,"w":420,"h":170,"beat":1,"color":"red"},
            {"id":"leaf2","title":"LEAF β","sub":"rows 17–77","x":1070,"y":630,"w":200,"h":95,"beat":2,"db":true,"color":"cyan","keep":true}],
  "edges":[{"id":"scan","path":"M 300 560 C 320 640 180 640 195 562","beat":1,"atWord":5,"color":"red","dash":true,"label":"scan all","lx":245,"ly":700},
           {"id":"q1","path":"M 1290 330 C 1360 380 1395 400 1400 450","beat":3,"color":"amber","pulse":true,"label":"42 > 35 →","lx":1495,"ly":402,"flow":{"dots":2,"until":5}}],
  "counters":[{"id":"rows","x":60,"y":320,"beat":0,"atWord":10,"from":0,"to":1000000000,"label":"rows in users","color":"red"}],
+ "compares":[{"id":"scan-vs-tree","beat":6,"x":510,"y":330,"w":900,"left":{"title":"FULL SCAN","rows":["reads every page","1,000,000,000 rows","minutes"],"color":"red"},"right":{"title":"B-TREE","rows":["reads 4 pages","1 row","under 1 ms"],"color":"green"}}],
  "takeaways":[{"t":"every page ≈ 500 sorted keys","color":"green"},{"t":"depth ≈ log₅₀₀(N) → 3–4 hops","color":"amber"},{"t":"one lookup, always fast","color":"cyan"}],
  "takeawaysBeat":7,"outro":"a billion rows, four hops",
  "beats":[{"i":0,"text":"You ask for one user, by id. Somewhere inside a billion rows."},{"i":1,"text":"Without an index, the database scans the whole table. Row, by row, by row."}]}`;
