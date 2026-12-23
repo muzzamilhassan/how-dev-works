@@ -22,7 +22,8 @@ function setup(replies) {
   dirs.push(work, mock);
   for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs']) fs.copyFileSync(path.join(RENDER, f), path.join(work, f));
   writeJson(path.join(work, 'specs', 'index.json'), { specs: [] });
-  replies.forEach((r, i) => fs.writeFileSync(path.join(mock, `reply-${i + 1}.txt`), typeof r === 'string' ? r : JSON.stringify(r)));
+  // null = no reply file → the mock answers HTTP 500 for that call
+  replies.forEach((r, i) => { if (r !== null) fs.writeFileSync(path.join(mock, `reply-${i + 1}.txt`), typeof r === 'string' ? r : JSON.stringify(r)); });
   const run = spawnSync(process.execPath, ['--import', MOCK, 'write-spec.mjs', '--topic', 'Why Is My Query Slow?', '--longform', '--out', 'specs/t.json'], {
     cwd: work, encoding: 'utf8', env: { ...process.env, GROQ_API_KEY: 'test-key', GEMINI_API_KEY: '', MOCK_DIR: mock },
   });
@@ -63,6 +64,18 @@ test('a whole-spec error (too short) triggers a fresh rewrite carrying the reaso
   const second = requests[1].messages[1].content;
   assert.match(second, /rejected for these reasons/);
   assert.ok(!second.includes(short.beats[5].text), 'the rewrite request must not carry the old spec');
+});
+
+test('a failed API call is retried as a fresh attempt and never becomes a "lesson"; a cut-off reply does', () => {
+  const cut = JSON.stringify(SPEC).slice(0, 5000);                     // reply that ran out of tokens
+  const { run, out, requests } = setup([null, cut, JSON.stringify(SPEC)]);
+  assert.equal(run.status, 0, out);
+  assert.match(out, /model call failed: groq 500/);
+  assert.match(out, /not complete valid JSON/);
+  assert.equal(requests.length, 3);
+  assert.ok(!requests[1].messages[1].content.includes('rejected'), 'API failure must not be fed back as a lesson');
+  assert.match(requests[2].messages[1].content, /not complete valid JSON .*5000 chars/);
+  assert.equal(requests[0].reasoning_effort, 'low');
 });
 
 test('a repair that never works gives up after 3 rounds per attempt and exits 1', () => {

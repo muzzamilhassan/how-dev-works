@@ -41,7 +41,7 @@ const BEAT_TARGET = longform ? '85-110' : '8-12';
 const DUR_TARGET = longform ? '7-9 minutes (>= 300s is the publish law; specs estimated under 330s are rejected)' : '30-60 seconds';
 
 const SCHEMA_RULES = `
-Return ONLY valid minified-or-pretty JSON (no markdown fences, no commentary) with EXACTLY this shape:
+Return ONLY valid MINIFIED JSON: one line, no indentation or line breaks (no markdown fences, no commentary), with EXACTLY this shape:
 {
  "id": "<ISO-date>-<slug>", "title": "<video title, <=90 chars>", "longform": ${longform},
  "voice": "en-US-GuyNeural", "rate": "+6%",
@@ -169,11 +169,16 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
  "takeawaysBeat":7,"outro":"a billion rows, four hops",
  "beats":[{"i":0,"text":"You ask for one user, by id. Somewhere inside a billion rows."},{"i":1,"text":"Without an index, the database scans the whole table. Row, by row, by row."}]}`;
 
-// Groq default: openai/gpt-oss-120b (llama-3.3-70b-versatile was retired; checked 2026-12-23
-// with the "Verify YouTube token" workflow). gpt-oss is a reasoning model: its thinking counts
-// toward max_tokens, so the cap is 32768 (model max 65536). The free tier allows 8000
-// tokens/minute, so a 429 waits for Groq's retry-after (capped) and tries again, twice at most.
-// If Groq still fails and GEMINI_API_KEY is set, Gemini writes the spec instead.
+// Providers. Groq default model openai/gpt-oss-120b (llama-3.3-70b-versatile was retired;
+// checked 2026-12-23 with the "Verify YouTube token" workflow). gpt-oss is a reasoning model:
+// its thinking counts toward max_tokens. A longform spec is ~8k tokens of JSON plus thinking,
+// so on 2026-12-23 two of four generations ran out at 32768 with reasoning_effort medium →
+// default is now low, and the prompt asks for minified JSON. Groq's free tier allows only
+// 8000 tokens/minute, so after one generation the key is locked out for minutes: 429 and the
+// burst-time 413 wait for retry-after (≤ 120s, 3 tries).
+// Order: Gemini first when GEMINI_API_KEY is set (its free tier fits a whole episode), else
+// Groq; SPEC_LLM=groq|gemini overrides. If the first provider throws, the other one is tried.
+const sleep = (s) => new Promise((res) => setTimeout(res, s * 1000));
 async function callGroq(messages) {
   const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
   for (let i = 0; ; i++) {
@@ -183,41 +188,58 @@ async function callGroq(messages) {
       body: JSON.stringify({
         model,
         messages, temperature: 0.4, max_tokens: 32768,
-        ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: process.env.GROQ_REASONING || 'medium' } : {})
+        ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: process.env.GROQ_REASONING || 'low' } : {})
       })
     });
-    if (r.status === 429 && i < 2) {
-      const wait = Math.min(Number(r.headers.get('retry-after')) || 60, 90);
-      console.error(`[write-spec] groq rate-limited — waiting ${wait}s`);
-      await new Promise((res) => setTimeout(res, wait * 1000));
+    if ((r.status === 429 || r.status === 413) && i < 3) {
+      const wait = Math.min(Math.max(Number(r.headers.get('retry-after')) || 60, 5), 120);
+      console.error(`[write-spec] groq ${r.status} (token limit) — waiting ${wait}s`);
+      await sleep(wait);
       continue;
     }
-    if (!r.ok) throw new Error('groq ' + r.status + ': ' + (await r.text()).slice(0, 200));
-    const choice = (await r.json()).choices[0];
-    if (choice.finish_reason === 'length') console.error('[write-spec] groq reply hit max_tokens — JSON is probably cut off');
+    if (!r.ok) throw new Error('groq ' + r.status + ': ' + (await r.text()).slice(0, 300));
+    const body = await r.json();
+    const choice = body.choices[0];
+    if (choice.finish_reason === 'length') {
+      const u = body.usage || {};
+      console.error(`[write-spec] groq reply hit max_tokens (completion ${u.completion_tokens ?? '?'}, reasoning ${u.completion_tokens_details?.reasoning_tokens ?? '?'}) — JSON is cut off`);
+    }
     return choice.message.content;
   }
 }
-async function callLLM(messages) {
-  if (GROQ) {
-    try {
-      return await callGroq(messages);
-    } catch (e) {
-      if (!GEM) throw e;
-      console.error('[write-spec] ' + String(e.message).slice(0, 160) + ' — falling back to Gemini');
-    }
-  }
+async function callGemini(messages) {
+  const sys = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' +
     (process.env.GEMINI_MODEL || 'gemini-2.5-flash') + ':generateContent?key=' + GEM, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { temperature: 0.4, maxOutputTokens: 32768 }
+      ...(sys ? { systemInstruction: { parts: [{ text: sys }] } } : {}),
+      contents: messages.filter((m) => m.role !== 'system')
+        .map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      // thinking counts toward maxOutputTokens on 2.5 models; JSON mime type = no fences/prose
+      generationConfig: { temperature: 0.4, maxOutputTokens: 65536, responseMimeType: 'application/json' }
     })
   });
-  if (!r.ok) throw new Error('gemini ' + r.status + ': ' + (await r.text()).slice(0, 200));
-  return (await r.json()).candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
+  if (!r.ok) throw new Error('gemini ' + r.status + ': ' + (await r.text()).slice(0, 300));
+  const cand = (await r.json()).candidates?.[0];
+  if (cand?.finishReason === 'MAX_TOKENS') console.error('[write-spec] gemini reply hit maxOutputTokens — JSON is cut off');
+  return cand?.content?.parts?.filter((p) => !p.thought).map((p) => p.text).join('') || '';
+}
+async function callLLM(messages) {
+  const pref = (process.env.SPEC_LLM || '').trim().toLowerCase();
+  const order = (pref === 'groq' ? ['groq', 'gemini'] : pref === 'gemini' || GEM ? ['gemini', 'groq'] : ['groq', 'gemini'])
+    .filter((p) => (p === 'groq' ? GROQ : GEM));
+  let last;
+  for (const p of order) {
+    try {
+      return await (p === 'groq' ? callGroq(messages) : callGemini(messages));
+    } catch (e) {
+      last = e;
+      if (p !== order[order.length - 1]) console.error('[write-spec] ' + String(e.message).slice(0, 200) + ' — trying the other provider');
+    }
+  }
+  throw last;
 }
 
 function parseJSONLoose(text) {
@@ -256,12 +278,20 @@ let spec = null;
 let lessons = '';
 for (let attempt = 0; attempt < GENERATIONS && !spec; attempt++) {
   process.stdout.write(`[write-spec] generating (attempt ${attempt + 1})...\n`);
-  let cand;
+  let raw, cand;
   try {
-    cand = parseJSONLoose(await generate(topic, lessons));
+    raw = await generate(topic, lessons);
   } catch (e) {
-    lessons = 'The reply was not valid JSON (' + String(e.message).slice(0, 120) + '). Reply with the JSON object only.';
-    console.error('[write-spec] ' + lessons);
+    // a provider/API failure is not the model's fault — don't turn it into a "lesson"
+    console.error('[write-spec] model call failed: ' + String(e.message).slice(0, 300));
+    continue;
+  }
+  try {
+    cand = parseJSONLoose(raw);
+  } catch (e) {
+    lessons = '- The reply was not complete valid JSON (' + String(e.message).slice(0, 80) + ', ' + String(raw || '').length
+      + ' chars). Reply with minified JSON only, and keep it compact so it finishes.';
+    console.error('[write-spec] ' + lessons.slice(2));
     continue;
   }
   cand.id = cand.id || `${today}-${slug(topic)}`;
