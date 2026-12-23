@@ -31,6 +31,7 @@ export type SpecPanel = {
   w: number;
   h: number;
   beat: number;
+  atWord?: number; // pops as the narrator says word #atWord of its beat (see appearF)
   db?: boolean;
   color?: string;
   // lifetime (see `endBeat`): leaves at the start of beat `until`; in scene mode it
@@ -42,6 +43,7 @@ export type SpecEdge = {
   id: string;
   path: string;
   beat: number;
+  atWord?: number;
   color?: string;
   label?: string;
   lx?: number;
@@ -57,7 +59,7 @@ export type SpecChapter = { beat: number; label: string };
 // status badge pinned to a panel's top-right corner after an action lands on it
 // ("201 CREATED", "VALID", "CACHE HIT", "403"); a later status on the same panel replaces it
 export type StatusTone = "ok" | "err" | "warn" | "info";
-export type SpecStatus = { panel: string; beat: number; t: string; tone?: StatusTone };
+export type SpecStatus = { panel: string; beat: number; t: string; tone?: StatusTone; atWord?: number };
 export type Spec = {
   id: string;
   title: string;
@@ -116,6 +118,16 @@ const DARK_TEXT = "#081018";
 // exit length in frames — sized to land inside the silent gap between beats
 // (default gapMs 350 ≈ 10.5 frames at 30fps), so old items are gone as the next line starts
 const EXIT_FRAMES = 10;
+// same-kind elements of one beat without atWord pop this many frames apart (array order)
+const STAGGER_FRAMES = 4;
+
+// word → match key for the emphasis pulse: lowercase, punctuation stripped, plural "s" dropped
+const wordKey = (w: string): string => {
+  const k = w.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return k.length > 3 && k.endsWith("s") ? k.slice(0, -1) : k;
+};
+const labelKeys = (t?: string): string[] =>
+  (t ?? "").split(/[\s\/·|,]+/).map(wordKey).filter((k) => k.length >= 3);
 
 // The beat an element leaves at, or undefined = stays to the end.
 // Shared rule with check-spec.mjs (lifetime()) — keep the two in step.
@@ -139,6 +151,14 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   }
 
   const startF = (b: number) => Math.round(((beats[b]?.startMs ?? 0) / 1000) * fps);
+  // frame where word #idx of beat b is spoken (idx clamped to the beat's TTS words;
+  // no word timings → the beat start)
+  const wordF = (b: number, idx: number) => {
+    const ws = beats[b]?.words ?? [];
+    if (!ws.length) return startF(b);
+    const w = ws[Math.max(0, Math.min(Math.floor(idx), ws.length - 1))];
+    return startF(b) + Math.round((w.s / 1000) * fps);
+  };
   const msNow = (frame / fps) * 1000;
   const lastBeat = beats.length - 1;
 
@@ -175,6 +195,39 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   const shrinkBeat = spec.takeawaysBeat ?? lastBeat;
   const hook = spec.hook;
   const hookFade = hook ? startF(hook.beat + 1) : durationInFrames + 10;
+
+  // pop frame of a panel / edge / status: on its named word (atWord), else its beat start
+  // staggered STAGGER_FRAMES apart among same-kind, same-beat siblings without atWord
+  type Timed = { beat: number; atWord?: number };
+  const staggerRank = new Map<Timed, number>();
+  for (const list of [panels, edges, spec.statuses ?? []] as Timed[][]) {
+    const seen = new Map<number, number>();
+    for (const el of list) {
+      if (typeof el.atWord === "number") continue;
+      const n = seen.get(el.beat) ?? 0;
+      staggerRank.set(el, n);
+      seen.set(el.beat, n + 1);
+    }
+  }
+  const appearF = (el: Timed): number =>
+    typeof el.atWord === "number"
+      ? wordF(el.beat, el.atWord)
+      : startF(el.beat) + STAGGER_FRAMES * (staggerRank.get(el) ?? 0);
+
+  // emphasis pulse: on-screen labels light up while the narrator says one of their words
+  // (word duration + 150ms, short attack/release) — key → 0..1
+  const spokenNow = new Map<string, number>();
+  for (const w of beats[beatIdx].words) {
+    const k = wordKey(w.w);
+    if (k.length < 3) continue;
+    const abs = beats[beatIdx].startMs + w.s;
+    const end = abs + w.d + 150;
+    if (msNow < abs || msNow > end) continue;
+    const amt = Math.min(1, (msNow - abs) / 60, (end - msNow) / 90);
+    spokenNow.set(k, Math.max(spokenNow.get(k) ?? 0, amt));
+  }
+  const emphasis = (text?: string): number =>
+    spokenNow.size ? Math.max(0, ...labelKeys(text).map((k) => spokenNow.get(k) ?? 0)) : 0;
 
   const edgeColors = Array.from(new Set(["cyan", ...edges.map((e) => e.color || "cyan")]));
 
@@ -458,10 +511,10 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             ))}
           </defs>
           {edges.map((e) => {
-            if (frame < startF(e.beat)) return null;
+            if (frame < appearF(e)) return null;
             const alive = life(e);
             if (alive <= 0) return null;
-            const t = Math.min(frame - startF(e.beat), 22);
+            const t = Math.min(frame - appearF(e), 22);
             const draw = spring({ frame: t, fps, config: { damping: 16 } });
             const c = col(e.color);
             const pulse = e.pulse && beatIdx === e.beat ? 3 + 2.4 * Math.abs(Math.sin(frame / 3)) : 3;
@@ -486,11 +539,12 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
 
         {/* edge label chips */}
         {edges.map((e) => {
-          if (!e.label || frame < startF(e.beat) + 14) return null;
+          if (!e.label || frame < appearF(e) + 14) return null;
           const alive = life(e);
           if (alive <= 0) return null;
-          const s = pop(startF(e.beat) + 14) * alive;
+          const s = pop(appearF(e) + 14) * alive;
           const c = col(e.color);
+          const em = emphasis(e.label);
           return (
             <div
               key={e.id + "-lbl"}
@@ -506,10 +560,11 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 fontSize: 16,
                 fontWeight: 700,
                 color: c,
-                background: "#0d1420",
-                border: `1.5px solid ${c}55`,
+                background: em > 0 ? `${c}26` : "#0d1420",
+                border: `1.5px solid ${em > 0 ? c : `${c}55`}`,
                 borderRadius: 999,
                 padding: "5px 8px",
+                boxShadow: em > 0 ? `0 0 ${16 * em}px ${c}88` : undefined,
               }}
             >
               {e.label}
@@ -519,11 +574,12 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
 
         {/* panels */}
         {panels.map((p) => {
-          if (frame < startF(p.beat)) return null;
+          if (frame < appearF(p)) return null;
           const alive = life(p);
           if (alive <= 0) return null;
-          const s = pop(startF(p.beat));
-          const flash = Math.max(0, 1 - (frame - startF(p.beat)) / 26);
+          const s = pop(appearF(p));
+          // pop flash, or the emphasis pulse while the narrator says the panel's name
+          const flash = Math.max(0, 1 - (frame - appearF(p)) / 26, 0.8 * emphasis(p.title));
           const c = col(p.color || spec.accentPerBeat?.[p.beat]);
           return (
             <div
@@ -585,7 +641,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         {(() => {
           const latest = new Map<string, SpecStatus>();
           for (const st of spec.statuses ?? []) {
-            if (frame < startF(st.beat)) continue;
+            if (frame < appearF(st)) continue;
             const prev = latest.get(st.panel);
             if (!prev || st.beat >= prev.beat) latest.set(st.panel, st);
           }
@@ -593,7 +649,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             const p = panels.find((x) => x.id === st.panel);
             if (!p) return null;
             // land just after the panel itself has popped, never before it
-            const at = Math.max(startF(st.beat), startF(p.beat) + 8) + 6;
+            const at = Math.max(appearF(st), appearF(p) + 8) + 6;
             if (frame < at) return null;
             const alive = life(p); // a status lives and leaves with its panel
             if (alive <= 0) return null;

@@ -47,13 +47,13 @@ Return ONLY valid minified-or-pretty JSON (no markdown fences, no commentary) wi
  "accentPerBeat": ["cyan|amber|green|violet|red|orange|pink", ...one per beat],
  "scenes": true,
  "chapters": [{ "beat": 0, "label": "THE PROBLEM" } ],
- "statuses": [{ "panel": "<panel id>", "beat": <int>, "t": "201 CREATED", "tone": "ok|err|warn|info" } ],
+ "statuses": [{ "panel": "<panel id>", "beat": <int>, "atWord": <int, optional>, "t": "201 CREATED", "tone": "ok|err|warn|info" } ],
  "hook": { "beat": 0, "text": "<SQL or command line, <=44 chars>" },
  "badges": [{ "t": "01 · WORD", "beat": 1, "color": "cyan" } ], "badgeFadeBeat": <beat>,
  "headlines": [{ "beat": <int>, "parts": [{ "t": "plain " }, { "t": "TINTED", "tint": true }] } ],
  "panels": [{ "id": "kebab-id", "title": "UPPER TITLE", "sub": "mono detail", "badge": "01",
-              "x": 0, "y": 0, "w": 240, "h": 100, "beat": <int>, "db": false, "color": "cyan", "keep": false } ],
- "edges": [{ "id": "e-id", "path": "M x y L x y", "beat": <int>, "color": "green",
+              "x": 0, "y": 0, "w": 240, "h": 100, "beat": <int>, "atWord": <int, optional>, "db": false, "color": "cyan", "keep": false } ],
+ "edges": [{ "id": "e-id", "path": "M x y L x y", "beat": <int>, "atWord": <int, optional>, "color": "green",
              "label": "<=10 chars", "lx": 0, "ly": 0, "dash": false, "pulse": true, "keep": false } ],
  "takeaways": [{ "t": "<=55 chars", "color": "green" } ],
  "takeawaysBeat": <int = last beat index>,
@@ -76,6 +76,11 @@ HOUSE LAW (from channel research — never violate):
   LAYOUT LAW: left third = the outside world/client/table; center-right = the mechanism built chapter by chapter;
   chips/facts go far right (x 1580-1820). NOTHING below y=920 (captions live there).
   Panels pop on the beat where narration names them — panel.beat must match the sentence that introduces it.
+- atWord: a panel/edge/status pops as the narrator NAMES it: atWord = 0-based index of the naming word in that
+  beat's text, counting whitespace-separated words (beat "Without an index, the database scans the whole table."
+  → panel TABLE HEAP atWord 8 ("table."), edge "scan" atWord 5). Give atWord to every element whose name or action
+  is spoken in its beat; omit it and same-beat elements just pop a few frames apart. Must be < that beat's word count.
+  An edge INTO a panel that pops on a word should use the same or a later atWord, so the arrow never lands on empty space.
 - edges: 4-40 (scenes:true: only between panels on screen together). Paths are absolute SVG: "M x y L x y" or "M x y C x1 y1 x2 y2 x y".
   Draw structure edges in the beat the structure appears; the ONE edge being discussed gets "pulse": true on its own beat.
   Every edge with a label needs lx,ly near its midpoint. Return/ack edges may curve over the top (control points y≈200-260).
@@ -105,10 +110,10 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
  "chapters":[{"beat":0,"label":"THE PROBLEM"},{"beat":3,"label":"THE TREE"},{"beat":7,"label":"RECAP"}],
  "statuses":[{"panel":"heap","beat":1,"t":"1B ROWS SCANNED","tone":"warn"},{"panel":"leaf2","beat":5,"t":"ROW 42 FOUND","tone":"ok"}],
  "headlines":[{"beat":0,"parts":[{"t":"Find "},{"t":"one row","tint":true},{"t":" in a billion."}]},{"beat":3,"parts":[{"t":"Start at the "},{"t":"root.","tint":true}]}],
- "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","x":110,"y":450,"w":270,"h":110,"beat":1,"db":true,"color":"red"},
+ "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","x":110,"y":450,"w":270,"h":110,"beat":1,"atWord":8,"db":true,"color":"red"},
            {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","x":1130,"y":260,"w":250,"h":100,"beat":2,"color":"cyan","keep":true},
            {"id":"leaf2","title":"LEAF β","sub":"rows 17–77","x":1070,"y":630,"w":200,"h":95,"beat":2,"db":true,"color":"cyan","keep":true}],
- "edges":[{"id":"scan","path":"M 300 560 C 320 640 180 640 195 562","beat":1,"color":"red","dash":true,"label":"scan all","lx":245,"ly":700},
+ "edges":[{"id":"scan","path":"M 300 560 C 320 640 180 640 195 562","beat":1,"atWord":5,"color":"red","dash":true,"label":"scan all","lx":245,"ly":700},
           {"id":"q1","path":"M 1290 330 C 1360 380 1395 400 1400 450","beat":3,"color":"amber","pulse":true,"label":"42 > 35 →","lx":1495,"ly":402}],
  "takeaways":[{"t":"every page ≈ 500 sorted keys","color":"green"},{"t":"depth ≈ log₅₀₀(N) → 3–4 hops","color":"amber"},{"t":"one lookup, always fast","color":"cyan"}],
  "takeawaysBeat":7,"outro":"a billion rows, four hops",

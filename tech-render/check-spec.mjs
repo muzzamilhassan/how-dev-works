@@ -63,6 +63,16 @@ const checkLife = (where, el) => {
     errors.push(`${where}: until=${el.until} must be an integer after its beat (${el.beat}) and ≤ ${nBeats}`);
   if (el.keep !== undefined && typeof el.keep !== 'boolean') errors.push(`${where}: keep must be true/false`);
 };
+// atWord: pop on the narrator's naming word — 0-based index into that beat's words. The
+// render uses TTS word timings (clamped to the last word); whitespace-split text is the
+// pre-TTS approximation.
+const beatWordCount = (b) => String(spec.beats?.[b]?.text || '').split(/\s+/).filter(Boolean).length;
+const checkAtWord = (where, el) => {
+  if (el.atWord === undefined || !Number.isInteger(el.beat) || el.beat < 0 || el.beat >= nBeats) return;
+  const n = beatWordCount(el.beat);
+  if (!Number.isInteger(el.atWord) || el.atWord < 0 || el.atWord >= n)
+    errors.push(`${where}: atWord=${JSON.stringify(el.atWord)} must be an integer 0–${n - 1} (beat ${el.beat} text has ${n} words)`);
+};
 if (spec.scenes !== undefined && typeof spec.scenes !== 'boolean') errors.push('scenes: must be true/false');
 if (spec.scenes && !(Array.isArray(spec.chapters) && spec.chapters.length >= 2))
   errors.push('scenes: true needs chapters[] — chapters are the scene boundaries');
@@ -92,6 +102,7 @@ const rects = [];
   if (p.x + p.w > W) errors.push(`${w}: x+w=${p.x + p.w} overflows width`);
   if (p.y + p.h > H - 140) warns.push(`${w}: y+h=${p.y + p.h} enters caption band (keep above y≈940)`);
   checkLife(w, p);
+  checkAtWord(w, p);
   rects.push({ id: p.id, ...p });
   useColor(w, p.color);
 });
@@ -111,6 +122,7 @@ for (let i = 0; i < rects.length; i++)
   if (e.id && ids.has(e.id) && spec.panels.some((p) => p.id === e.id)) warns.push(`${w}: edge id collides with panel id`);
   checkBeat(w, e.beat);
   checkLife(w, e);
+  checkAtWord(w, e);
   useColor(w, e.color);
   if (e.label && (typeof e.lx !== 'number' || typeof e.ly !== 'number')) warns.push(`${w}: label without lx/ly → chip lands at 0,0`);
   if (typeof e.lx === 'number' && (e.lx < 0 || e.lx > W)) errors.push(`${w}: lx out of range`);
@@ -168,6 +180,7 @@ const panelById = new Map((spec.panels || []).map((p) => [p.id, p]));
 (spec.statuses || []).forEach((s, i) => {
   const w = `statuses[${i}]`;
   checkBeat(w, s.beat);
+  checkAtWord(w, s);
   const p = panelById.get(s.panel);
   if (!p) errors.push(`${w}: panel "${s.panel}" does not exist`);
   else if (Number.isInteger(s.beat)) {
