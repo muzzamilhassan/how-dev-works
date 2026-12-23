@@ -1,0 +1,78 @@
+name: Update video details
+
+# Fix an uploaded video's title, description first line or tags (tech channel).
+# Blank inputs leave that field alone. Never touches privacy or the scheduled publish time.
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_id:
+        description: "YouTube video id (e.g. 7gf1OdHmGSI)"
+        required: true
+        default: ""
+      title:
+        description: "New title (blank = keep)"
+        required: false
+        default: ""
+      first_line:
+        description: "New first line of the description (blank = keep; the rest is kept)"
+        required: false
+        default: ""
+      tags:
+        description: "New tags, comma-separated — replaces ALL tags (blank = keep)"
+        required: false
+        default: ""
+      dry_run:
+        description: "true = show before/after only, change nothing"
+        required: false
+        default: "true"
+
+concurrency:
+  group: update-video
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.SECRET_WRITER_PAT || github.token }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install googleapis
+        run: npm ci --no-audit --no-fund   # exact versions from package-lock.json
+
+      - name: Update video
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}
+          # inputs reach the script as env vars, never spliced into the script text
+          INPUT_VIDEO_ID: ${{ inputs.video_id }}
+          INPUT_TITLE: ${{ inputs.title }}
+          INPUT_FIRST_LINE: ${{ inputs.first_line }}
+          INPUT_TAGS: ${{ inputs.tags }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: node tools/update-video.mjs
+
+      - name: Commit ledger
+        if: ${{ inputs.dry_run != 'true' }}
+        run: |
+          git config user.name "publish-bot"
+          git config user.email "bot@howdevworks"
+          git add state/published.json
+          git diff --cached --quiet && exit 0
+          git commit -m "update-video state [skip ci]"
+          for attempt in 1 2 3; do
+            if git pull --rebase --autostash && git push; then exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            echo "::warning::state push attempt $attempt/3 failed"
+            sleep $((attempt * 15))
+          done
+          echo "::warning::YouTube was updated but the ledger push failed"
+          exit 1
