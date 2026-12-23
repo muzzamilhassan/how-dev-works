@@ -1,0 +1,29 @@
+// Check GROQ_API_KEY works for the model tech-render/write-spec.mjs uses — one tiny request.
+// Runs on GitHub via the "Verify YouTube token" workflow. Never prints the key.
+//   GROQ_API_KEY (repo secret), GROQ_MODEL (optional, same default as write-spec)
+const key = (process.env.GROQ_API_KEY || '').trim();
+const model = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+if (!key) {
+  console.error('FAIL: GROQ_API_KEY is not set for this run (add it under Settings → Secrets → Actions)');
+  process.exit(1);
+}
+try {
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Reply with exactly: OK' }], max_tokens: 5, temperature: 0 }),
+    signal: AbortSignal.timeout(30000),
+  });
+  const limits = ['requests', 'tokens'].map((k) => `${k}/limit=${r.headers.get('x-ratelimit-limit-' + k) ?? '?'}`).join(' ');
+  const text = await r.text();
+  if (!r.ok) {
+    console.error(`FAIL: Groq HTTP ${r.status} for model ${model}: ${text.slice(0, 300)}`);
+    if (r.status === 401) console.error('HINT: the key is wrong or revoked — make a new one at console.groq.com/keys and update the secret.');
+    process.exit(1);
+  }
+  const reply = JSON.parse(text)?.choices?.[0]?.message?.content?.trim();
+  console.log(`OK: Groq key works · model ${model} replied "${reply}" · rate limits: ${limits}`);
+} catch (e) {
+  console.error('FAIL: ' + String(e?.message || e).slice(0, 200));
+  process.exit(1);
+}

@@ -23,3 +23,9 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}
         run: node tools/verify-token.mjs
+
+      - name: Check Groq key → one tiny reply (the AI that writes diagram specs)
+        if: ${{ always() }}
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: node tools/verify-groq.mjs
