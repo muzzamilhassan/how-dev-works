@@ -77,6 +77,12 @@ Actions → **Publish** → Run workflow:
 
 (Local alternative: `tools/get-refresh-token.mjs`.)
 
+## Editorial gate
+
+Auto-pick never publishes a raw trend headline as-is. [tools/editorial.mjs](tools/editorial.mjs) only lets a title through when it reads as *our* explainer: explainer-shaped ("How X Actually Works", "X vs Y", "Inside…"), about a mechanism, third-person, evergreen, and not promo, drama, a how-to tutorial or someone's career story. It is used by Publish, Publish Short (fallback pick), the diagram lane's wave pick, and the Trend Radar (failing stories become phone suggestions, not waves).
+
+Hand-picked topics (`"curated": true` in `state/tech-topic-bank.json`) skip the gate and outrank regular ideas; only fresh waves that pass the gate outrank them. **Keep that reserve stocked** — when no open topic passes, Publish skips the slot and sends a GAP alert. Tests: `node --test tools/`.
+
 ## State (committed by CI with `[skip ci]`)
 
 - `state/tech-topic-bank.json` — open topic ideas + used history

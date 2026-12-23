@@ -12,6 +12,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { google } from 'googleapis';
 import { research } from './tools/yt-research.mjs';
+import { pickable } from './tools/editorial.mjs';
 
 const INDEX_FILE = 'tech-render/specs/index.json';
 const IDEAS_FILE = 'tech-render/specs/topic-ideas.json';
@@ -132,7 +133,8 @@ async function main() {
   if (!specArg && !topicArg) {
     const bank = loadJson(BANK_FILE, { topics: [] });
     const now = Date.now();
-    const wave = bank.topics.find((t) => t.status === 'new' && t.wave && (!t.expires || new Date(t.expires).getTime() > now));
+    // only a wave that passes the editorial gate — otherwise fall through to the hand-picked list
+    const wave = bank.topics.find((t) => t.status === 'new' && t.wave && (!t.expires || new Date(t.expires).getTime() > now) && pickable(t));
     if (wave) {
       topicArg = wave.title;
       waveNote = 'TREND CONTEXT (why now): "' + wave.title + '" is riding a wave right now'

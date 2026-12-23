@@ -10,6 +10,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { google } from 'googleapis';
 import { research } from './tools/yt-research.mjs';
+import { editorialCheck, pickable } from './tools/editorial.mjs';
 
 const RENDER_REPO = 'muzzamilhassan/quarry-render';
 const RENDER_WORKFLOW = 'tech-video.yml';
@@ -251,13 +252,20 @@ async function main() {
       // went up, even if its bank tombstone was lost (bank 'used' entries were once pruned)
       const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
       const alreadyUp = new Set(published.uploads.flatMap(u => [norm(u.topic), norm(u.title)]).filter(Boolean));
-      const idea = bank.topics.filter(t => t.status === 'new' && !alreadyUp.has(norm(t.title)))
+      const ranked = bank.topics.filter(t => t.status === 'new' && !alreadyUp.has(norm(t.title)))
         .sort((a, b) => waveRank(b) - waveRank(a)
           || (b.curated ? 1 : 0) - (a.curated ? 1 : 0)
-          || b.score - a.score)[0];
+          || b.score - a.score);
+      // editorial gate: raw trend titles must read as OUR explainer (tools/editorial.mjs);
+      // hand-picked (curated) topics are ours and always eligible
+      for (const t of ranked) {
+        if (pickable(t)) break;
+        log('Editorial gate skipped: "' + t.title + '" — ' + editorialCheck(t.title).reasons.map(r => r.split(' (')[0]).join('; '));
+      }
+      const idea = ranked.find(pickable);
       if (!idea) {
-        log('Nothing waiting and no open ideas in the bank — done.');
-        notify('How Dev Works - GAP', 'Nothing to publish: no waiting render, no open ideas in the topic bank.');
+        log('Nothing waiting and no open idea passes the editorial gate — done.');
+        notify('How Dev Works - GAP', 'Nothing to publish: no open topic passes the editorial gate. Add hand-picked topics (curated:true) to state/tech-topic-bank.json, or run Publish with a topic.');
         return;
       }
       topic = idea.title;

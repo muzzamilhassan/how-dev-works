@@ -485,6 +485,246 @@
       "addedAt": "2026-09-21",
       "status": "rejected",
       "note": "off-brand opinion headline — auto-pick skipped; curated list takes priority"
+    },
+    {
+      "id": "curated-r01",
+      "title": "How TCP Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "tcp",
+        "networking",
+        "protocols"
+      ],
+      "score": 480,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r02",
+      "title": "How Kubernetes Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "kubernetes",
+        "containers",
+        "devops"
+      ],
+      "score": 479,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r03",
+      "title": "How Load Balancers Actually Work",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "load balancing",
+        "networking",
+        "scaling"
+      ],
+      "score": 478,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r04",
+      "title": "How Caching Actually Works (and Why It Breaks)",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "caching",
+        "performance",
+        "backend"
+      ],
+      "score": 477,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r05",
+      "title": "How OAuth Login Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "oauth",
+        "authentication",
+        "security"
+      ],
+      "score": 476,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r06",
+      "title": "How Password Hashing Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "passwords",
+        "hashing",
+        "security"
+      ],
+      "score": 475,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r07",
+      "title": "How Database Transactions Actually Work",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "database",
+        "transactions",
+        "acid"
+      ],
+      "score": 474,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r08",
+      "title": "How Message Queues Actually Work",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "message queue",
+        "async",
+        "backend"
+      ],
+      "score": 473,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r09",
+      "title": "How WebSockets Actually Work",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "websockets",
+        "networking",
+        "realtime"
+      ],
+      "score": 472,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r10",
+      "title": "How a CDN Makes Websites Fast",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "cdn",
+        "networking",
+        "performance"
+      ],
+      "score": 471,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r11",
+      "title": "How SSH Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "ssh",
+        "security",
+        "networking"
+      ],
+      "score": 470,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r12",
+      "title": "Stack vs Heap: What Actually Happens to Your Memory",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "memory",
+        "stack",
+        "heap"
+      ],
+      "score": 469,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r13",
+      "title": "How a Compiler Turns Code into a Program",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "compilers",
+        "programming languages",
+        "internals"
+      ],
+      "score": 468,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r14",
+      "title": "How Git Merge Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "git",
+        "version control",
+        "merge"
+      ],
+      "score": 467,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r15",
+      "title": "How JWTs Actually Work (and When Not to Use Them)",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "jwt",
+        "authentication",
+        "security"
+      ],
+      "score": 466,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
+    },
+    {
+      "id": "curated-r16",
+      "title": "How Unicode and UTF-8 Actually Work",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "unicode",
+        "utf-8",
+        "text encoding"
+      ],
+      "score": 465,
+      "addedAt": "2026-12-23",
+      "status": "new",
+      "curated": true
     }
   ]
 }

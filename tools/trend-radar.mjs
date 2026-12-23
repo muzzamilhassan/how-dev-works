@@ -16,6 +16,7 @@
 //   node tools/trend-radar.mjs   (workflow: trend-radar.yml, daily; also run
 //   fresh inside publish-diagram.yml right before every diagram episode)
 import fs from 'fs';
+import { editorialCheck } from './editorial.mjs';
 
 const BANK_FILE = process.env.RADAR_BANK_FILE || 'state/tech-topic-bank.json';
 const WAVE_HOURS = 72;          // reactive waves decay fast
@@ -47,8 +48,10 @@ const overlapsBank = (bank, title) => {
     return bt === t || (bt.length > 12 && t.length > 12 && (bt.includes(t) || t.includes(bt)));
   });
 };
-const explainerShaped = (title) =>
-  /^(how|why|what|inside|under the hood|the hidden|the truth)\b/i.test(title) || /\b(actually works|under the hood|really works)\b/i.test(title);
+// a hot story only becomes an auto-pickable wave if its title passes the editorial gate
+// (tools/editorial.mjs); everything else goes to the phone as a suggestion. The old
+// shape test let any "What …" title through ("What code looks like when you're blind").
+const explainerShaped = (title) => editorialCheck(title).ok;
 const devRelevant = (title) =>
   /\b(code|coding|program|developer|software|database|api|server|javascript|typescript|python|rust|golang|git|linux|browser|compiler|framework|cloud|dns|https|ssl|outage|breach|open source|ai model|llm|engine|runtime|docker|kubernetes)\b/i.test(title);
 

@@ -12,6 +12,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { google } from 'googleapis';
 import { research } from './tools/yt-research.mjs';
+import { pickable } from './tools/editorial.mjs';
 
 const RENDER_REPO = 'muzzamilhassan/quarry-render';
 const RENDER_WORKFLOW = 'tech-video.yml';           // same workflow — minutes=1 switches it to short scripts
@@ -121,7 +122,7 @@ function pickTopic(bank, explicit, longUploads, promotedTopics) {
   // every published long already has its promo — fall back to a fresh bank idea that has
   // not had a short yet (shorts never mark bank topics used, so without this check the same
   // top idea got a new short every run: "No more tech debt" went up 5 times)
-  const idea = bank.topics.filter(t => t.status === 'new' && !promotedTopics.has(t.title))
+  const idea = bank.topics.filter(t => t.status === 'new' && !promotedTopics.has(t.title) && pickable(t))
     .sort((a, b) => (b.curated ? 1 : 0) - (a.curated ? 1 : 0) || b.score - a.score)[0];
   return idea ? idea.title : null;
 }
