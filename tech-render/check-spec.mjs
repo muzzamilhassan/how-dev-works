@@ -14,13 +14,28 @@ const W = 1920;
 const H = 1080;
 const COLORS = ['cyan', 'amber', 'green', 'violet', 'red', 'orange', 'pink'];
 const TONES = ['ok', 'err', 'warn', 'info'];
+const MAX_BEATS = 130;              // longform episodes run ~85-110 beats (7-9 min)
+const WPM_AT_0 = 170;               // see the length estimate below
+const LONGFORM_MIN_EST_SEC = 330;   // publish law is 300s; 30s margin for estimate error
 const nBeats = (spec.beats || []).length;
 
 // narration
-if (!Array.isArray(spec.beats) || nBeats < 2 || nBeats > 60) errors.push('beats: need 2–60 narration beats');
+if (!Array.isArray(spec.beats) || nBeats < 2 || nBeats > MAX_BEATS) errors.push(`beats: need 2–${MAX_BEATS} narration beats`);
 (spec.beats || []).forEach((b, i) => {
   if (!b.text || b.text.length < 5 || b.text.length > 400) errors.push(`beats[${i}].text: 5–400 chars`);
 });
+
+// length estimate BEFORE rendering — a too-short longform spec used to cost a full render
+// (up to 90 min on a runner) before anyone found out. Calibrated on a real edge-tts run
+// (en-US-GuyNeural at +6%: 175 wpm measured to the last word); WPM_AT_0 = 170 assumes
+// slightly FASTER speech, so the estimate errs on the short side. Same timeline as
+// make.mjs: lead + speech + one gap per beat, plus the composition's tail.
+const ratePct = Number((/^([+-]?\d+)%$/.exec(String(spec.rate || '+6%')) || [0, 6])[1]);
+const wpm = WPM_AT_0 * (1 + ratePct / 100);
+const nWords = (spec.beats || []).reduce((n, b) => n + String(b.text || '').split(/\s+/).filter(Boolean).length, 0);
+const estSec = ((spec.leadMs ?? 300) + (nWords / wpm) * 60000 + (spec.gapMs ?? 350) * nBeats + (spec.tailMs ?? 900)) / 1000;
+if (spec.longform === true && estSec < LONGFORM_MIN_EST_SEC)
+  errors.push(`longform: estimated ~${Math.round(estSec)}s (${nBeats} beats, ${nWords} words) — needs ≥ ${LONGFORM_MIN_EST_SEC}s (300s publish minimum + margin). Add beats: ~${Math.ceil((LONGFORM_MIN_EST_SEC - estSec) / 5)} more of 12-16 words.`);
 
 // accents + colors
 (spec.accentPerBeat || []).forEach((c, i) => {
@@ -101,6 +116,30 @@ for (let i = 0; i < rects.length; i++)
   if (typeof e.ly === 'number' && (e.ly < 0 || e.ly > H)) errors.push(`${w}: ly out of range`);
 });
 
+// edges must touch panels: both endpoints within ATTACH_PX of a panel that is on screen for
+// the edge's whole lifetime. In scene mode a panel can leave while an edge drawn to it stays
+// (or the spec writer places coordinates blind) → an arrow starting in mid-air. Error in scene
+// mode (new specs — the repair loop fixes it), warning for legacy map specs.
+const ATTACH_PX = 24;
+const nearRect = (x, y, p) => {
+  const dx = Math.max(p.x - x, 0, x - (p.x + p.w));
+  const dy = Math.max(p.y - y, 0, y - (p.y + p.h));
+  return Math.hypot(dx, dy) <= ATTACH_PX;
+};
+(spec.edges || []).forEach((e, i) => {
+  const nums = String(e.path || '').match(/-?\d+(\.\d+)?/g)?.map(Number) || [];
+  if (nums.length < 4 || !Number.isInteger(e.beat)) return; // shape errors reported above
+  const [eFrom, eTo] = lifetime(e);
+  const ends = [['start', nums[0], nums[1]], ['end', nums[nums.length - 2], nums[nums.length - 1]]];
+  for (const [which, x, y] of ends) {
+    const ok = (spec.panels || []).some((p) => {
+      const [pFrom, pTo] = lifetime(p);
+      return pFrom <= eFrom && pTo >= eTo && nearRect(x, y, p);
+    });
+    if (!ok) (spec.scenes ? errors : warns).push(`edges[${i}](${e.id}): ${which} point (${x},${y}) touches no panel that is on screen for the whole edge (beats ${eFrom}–${eTo - 1})`);
+  }
+});
+
 // takeaways + outro
 (spec.takeaways || []).forEach((t, i) => {
   if (!t.t || t.t.length > 70) errors.push(`takeaways[${i}].t: 1–70 chars`);
@@ -151,4 +190,4 @@ if (errors.length) {
   console.error(`[check] ${spec.id || file}: ${errors.length} error(s) — fix the spec`);
   process.exit(1);
 }
-console.log(`[check] ${spec.id || file}: OK (${warns.length} warning(s))`);
+console.log(`[check] ${spec.id || file}: OK (${warns.length} warning(s)) · est. ~${Math.round(estSec)}s (${nBeats} beats, ${nWords} words)`);

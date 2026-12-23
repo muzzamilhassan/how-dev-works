@@ -1,6 +1,6 @@
 {
   "updated": "2026-10-07T00:00:00.000Z",
-  "_note": "diagram-lane episode ledger. status: new | rendering | done. longform:false specs run in test mode (never upload — the 300s law stands).",
+  "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
     {
       "file": "specs/2026-10-05-backend-ecosystem.json",

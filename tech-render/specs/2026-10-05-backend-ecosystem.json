@@ -63,7 +63,7 @@
     { "id": "e-svc-storage", "path": "M 1250 490 C 1340 520 1380 560 1440 600", "beat": 28, "color": "green", "label": "files", "lx": 1345, "ly": 555 },
     { "id": "e-svc-queue", "path": "M 1180 515 L 1180 620", "beat": 33, "color": "green", "label": "enqueue", "lx": 1260, "ly": 570 },
     { "id": "e-queue-workers", "path": "M 1060 670 L 980 670", "beat": 35, "color": "green" },
-    { "id": "e-cicd-k8s", "path": "M 390 670 L 450 670", "beat": 40, "color": "violet" },
+    { "id": "e-cicd-k8s", "path": "M 390 670 L 450 670", "beat": 42, "color": "violet" },
     { "id": "e-k8s-deploy", "path": "M 570 620 C 720 570 900 540 1060 505", "beat": 40, "color": "violet", "label": "deploys", "lx": 800, "ly": 565 },
     { "id": "e-return-ok", "path": "M 1440 430 C 1100 180 420 200 195 415", "beat": 54, "color": "green", "dash": true, "label": "200 OK", "lx": 815, "ly": 195 }
   ],

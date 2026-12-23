@@ -32,10 +32,11 @@ if (!GROQ && !GEM) {
   process.exit(1);
 }
 
-// longform target must stay within check-spec's hard cap (2–60 beats) or every
-// generation that obeys the prompt fails validation and burns the repair rounds
-const BEAT_TARGET = longform ? '50-60' : '8-12';
-const DUR_TARGET = longform ? '5.5-7.5 minutes (>= 300s is the publish law)' : '30-60 seconds';
+// longform target must stay within check-spec's hard cap (MAX_BEATS 130) and clear its
+// length estimate (>= 330s at ~175 wpm). The old 50-60 beat target landed at ~250-290s —
+// under the 300s publish law, so no diagram episode could ever upload.
+const BEAT_TARGET = longform ? '85-110' : '8-12';
+const DUR_TARGET = longform ? '7-9 minutes (>= 300s is the publish law; specs estimated under 330s are rejected)' : '30-60 seconds';
 
 const SCHEMA_RULES = `
 Return ONLY valid minified-or-pretty JSON (no markdown fences, no commentary) with EXACTLY this shape:
@@ -69,11 +70,12 @@ HOUSE LAW (from channel research — never violate):
 - headlines: only at chapter starts (max 8); ONE keyword tinted per headline; headline text <= 48 chars total.
 - badges: 3-6 job chips, all at beat 1, words like "01 · POOL". badgeFadeBeat = the beat the first diagram panel appears.
 - hook.text: a short real SQL/command that IS the topic (e.g. "SELECT * FROM users WHERE id = 42;").
-- panels: 6-22 total. Canvas is 1920x1080. Panels 200-300 wide, 90-115 tall.
+- panels: scenes:true → 2-6 per chapter (up to 40 total); scenes:false → 6-22 total. Canvas is 1920x1080.
+  Panels 200-340 wide, 90-115 tall.
   LAYOUT LAW: left third = the outside world/client/table; center-right = the mechanism built chapter by chapter;
   chips/facts go far right (x 1580-1820). NOTHING below y=920 (captions live there).
   Panels pop on the beat where narration names them — panel.beat must match the sentence that introduces it.
-- edges: 4-24. Paths are absolute SVG: "M x y L x y" or "M x y C x1 y1 x2 y2 x y".
+- edges: 4-40 (scenes:true: only between panels on screen together). Paths are absolute SVG: "M x y L x y" or "M x y C x1 y1 x2 y2 x y".
   Draw structure edges in the beat the structure appears; the ONE edge being discussed gets "pulse": true on its own beat.
   Every edge with a label needs lx,ly near its midpoint. Return/ack edges may curve over the top (control points y≈200-260).
 - takeaways: EXACTLY 3, each <= 55 chars, each with a color.
@@ -198,7 +200,18 @@ if (!spec) { console.error('[write-spec] spec still failing after retries'); pro
 // register in the ledger (publish-diagram picks status:"new")
 const INDEX = path.join('specs', 'index.json');
 const idx = JSON.parse(fs.readFileSync(INDEX, 'utf8'));
-if (!idx.specs.find((s) => s.file === specPath.replace(/\\/g, '/').replace(/^specs\//, 'specs/'))) {
+const existing = idx.specs.find((s) => s.file === specPath.replace(/\\/g, '/').replace(/^specs\//, 'specs/'));
+if (existing) {
+  // same file rewritten (e.g. a same-day retry after a too-short render): it is a NEW spec
+  // now — reopen the ledger entry, or publish-diagram would never pick the rewrite
+  existing.status = 'new';
+  existing.longform = spec.longform === true;
+  existing.generated = new Date().toISOString();
+  delete existing.claimedAt;
+  delete existing.rendered;
+  idx.updated = new Date().toISOString();
+  fs.writeFileSync(INDEX, JSON.stringify(idx, null, 2));
+} else {
   idx.specs.unshift({
     file: specPath.replace(/\\/g, '/'),
     topic,

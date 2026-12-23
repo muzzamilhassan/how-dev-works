@@ -200,6 +200,18 @@ async function main() {
   const dur = durationSec(videoFile);
   log(`Rendered: ${spec.id} — ${dur}s`);
 
+  // a LONGFORM spec that still came out short is a failed episode, not a demo: don't burn
+  // the topic as 'tested' (it never got its video). Park the spec as too-short and leave
+  // the idea open so the next run writes a fresh, longer spec. (check-spec now estimates
+  // length before render, so this should be rare.)
+  if (spec.longform === true && dur < MIN_DURATION_SEC && !forceTest) {
+    log(`Too short: ${dur}s < ${MIN_DURATION_SEC}s — not uploading; spec parked, topic stays open for a longer rewrite.`);
+    entry.status = 'too-short';
+    entry.rendered = { at: new Date().toISOString(), dur };
+    saveJson(INDEX_FILE, index);
+    notify('How Dev Works - GAP', `${entry.topic}\nrendered ${dur}s (< ${MIN_DURATION_SEC}s) — not uploaded. Topic stays open; next run writes a longer spec.`);
+    return;
+  }
   const longform = spec.longform === true && dur >= MIN_DURATION_SEC;
   if (!longform || forceTest) {
     log(longform ? 'TEST mode — skipping upload. Chain OK.' :
