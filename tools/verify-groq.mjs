@@ -2,7 +2,7 @@
 // Runs on GitHub via the "Verify YouTube token" workflow. Never prints the key.
 //   GROQ_API_KEY (repo secret), GROQ_MODEL (optional, same default as write-spec)
 const key = (process.env.GROQ_API_KEY || '').trim();
-const model = process.env.GROQ_MODEL || 'llama-3.3-70b-versatile';
+const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 if (!key) {
   console.error('FAIL: GROQ_API_KEY is not set for this run (add it under Settings → Secrets → Actions)');
   process.exit(1);
@@ -11,7 +11,7 @@ try {
   const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
     method: 'POST',
     headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Reply with exactly: OK' }], max_tokens: 5, temperature: 0 }),
+    body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Reply with exactly: OK' }], max_tokens: 200, temperature: 0 }),
     signal: AbortSignal.timeout(30000),
   });
   const limits = ['requests', 'tokens'].map((k) => `${k}/limit=${r.headers.get('x-ratelimit-limit-' + k) ?? '?'}`).join(' ');
