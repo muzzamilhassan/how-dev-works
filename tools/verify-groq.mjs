@@ -29,6 +29,19 @@ try {
   }
   const reply = JSON.parse(text)?.choices?.[0]?.message?.content?.trim();
   console.log(`OK: Groq key works · model ${model} replied "${reply}" · rate limits: ${limits}`);
+
+  // size probe: a longform spec request asks for max_tokens 16384 (write-spec.mjs). Groq counts
+  // max_tokens against the tokens-per-minute limit and rejects an oversized request up front
+  // (HTTP 413) without generating anything, so this is free.
+  const p = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, messages: [{ role: 'user', content: 'Reply with exactly: OK' }], max_tokens: 16384, temperature: 0 }),
+    signal: AbortSignal.timeout(60000),
+  });
+  const pt = await p.text();
+  if (p.ok) console.log('SIZE OK: a full-size spec request (max_tokens 16384) is accepted');
+  else console.log(`SIZE TOO BIG: a full-size spec request is refused — HTTP ${p.status}: ${pt.slice(0, 300)}`);
 } catch (e) {
   console.error('FAIL: ' + String(e?.message || e).slice(0, 200));
   process.exit(1);
