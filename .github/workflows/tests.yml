@@ -1,0 +1,56 @@
+name: Tests
+
+# node:test suite (npm test): editorial gate, topic-bank rules, Urdu episode validator +
+# queue picker, diagram spec checker. No secrets, no network beyond npm.
+# Bot state commits carry [skip ci] and never trigger this.
+
+on:
+  push:
+    paths:
+      - "*.mjs"
+      - "tools/**"
+      - "test/**"
+      - "urdu-render/**/*.mjs"
+      - "urdu-render/episodes/**"
+      - "tech-render/*.mjs"
+      - "tech-render/specs/**"
+      - "state/urdu-queue.json"
+      - "package*.json"
+      - ".github/workflows/tests.yml"
+  pull_request:
+    paths:
+      - "*.mjs"
+      - "tools/**"
+      - "test/**"
+      - "urdu-render/**/*.mjs"
+      - "urdu-render/episodes/**"
+      - "tech-render/*.mjs"
+      - "tech-render/specs/**"
+      - "state/urdu-queue.json"
+      - "package*.json"
+      - ".github/workflows/tests.yml"
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 📦 Install (root)
+        run: npm ci --no-audit --no-fund
+
+      - name: 🧪 npm test
+        run: npm test
