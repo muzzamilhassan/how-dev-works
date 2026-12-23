@@ -224,6 +224,102 @@ const nearRect = (x, y, p) => {
   }
 });
 
+// edge flow (dots riding the path): runs beats [flow.beat, flow.until) and only while the
+// edge itself is on screen. Defaults mirror the renderer: beat = edge beat, until = beat + 1.
+const FLOW_KEYS = ['dots', 'beat', 'until', 'reverse'];
+(spec.edges || []).forEach((e, i) => {
+  if (e.flow === undefined) return;
+  const w = `edges[${i}](${e.id}).flow`;
+  const f = e.flow;
+  if (!f || typeof f !== 'object' || Array.isArray(f)) {
+    errors.push(`${w}: must be an object like {"dots":2,"beat":${e.beat},"until":${e.beat + 1}} (use {} for the defaults)`);
+    return;
+  }
+  for (const k of Object.keys(f)) if (!FLOW_KEYS.includes(k)) errors.push(`${w}: unknown key "${k}" (allowed: ${FLOW_KEYS.join(', ')})`);
+  if (f.dots !== undefined && (!Number.isInteger(f.dots) || f.dots < 1 || f.dots > 4)) errors.push(`${w}: dots=${JSON.stringify(f.dots)} must be an integer 1–4`);
+  if (f.reverse !== undefined && typeof f.reverse !== 'boolean') errors.push(`${w}: reverse must be true/false`);
+  if (!Number.isInteger(e.beat)) return; // edge beat error reported above
+  const fb = f.beat ?? e.beat;
+  const fu = f.until ?? fb + 1;
+  const [eFrom, eTo] = lifetime(e);
+  if (f.beat !== undefined) checkBeat(`${w}.beat`, f.beat);
+  if (!Number.isInteger(fb) || !Number.isInteger(fu)) {
+    if (f.until !== undefined && !Number.isInteger(f.until)) errors.push(`${w}: until=${JSON.stringify(f.until)} must be an integer`);
+    return;
+  }
+  if (fb < eFrom || fb >= eTo) errors.push(`${w}: beat ${fb} is outside the edge's time on screen (beats ${eFrom}–${eTo - 1})`);
+  if (fu <= fb) errors.push(`${w}: until=${fu} must be after flow.beat (${fb})`);
+  else if (fu > eTo) errors.push(`${w}: until=${fu} outlives the edge (it leaves at beat ${eTo}) — max ${eTo}`);
+});
+
+// counters: odometer chips rolling from → to. counterSize() mirrors the GEOMETRY CONTRACT
+// (COUNTER, MONO_ADV) in src/DiagramExplainer.tsx — keep in step.
+const COUNTER_MAX = 999999999999;
+const decimalsOf = (n) => (/\.(\d+)$/.exec(String(n))?.[1].length ?? 0);
+const counterSize = (c) => {
+  const dec = Math.max(decimalsOf(c.from), decimalsOf(c.to));
+  const top = Math.round(Math.max(Math.abs(c.from), Math.abs(c.to)) * 10 ** dec);
+  const slots = Math.max(dec + 1, String(top).length);
+  const seps = Math.floor((slots - dec - 1) / 3) + (dec > 0 ? 1 : 0);
+  const chars = String(c.prefix ?? '').length + slots + seps + String(c.suffix ?? '').length;
+  const label = String(c.label ?? '');
+  // border 1.5, padX 20, padY 10, number 44px on a 52px line, label 14px + 2px tracking on 20px + 2 gap
+  return {
+    w: Math.ceil(3 + 40 + Math.max(chars * 44 * MONO_ADV, label.length * (14 * MONO_ADV + 2))),
+    h: Math.ceil(3 + 20 + 52 + (label ? 22 : 0)),
+  };
+};
+const edgeIds = new Set((spec.edges || []).map((e) => e.id));
+const counterIds = new Set();
+const counterRects = [];
+if (spec.counters !== undefined && !Array.isArray(spec.counters)) errors.push('counters: must be an array');
+(Array.isArray(spec.counters) ? spec.counters : []).forEach((c, i) => {
+  const w = `counters[${i}](${c?.id})`;
+  if (!c || typeof c !== 'object') { errors.push(`${w}: must be an object`); return; }
+  if (typeof c.id !== 'string' || !c.id.trim()) errors.push(`${w}: id required`);
+  else if (counterIds.has(c.id) || ids.has(c.id) || edgeIds.has(c.id)) errors.push(`${w}: id "${c.id}" is already used by another counter, panel or edge`);
+  counterIds.add(c.id);
+  checkBeat(w, c.beat);
+  checkAtWord(w, c);
+  checkLife(w, c);
+  useColor(w, c.color);
+  let numsOk = true;
+  for (const k of ['from', 'to']) {
+    const v = c[k];
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > COUNTER_MAX) {
+      errors.push(`${w}: ${k}=${JSON.stringify(v)} must be a number 0–${COUNTER_MAX}`);
+      numsOk = false;
+    } else if (decimalsOf(v) > 2) {
+      errors.push(`${w}: ${k}=${v} has more than 2 decimals`);
+      numsOk = false;
+    }
+  }
+  if (numsOk && c.from === c.to) warns.push(`${w}: from = to = ${c.to} — nothing rolls`);
+  if (c.durationMs !== undefined && (typeof c.durationMs !== 'number' || c.durationMs < 200 || c.durationMs > 10000))
+    errors.push(`${w}: durationMs=${JSON.stringify(c.durationMs)} must be 200–10000`);
+  for (const [k, max] of [['prefix', 4], ['suffix', 8], ['label', 24]]) {
+    const v = c[k];
+    if (v !== undefined && (typeof v !== 'string' || !v.length || v.length > max)) errors.push(`${w}: ${k} must be a string of 1–${max} chars`);
+  }
+  for (const [k, max] of [['x', W], ['y', H]]) {
+    const v = c[k];
+    if (typeof v !== 'number' || v < 0 || v > max) errors.push(`${w}: ${k}=${v} outside 0–${max}`);
+  }
+  if (!numsOk || typeof c.x !== 'number' || typeof c.y !== 'number') return;
+  const size = counterSize(c);
+  if (c.x + size.w > W) errors.push(`${w}: chip is ${size.w}px wide, x+w=${c.x + size.w} overflows the 1920 canvas — move it left (x ≤ ${W - size.w})`);
+  if (c.y + size.h > H - 140) warns.push(`${w}: y+h=${c.y + size.h} enters caption band (keep above y≈940)`);
+  counterRects.push({ id: c.id, x: c.x, y: c.y, w: size.w, h: size.h, beat: c.beat, until: c.until, keep: c.keep });
+});
+// counters must not sit on a panel or another counter while both are on screen
+for (let i = 0; i < counterRects.length; i++)
+  for (const b of [...counterRects.slice(i + 1), ...rects]) {
+    const a = counterRects[i];
+    const ov = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const [a0, a1] = lifetime(a), [b0, b1] = lifetime(b);
+    if (ov && a0 < b1 && b0 < a1) warns.push(`counter ${a.id} overlaps ${b.id} while both on screen`);
+  }
+
 // takeaways + outro
 (spec.takeaways || []).forEach((t, i) => {
   if (!t.t || t.t.length > 70) errors.push(`takeaways[${i}].t: 1–70 chars`);

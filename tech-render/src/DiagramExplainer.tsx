@@ -58,6 +58,33 @@ export type SpecEdge = {
   pulse?: boolean;
   until?: number;
   keep?: boolean;
+  // data flow: glowing dots travel the path while a request/data is described as moving
+  // (see flowAlpha / FLOW_* below); never outlives the edge itself
+  flow?: SpecFlow;
+};
+export type SpecFlow = {
+  dots?: number; // 1-4, default 2
+  beat?: number; // first beat the dots run (default: the edge's beat)
+  until?: number; // dots stop at the start of this beat (default: beat + 1)
+  reverse?: boolean; // travel end → start (a response riding a request edge)
+};
+// odometer number that rolls from → to when the narrator says it (see CounterChip);
+// x,y = top-left like panels; lifetime rules = panels (until / keep / scene mode)
+export type SpecCounter = {
+  id: string;
+  x: number;
+  y: number;
+  beat: number;
+  atWord?: number;
+  from: number;
+  to: number;
+  durationMs?: number; // roll length, default 1200
+  prefix?: string;
+  suffix?: string;
+  label?: string;
+  color?: string;
+  until?: number;
+  keep?: boolean;
 };
 export type SpecTakeaway = { t: string; color?: string };
 // chapter pill (top-right): label + progress dots, switches at each chapter's beat
@@ -85,6 +112,7 @@ export type Spec = {
   takeawaysBeat?: number;
   chapters?: SpecChapter[];
   statuses?: SpecStatus[];
+  counters?: SpecCounter[];
   // scene mode: every chapter is its own scene — what a chapter introduced clears when
   // the next chapter starts ("one idea on screen at a time"). Off = one accumulating map.
   scenes?: boolean;
@@ -236,6 +264,31 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
     spokenNow.size ? Math.max(0, ...labelKeys(text).map((k) => spokenNow.get(k) ?? 0)) : 0;
 
   const edgeColors = Array.from(new Set(["cyan", ...edges.map((e) => e.color || "cyan")]));
+
+  // ---- data flow + counters (renderers: FlowDots / CounterChip at the end of the file)
+  const counters = spec.counters ?? [];
+  {
+    // counters stagger among themselves like panels/edges/statuses do (see appearF)
+    const seen = new Map<number, number>();
+    for (const c of counters) {
+      if (typeof c.atWord === "number") continue;
+      const n = seen.get(c.beat) ?? 0;
+      staggerRank.set(c, n);
+      seen.set(c.beat, n + 1);
+    }
+  }
+  const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+  // flow dots of an edge: start once the edge has drawn (and not before flow.beat), fade
+  // out over EXIT_FRAMES before flow.until starts, and never outlive the edge (life)
+  const flowState = (e: SpecEdge): { start: number; alpha: number } => {
+    const fb = e.flow?.beat ?? e.beat;
+    const start = Math.max(appearF(e) + FLOW_DELAY_FRAMES, startF(fb));
+    const until = e.flow?.until ?? fb + 1;
+    const fadeIn = interpolate(frame, [start, start + FLOW_FADE_FRAMES], [0, 1], clamp);
+    const end = startF(until);
+    const fadeOut = until < beats.length ? interpolate(frame, [end - EXIT_FRAMES, end], [1, 0], clamp) : 1;
+    return { start, alpha: frame < start ? 0 : fadeIn * fadeOut * life(e) };
+  };
 
   return (
     <AbsoluteFill style={{ backgroundColor: BG, fontFamily: SANS }}>
@@ -541,6 +594,24 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               />
             );
           })}
+          {/* data flow: dots riding the edges that have `flow` (over all paths, under panels) */}
+          {edges.map((e) => {
+            if (!e.flow || frame < appearF(e)) return null;
+            const st = flowState(e);
+            if (st.alpha <= 0) return null;
+            return (
+              <FlowDots
+                key={e.id + "-flow"}
+                d={e.path}
+                color={col(e.color)}
+                dots={e.flow.dots ?? 2}
+                reverse={e.flow.reverse === true}
+                age={frame - st.start}
+                cycle={Math.max(8, Math.round(FLOW_TRAVERSE_S * fps))}
+                alpha={st.alpha}
+              />
+            );
+          })}
         </svg>
 
         {/* edge label chips */}
@@ -704,6 +775,32 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             );
           });
         })()}
+
+        {/* counters: odometer numbers that roll from → to as the narrator says them */}
+        {counters.map((ct) => {
+          const at = appearF(ct);
+          if (frame < at) return null;
+          const alive = life(ct);
+          if (alive <= 0) return null;
+          const s = pop(at);
+          const rollF = Math.max(1, Math.round(((ct.durationMs ?? COUNTER_ROLL_MS) / 1000) * fps));
+          const r0 = at + COUNTER_ROLL_DELAY;
+          const prog = interpolate(frame, [r0, r0 + rollF], [0, 1], clamp);
+          // glow as the roll lands, or while the narrator says the label
+          const landed = frame - (r0 + rollF);
+          const glow = Math.max(landed >= 0 ? Math.max(0, 1 - landed / 20) : 0, 0.8 * emphasis(ct.label));
+          return (
+            <CounterChip
+              key={ct.id}
+              c={ct}
+              progress={1 - Math.pow(1 - prog, 3)}
+              color={col(ct.color || spec.accentPerBeat?.[ct.beat])}
+              transform={`scale(${(0.72 + 0.28 * s) * (0.9 + 0.1 * alive)})`}
+              opacity={s * alive}
+              glow={glow}
+            />
+          );
+        })}
       </div>
 
       {/* takeaways */}
@@ -1156,6 +1253,288 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
           }}
         />
       </div>
+    </div>
+  );
+};
+
+// ---------- data flow along edges (edge.flow)
+// Dots ride the edge's own path while a request / data is described as moving. Positions come
+// from a tiny SVG path parser + arc-length sampler (pure math, deterministic per frame, cached
+// per path string) — absolute and relative M/L/H/V/C/Q/Z, multi-segment and multi-subpath.
+const FLOW_TRAVERSE_S = 1.2; // one trip along the path
+const FLOW_DELAY_FRAMES = 16; // let the edge finish drawing itself before the first dot
+const FLOW_FADE_FRAMES = 8;
+const CURVE_STEPS = 24; // polyline resolution per curve segment
+
+type PathSampler = { len: number; at: (dist: number) => { x: number; y: number } };
+const SAMPLERS = new Map<string, PathSampler>();
+
+export const samplePath = (d: string): PathSampler => {
+  const cached = SAMPLERS.get(d);
+  if (cached) return cached;
+  // flatten to points with cumulative arc length; a mid-path M adds a point at zero extra
+  // length (a jump, not a stroke)
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const cs: number[] = [];
+  let x = 0;
+  let y = 0;
+  let sx = 0;
+  let sy = 0;
+  const add = (nx: number, ny: number, stroke: boolean) => {
+    const prev = cs.length ? cs[cs.length - 1] : 0;
+    cs.push(stroke && xs.length ? prev + Math.hypot(nx - x, ny - y) : prev);
+    xs.push(nx);
+    ys.push(ny);
+    x = nx;
+    y = ny;
+  };
+  const toks = d.match(/[MLHVCQZmlhvcqz]|[-+]?(?:\d+\.?\d*|\.\d+)/g) ?? [];
+  const isCmd = (t: string) => /^[a-zA-Z]$/.test(t);
+  let i = 0;
+  let cmd = "";
+  const num = () => (i < toks.length && !isCmd(toks[i]) ? Number(toks[i++]) : NaN);
+  while (i < toks.length) {
+    if (isCmd(toks[i])) {
+      cmd = toks[i++];
+      if (cmd === "Z" || cmd === "z") {
+        add(sx, sy, true);
+        continue;
+      }
+    } else if (!cmd || cmd === "Z" || cmd === "z") break; // stray numbers: stop
+    const rel = cmd === cmd.toLowerCase();
+    const ox = rel ? x : 0;
+    const oy = rel ? y : 0;
+    const C = cmd.toUpperCase();
+    if (C === "M") {
+      const nx = ox + num();
+      const ny = oy + num();
+      if (!Number.isFinite(nx + ny)) break;
+      add(nx, ny, false);
+      sx = nx;
+      sy = ny;
+      cmd = rel ? "l" : "L"; // extra pairs after M are line-tos
+    } else if (C === "L" || C === "H" || C === "V") {
+      const nx = C === "V" ? x : ox + num();
+      const ny = C === "H" ? y : oy + num();
+      if (!Number.isFinite(nx + ny)) break;
+      add(nx, ny, true);
+    } else if (C === "C" || C === "Q") {
+      const n = C === "C" ? 6 : 4;
+      const v: number[] = [];
+      for (let k = 0; k < n; k++) v.push((k % 2 ? oy : ox) + num());
+      if (!v.every(Number.isFinite)) break;
+      const [x0, y0] = [x, y];
+      for (let s = 1; s <= CURVE_STEPS; s++) {
+        const u = s / CURVE_STEPS;
+        const w = 1 - u;
+        if (C === "C")
+          add(
+            w * w * w * x0 + 3 * w * w * u * v[0] + 3 * w * u * u * v[2] + u * u * u * v[4],
+            w * w * w * y0 + 3 * w * w * u * v[1] + 3 * w * u * u * v[3] + u * u * u * v[5],
+            true
+          );
+        else add(w * w * x0 + 2 * w * u * v[0] + u * u * v[2], w * w * y0 + 2 * w * u * v[1] + u * u * v[3], true);
+      }
+    } else break; // A/S/T are not used by specs
+  }
+  const len = cs.length ? cs[cs.length - 1] : 0;
+  const at = (dist: number) => {
+    if (!xs.length) return { x: 0, y: 0 };
+    const t = Math.max(0, Math.min(len, dist));
+    let lo = 0;
+    let hi = cs.length - 1;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (cs[mid] < t) lo = mid;
+      else hi = mid;
+    }
+    const span = cs[hi] - cs[lo];
+    const u = span > 0 ? (t - cs[lo]) / span : 1;
+    return { x: xs[lo] + (xs[hi] - xs[lo]) * u, y: ys[lo] + (ys[hi] - ys[lo]) * u };
+  };
+  const sampler = { len, at };
+  SAMPLERS.set(d, sampler);
+  return sampler;
+};
+
+// `dots` glowing dots, emitted one after another from the path start (so none pops in
+// mid-path), each looping start → end every `cycle` frames, fading at both ends
+const FlowDots: React.FC<{
+  d: string;
+  color: string;
+  dots: number;
+  reverse: boolean;
+  age: number; // frames since the flow started
+  cycle: number;
+  alpha: number;
+}> = ({ d, color, dots, reverse, age, cycle, alpha }) => {
+  const path = samplePath(d);
+  if (path.len <= 0) return null;
+  const n = Math.max(1, Math.min(4, Math.round(dots)));
+  return (
+    <g>
+      {Array.from({ length: n }, (_, k) => {
+        const local = age / cycle - k / n;
+        if (local < 0) return null;
+        const t = local % 1;
+        const p = path.at((reverse ? 1 - t : t) * path.len);
+        const o = alpha * Math.min(1, t / 0.08, (1 - t) / 0.08);
+        if (o <= 0) return null;
+        return (
+          <g key={k} opacity={o}>
+            <circle cx={p.x} cy={p.y} r={11} fill={color} opacity={0.18} />
+            <circle cx={p.x} cy={p.y} r={5.5} fill={color} style={{ filter: `drop-shadow(0 0 6px ${color})` }} />
+            <circle cx={p.x} cy={p.y} r={2.2} fill="#ffffff" opacity={0.75} />
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+// ---------- counters (spec.counters): odometer chips
+// Every digit is a little strip that rolls; the units spin, higher places tick over only as
+// the places below pass 9 → 0 (a real odometer). All slots of the final width are shown from
+// the start, leading zeros dimmed, so the chip never changes size mid-roll. Thousands
+// separators / decimal point are placed by hand (no toLocaleString — no locale surprises).
+// GEOMETRY CONTRACT — check-spec.mjs (counterSize) mirrors these numbers. Keep in step.
+const COUNTER = { border: 1.5, padX: 20, padY: 10, font: 44, lineH: 52, labelFont: 14, labelTrack: 2, labelLineH: 20, labelGap: 2 };
+const COUNTER_ROLL_MS = 1200;
+const COUNTER_ROLL_DELAY = 4; // frames after the pop starts
+
+const decimalsOf = (n: number): number => {
+  const m = /\.(\d+)$/.exec(String(n));
+  return m ? Math.min(2, m[1].length) : 0;
+};
+// layout of a counter: decimals, digit slots and the text width in mono advances
+export const counterLayout = (c: Pick<SpecCounter, "from" | "to" | "prefix" | "suffix" | "label">) => {
+  const dec = Math.max(decimalsOf(c.from), decimalsOf(c.to));
+  const top = Math.round(Math.max(Math.abs(c.from), Math.abs(c.to)) * 10 ** dec);
+  const slots = Math.max(dec + 1, String(top).length);
+  const intDigits = slots - dec;
+  const seps = Math.floor((intDigits - 1) / 3) + (dec > 0 ? 1 : 0);
+  const chars = (c.prefix ?? "").length + slots + seps + (c.suffix ?? "").length;
+  const numW = chars * COUNTER.font * MONO_ADV;
+  const label = (c.label ?? "").toUpperCase();
+  const labelW = label.length * (COUNTER.labelFont * MONO_ADV + COUNTER.labelTrack);
+  const w = Math.ceil(2 * COUNTER.border + 2 * COUNTER.padX + Math.max(numW, labelW));
+  const h = Math.ceil(
+    2 * COUNTER.border + 2 * COUNTER.padY + COUNTER.lineH + (label ? COUNTER.labelGap + COUNTER.labelLineH : 0)
+  );
+  return { dec, slots, label, w, h };
+};
+
+type Glyph = { sep: string; dim: boolean } | { digit: number; frac: number; dim: boolean };
+// the glyph row for value v: one digit strip per slot (with its roll fraction) + separators
+export const counterGlyphs = (v: number, dec: number, slots: number): Glyph[] => {
+  const raw = Math.abs(v) * 10 ** dec;
+  const V = Math.abs(raw - Math.round(raw)) < 1e-6 ? Math.round(raw) : raw; // snap float noise
+  const out: Glyph[] = [];
+  for (let p = slots - 1; p >= 0; p--) {
+    const unit = 10 ** p;
+    const whole = Math.floor(V / unit);
+    const rem = V - whole * unit; // V mod unit
+    const frac = rem > unit - 1 ? rem - (unit - 1) : 0; // rolls only during the last unit below
+    const dim = p > dec && whole === 0; // leading zero of the integer part
+    out.push({ digit: whole % 10, frac, dim });
+    if (p === dec && dec > 0) out.push({ sep: ".", dim: false });
+    else if (p - dec > 0 && (p - dec) % 3 === 0) out.push({ sep: ",", dim });
+  }
+  return out;
+};
+
+const CounterChip: React.FC<{
+  c: SpecCounter;
+  progress: number; // eased 0..1 of the roll
+  color: string;
+  transform: string;
+  opacity: number;
+  glow: number;
+}> = ({ c, progress, color, transform, opacity, glow }) => {
+  const { dec, slots, label, w, h } = counterLayout(c);
+  const v = progress >= 1 ? c.to : c.from + (c.to - c.from) * progress;
+  const L = COUNTER.lineH;
+  const slot = (key: number, children: React.ReactNode, dim: boolean) => (
+    <span
+      key={key}
+      style={{
+        display: "inline-block",
+        width: `${MONO_ADV}em`,
+        height: L,
+        overflow: "hidden",
+        color: dim ? FAINT : color,
+        opacity: dim ? 0.55 : 1,
+      }}
+    >
+      {children}
+    </span>
+  );
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: c.x,
+        top: c.y,
+        width: w,
+        height: h,
+        boxSizing: "border-box",
+        transform,
+        opacity,
+        background: "#0d1524",
+        border: `${COUNTER.border}px solid ${glow > 0 ? color : `${color}55`}`,
+        borderRadius: 14,
+        boxShadow: glow > 0 ? `0 0 ${28 * glow}px ${color}66` : `0 0 18px ${color}22`,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily: MONO,
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          height: L,
+          lineHeight: `${L}px`,
+          fontSize: COUNTER.font,
+          fontWeight: 800,
+          color,
+          whiteSpace: "pre",
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {c.prefix ? <span>{c.prefix}</span> : null}
+        {counterGlyphs(v, dec, slots).map((g, i) =>
+          "sep" in g
+            ? slot(i, g.sep, g.dim)
+            : slot(
+                i,
+                <span style={{ display: "block", transform: `translateY(${-g.frac * L}px)` }}>
+                  <span style={{ display: "block", height: L }}>{g.digit}</span>
+                  <span style={{ display: "block", height: L }}>{(g.digit + 1) % 10}</span>
+                </span>,
+                g.dim
+              )
+        )}
+        {c.suffix ? <span>{c.suffix}</span> : null}
+      </div>
+      {label ? (
+        <div
+          style={{
+            marginTop: COUNTER.labelGap,
+            height: COUNTER.labelLineH,
+            lineHeight: `${COUNTER.labelLineH}px`,
+            fontSize: COUNTER.labelFont,
+            fontWeight: 700,
+            letterSpacing: COUNTER.labelTrack,
+            color: SUB,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {label}
+        </div>
+      ) : null}
     </div>
   );
 };

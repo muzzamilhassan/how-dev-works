@@ -56,7 +56,10 @@ Return ONLY valid minified-or-pretty JSON (no markdown fences, no commentary) wi
             { "id": "kebab-id", "kind": "terminal|browser|phone", "title": "window title", "url": "browser only",
               "lines": ["$ real command", "real output"], "typeBeats": 1, "x": 0, "y": 0, "w": 420, "h": 170, "beat": <int>, "atWord": <int, optional> } ],
  "edges": [{ "id": "e-id", "path": "M x y L x y", "beat": <int>, "atWord": <int, optional>, "color": "green",
-             "label": "<=10 chars", "lx": 0, "ly": 0, "dash": false, "pulse": true, "keep": false } ],
+             "label": "<=10 chars", "lx": 0, "ly": 0, "dash": false, "pulse": true, "keep": false,
+             "flow": <optional, only where something moves: { "dots": 2, "beat": <int>, "until": <int>, "reverse": false }> } ],
+ "counters": [{ "id": "kebab-id", "x": 1440, "y": 600, "beat": <int>, "atWord": <int, optional>, "from": 0, "to": 12480,
+                "suffix": "/min", "label": "<=24 chars", "color": "amber", "durationMs": 1200 } ],
  "takeaways": [{ "t": "<=55 chars", "color": "green" } ],
  "takeawaysBeat": <int = last beat index>,
  "outro": "<=55 chars payoff line>",
@@ -98,6 +101,12 @@ HOUSE LAW (from channel research — never violate):
 - edges: 4-40 (scenes:true: only between panels on screen together). Paths are absolute SVG: "M x y L x y" or "M x y C x1 y1 x2 y2 x y".
   Draw structure edges in the beat the structure appears; the ONE edge being discussed gets "pulse": true on its own beat.
   Every edge with a label needs lx,ly near its midpoint. Return/ack edges may curve over the top (control points y≈200-260).
+- edges[].flow (data flow): when the narration describes a request, query, row, message or job MOVING along an edge
+  ("the request travels to the gateway", "the row comes back", "the job drops into the queue"), give that edge
+  "flow": glowing dots run along its path from flow.beat (default: the edge's beat) until flow.until starts
+  (default: flow.beat + 1). until must be > beat, and the edge must still be on screen for the whole flow.
+  "reverse": true runs them end → start (a response riding back on the request's edge). dots 1-4 (default 2).
+  Only while something moves: 1-3 flowing edges per chapter, never on static structure edges.
 - takeaways: EXACTLY 3, each <= 55 chars, each with a color.
 - outro: <= 55 chars, the payoff.
 - scenes: true (default) = ONE IDEA ON SCREEN AT A TIME. Every chapter is its own scene: whatever a chapter
@@ -112,6 +121,15 @@ HOUSE LAW (from channel research — never violate):
   narration states it: "201 CREATED", "200 OK", "CACHE HIT", "CACHE MISS", "VALID", "403 DENIED", "QUEUED", "2 ms".
   <= 18 chars. tone: ok = success, err = error/denied, warn = slow/caution/4xx, info = neutral. A later status on the
   same panel replaces the earlier one (MISS → HIT). status.beat must be >= that panel's beat.
+- counters: whenever the narration SAYS a number (a count, latency, size, price, percentage), roll it in as an
+  odometer counter on the beat that says it, atWord = the index of the number word. from = the natural start (0, or
+  the "before" value: "from 850 ms down to 2" → from 850, to 2), to = the spoken value. Plain numbers only
+  (1000000000, not "1B"; up to 2 decimals, never negative). Units go in "suffix" (<= 8 chars: " ms", "%", "/s") or
+  "prefix" (<= 4 chars: "$"); "label" (<= 24 chars) says what is counted. durationMs = roll length (default 1200).
+  x,y = TOP-LEFT like panels. Size: 97 tall (75 without label), about 43 + 26.4 × (digits + commas + prefix +
+  suffix chars) wide — 1,000,000,000 is ~386 wide. Keep it on canvas, off the panels, above y=920; the right side
+  (x 1400-1700) is the usual spot. 1-2 per chapter. Same lifetime rules as panels (scene / until / keep).
+  ids unique across panels, edges and counters.
 - ids: unique across panels and edges. Colors only: cyan amber green violet red orange pink.`;
 
 const FEWSHOT = `
@@ -129,7 +147,8 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
            {"id":"psql","kind":"terminal","title":"psql — shop","lines":["$ EXPLAIN SELECT * FROM users","    WHERE id = 42;","Seq Scan on users","  rows=1000000000 cost=0..2.1M"],"x":450,"y":420,"w":420,"h":170,"beat":1,"color":"red"},
            {"id":"leaf2","title":"LEAF β","sub":"rows 17–77","x":1070,"y":630,"w":200,"h":95,"beat":2,"db":true,"color":"cyan","keep":true}],
  "edges":[{"id":"scan","path":"M 300 560 C 320 640 180 640 195 562","beat":1,"atWord":5,"color":"red","dash":true,"label":"scan all","lx":245,"ly":700},
-          {"id":"q1","path":"M 1290 330 C 1360 380 1395 400 1400 450","beat":3,"color":"amber","pulse":true,"label":"42 > 35 →","lx":1495,"ly":402}],
+          {"id":"q1","path":"M 1290 330 C 1360 380 1395 400 1400 450","beat":3,"color":"amber","pulse":true,"label":"42 > 35 →","lx":1495,"ly":402,"flow":{"dots":2,"until":5}}],
+ "counters":[{"id":"rows","x":60,"y":320,"beat":0,"atWord":10,"from":0,"to":1000000000,"label":"rows in users","color":"red"}],
  "takeaways":[{"t":"every page ≈ 500 sorted keys","color":"green"},{"t":"depth ≈ log₅₀₀(N) → 3–4 hops","color":"amber"},{"t":"one lookup, always fast","color":"cyan"}],
  "takeawaysBeat":7,"outro":"a billion rows, four hops",
  "beats":[{"i":0,"text":"You ask for one user, by id. Somewhere inside a billion rows."},{"i":1,"text":"Without an index, the database scans the whole table. Row, by row, by row."}]}`;
