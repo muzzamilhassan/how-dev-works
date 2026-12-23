@@ -32,16 +32,11 @@ as `status:"new"`, `longform:true` and has topic `Why Is My Query Slow?` (idea `
 2. The secrets the old lane uses must already exist: `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`,
    `TECH_YT_REFRESH_TOKEN`, `SECRET_WRITER_PAT` (for the state push) and `NTFY_TOPIC` (optional).
    An explicit spec does **not** need `GROQ_API_KEY` or `GEMINI_API_KEY`.
-3. **Slot collision: read this.** Both lanes book the same Tue/Fri 23:30 UTC slots.
-   `publish-diagram.mjs` now skips any slot that is already in `state/published.json`. `publish.mjs`
-   (the live lane, unchanged) does **not**, and every cron run books the next slot. So the old
-   lane's next cron run can land on the slot the diagram episode just took. Pick one:
-   - **(recommended)** Publish the first episode as part of the cutover (§2). The old lane then has
-     no cron left to collide with.
-   - Or disable `publish.yml` for one cycle (Actions → Publish → ⋯ → Disable workflow), dispatch
-     the diagram episode, then re-enable it after the slot the episode took.
-   - Or dispatch it, then check YouTube Studio → Content → Scheduled. If two videos share a time,
-     move one of them by hand.
+3. **Slot collision: handled.** Both lanes book the same Tue/Fri 23:30 UTC slots, and since 2026-12-23
+   both `publish-diagram.mjs` and `publish.mjs` skip any slot already in `state/published.json`. No
+   pause is needed: dispatch the diagram episode and the old lane's next cron run takes the next free
+   slot. (This relies on the diagram run's state push landing before the old lane's next run; if the
+   push alert fires, check YouTube Studio → Content → Scheduled for two videos at the same time.)
 
 **Dispatch:** Actions → **"Publish diagram episode (render → YouTube)"** → Run workflow → branch `main`:
 - `topic`: *(blank)*
@@ -164,6 +159,6 @@ Optionally fill the topic-ideas list or spec backlog first. Each slot uses one i
 | **AI spec quality** | A free-tier LLM writes the whole episode: wrong facts, flat pacing, panels that overlap. | `check-spec` is the law (shape, beat count/length, ≥330 s estimate, layout rules) and has a 3-attempt repair loop. It catches *shape* problems, not *wrong facts*. So: run the §2.1 dry run first. For the first few weeks, keep a hand-written or reviewed spec queued (§2.5 step 3), and watch each upload in its private window before it goes public. |
 | **TTS throttling** | edge-tts is an unofficial endpoint. It drops bursts (close code 1006), so ~100 beats run one after another. | `tts.py` waits between beats and backs off (5/15/30/45/60 s, 6 attempts per beat). A run that still fails uploads nothing. Fix it by re-running. Long term: the licensed voice (task #13). |
 | **Runner time budget** | Ubuntu runner: npm ci + apt ffmpeg + TTS (~100 beats) + a ~9 min render at `CONCURRENCY=3` + upload. | The job timeout is 120 min (`publish.yml` has 100). If runs get close to it, lower the beat count (85–95 beats keeps more than 300 s). If a run gets killed, the crash latch resets `rendering` after 3 h. Watch the first 3 runs' timings. |
-| **Slot double-booking** | `publish.mjs` does not check for slots that are already taken. | After the cutover only one lane has a cron. `publish-diagram.mjs` skips taken slots. |
+| **Slot double-booking** | Both lanes book the same Tue/Fri slots. | Both `publish.mjs` and `publish-diagram.mjs` skip slots already in `state/published.json` (since 2026-12-23). |
 | **Topic list runs out** | Each slot uses one `topic-ideas.json` idea. | When the list is empty, a GAP push is sent and nothing is uploaded. Top up the list. Waves keep coming from the radar. |
 | **State push fails** | The ledger is not saved, so the next run could re-render or re-upload. | The workflow sends an ntfy alert and fails. (The silent `git pull --rebase \|\| true` is task #16.) |
