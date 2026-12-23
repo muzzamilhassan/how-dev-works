@@ -19,6 +19,12 @@ try {
   if (!r.ok) {
     console.error(`FAIL: Groq HTTP ${r.status} for model ${model}: ${text.slice(0, 300)}`);
     if (r.status === 401) console.error('HINT: the key is wrong or revoked — make a new one at console.groq.com/keys and update the secret.');
+    if (r.status === 404) {
+      // the key is fine but the model is gone: list what this key can use
+      const m = await fetch('https://api.groq.com/openai/v1/models', { headers: { Authorization: 'Bearer ' + key }, signal: AbortSignal.timeout(30000) });
+      const ids = m.ok ? ((await m.json()).data || []).map((x) => `${x.id} (ctx ${x.context_window ?? '?'}, max out ${x.max_completion_tokens ?? '?'})`).sort() : [];
+      console.error('KEY OK, MODEL GONE. Models this key can use:\n  ' + (ids.join('\n  ') || '(list failed: HTTP ' + m.status + ')'));
+    }
     process.exit(1);
   }
   const reply = JSON.parse(text)?.choices?.[0]?.message?.content?.trim();
