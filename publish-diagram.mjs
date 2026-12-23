@@ -47,7 +47,10 @@ function notify(title, body) {
     body: body
   }).catch(() => {});
 }
-function nextSlotUTC() {
+// taken: publishAt ISO strings already in state/published.json. Both long-form lanes share
+// the Tue/Fri slots, so without this a diagram upload lands on the same minute as the
+// quarry-render video the other lane already scheduled there (two videos, one slot).
+function nextSlotUTC(taken = new Set()) {
   const SLOTS_UTC = [{ dow: 2, h: 23, m: 30 }, { dow: 5, h: 23, m: 30 }];
   const now = new Date(Date.now() + 2 * 3600 * 1000);
   for (let d = 0; d < 14; d++) {
@@ -55,7 +58,7 @@ function nextSlotUTC() {
     for (const s of SLOTS_UTC) {
       if (t.getUTCDay() !== s.dow) continue;
       const slot = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate(), s.h, s.m));
-      if (slot > now) return slot.toISOString();
+      if (slot > now && !taken.has(slot.toISOString())) return slot.toISOString();
     }
   }
   return new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
@@ -68,7 +71,7 @@ function buildDescription(topic, phrase) {
     + 'New deep-dive every week. Subscribe and finally see the whole machine.\n\n'
     + '📧 Business: muzzamilhassandev@gmail.com\n';
 }
-async function uploadYouTube(videoFile, topic, bankTags, meta) {
+async function uploadYouTube(videoFile, topic, bankTags, meta, taken) {
   const clientId = (process.env.YOUTUBE_CLIENT_ID || '').trim();
   const clientSecret = (process.env.YOUTUBE_CLIENT_SECRET || '').trim();
   const refresh = (process.env.TECH_YT_REFRESH_TOKEN || '').trim();
@@ -76,7 +79,7 @@ async function uploadYouTube(videoFile, topic, bankTags, meta) {
   const oauth = new google.auth.OAuth2(clientId, clientSecret);
   oauth.setCredentials({ refresh_token: refresh });
   const youtube = google.youtube({ version: 'v3', auth: oauth });
-  const publishAt = nextSlotUTC();
+  const publishAt = nextSlotUTC(taken);
   const title = (meta?.title || topic).slice(0, 100);
   const tags = (meta?.tags?.length ? meta.tags : (bankTags && bankTags.length ? bankTags : ['programming', 'software engineering', 'explained', 'how it works'])).slice(0, 15);
   const res = await youtube.videos.insert({
@@ -238,7 +241,8 @@ async function main() {
   } catch (e) {
     log('WARN research failed (using topic as-is): ' + String(e.message || e).slice(0, 100));
   }
-  const { videoId, publishAt, title: usedTitle, youtube } = await uploadYouTube(videoFile, entry.topic, matched ? matched.tags : null, meta);
+  const { videoId, publishAt, title: usedTitle, youtube } = await uploadYouTube(videoFile, entry.topic, matched ? matched.tags : null, meta,
+    new Set(published.uploads.map((u) => u.publishAt).filter(Boolean)));
   log('UPLOADED: https://youtube.com/watch?v=' + videoId + ' (goes public ' + publishAt + ')');
   try {
     const thumbPng = path.join('inbox', 'thumb-' + videoId + '.png');
