@@ -42,14 +42,17 @@ Both off → the narration wav is muxed exactly as before (same files, same comm
   Constants are copied from `src/DiagramExplainer.tsx` — keep them in step. Density
   cap: ≥120 ms between any two cues, same-kind cues further apart (one pop per
   staggered cluster), and ≤ 1 cue per 1.5 s on average (low-priority cues dropped first).
-- **Levels** (`LEVELS` in `audio.mjs`) — the bed sits ~-29 dB under the asset peak in
-  the gaps and is sidechain-ducked further while the voice speaks; SFX sit at roughly
-  10–20 % of the voice level (storytelling research); an `alimiter` (auto-level off)
-  at -0.5 dBFS only catches stray peaks. Kept on the quiet side on purpose: the
-  reference channel is voice-only (audit §6). Standard filters only
-  (`sidechaincompress`, `amix`, `adelay`, `afade`, `alimiter`) — works on the
-  runner's apt ffmpeg; the `-filter_complex_script` → `-/filter_complex` (ffmpeg 8)
-  fallback applies to this pass too.
+- **Levels** (`LEVELS` in `audio.mjs`) — the bed is sidechain-ducked under the voice and
+  sits **~18 dB below the speech** (the quiet end of the research's -12..-18 dB; the
+  reference channel is voice-only, audit §6); cue peaks land at ~10–15 % of the voice
+  peak. Mono sources (voice, SFX) go to both channels at full level, so the voice plays
+  exactly as loud as in a voice-only episode. An `alimiter` (auto-level off, 5 ms
+  lookahead compensated) at -0.5 dBFS only catches stray peaks. Measured on the B-tree
+  demo (real edge-tts): voice -20.5 dB RMS in speech, bed under it -38.5 dB, integrated
+  -17.0 LUFS both for the voice alone and for the final mix, peak -1.0 dBFS. Standard
+  filters only (`sidechaincompress`, `amix`, `adelay`, `afade`, `pan`, `alimiter`) —
+  works on the runner's apt ffmpeg; the `-filter_complex_script` → `-/filter_complex`
+  (ffmpeg 8+) fallback applies to this pass too.
 
 ## Spec format (see check-spec.mjs for the enforced rules)
 

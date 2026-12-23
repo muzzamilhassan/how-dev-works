@@ -33,14 +33,14 @@ export function audioSettings(spec) {
 // ---------- mix levels (dB applied to the -1 dBFS-peak assets) — tuned by measurement on a
 // real edge-tts render (README "Music bed + SFX" has the numbers)
 export const LEVELS = {
-  bed: -29, // pad level in the silent gaps between sentences
+  bed: -20, // pad gain before ducking (≈ -32 dB RMS unducked, ≈ 18 dB under the voice while it speaks)
   duck: { threshold: 0.02, ratio: 5, attack: 25, release: 450 }, // extra dip while the voice speaks
   fadeInS: 2.0,
   fadeOutS: 3.0,
-  pop: -23,
-  whoosh: -24,
-  tick: -27,
-  chime: -25,
+  pop: -20, // cue gains: peaks land ~ -17..-21 dBFS = 10-15 % of the voice peak
+  whoosh: -21,
+  tick: -24,
+  chime: -22,
   limit: 0.944, // -0.5 dBFS ceiling (alimiter, auto-level off) — only touches stray peaks
 };
 
@@ -200,11 +200,20 @@ export function mixInputs({ narration, music, kinds }) {
 
 export function mixGraph({ durS, music, events }) {
   const fmt = 'aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo';
+  // mono sources (the narration, the SFX) → both channels at FULL level. A plain stereo
+  // aformat would upmix at -3 dB per channel, i.e. the voice would play 3 dB quieter than
+  // the voice-only (mono) episodes do.
+  const fmtMono = 'aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=mono,pan=stereo|c0=c0|c1=c0';
   const d = durS.toFixed(3);
+  // alimiter delays its output by its attack time (5 ms lookahead; the `latency` option that
+  // compensates is missing from older apt builds) — run the voice 5 ms long and cut the
+  // first 5 ms after the limiter, so the mix stays sample-aligned with the narration/video
+  const LIM_S = 0.005;
+  const dv = (durS + LIM_S).toFixed(3);
   const L = LEVELS;
   const g = [];
   const mixIn = ['[voice]'];
-  g.push(`[0:a]${fmt},apad,atrim=0:${d}${music ? ',asplit=2[voice][key]' : '[voice]'}`);
+  g.push(`[0:a]${fmtMono},apad,atrim=0:${dv}${music ? ',asplit=2[voice][key]' : '[voice]'}`);
   let idx = 1;
   if (music) {
     const fo = Math.max(0, durS - L.fadeOutS).toFixed(3);
@@ -221,7 +230,7 @@ export function mixGraph({ durS, music, events }) {
   for (const k of kinds) {
     const evs = events.filter((e) => e.kind === k);
     const outs = evs.map((_, j) => `[${k}${j}]`);
-    g.push(`[${idx}:a]${fmt},volume=${L[k]}dB,asplit=${evs.length}${outs.join('')}`);
+    g.push(`[${idx}:a]${fmtMono},volume=${L[k]}dB,asplit=${evs.length}${outs.join('')}`);
     evs.forEach((e, j) => {
       g.push(`[${k}${j}]adelay=${e.ms}|${e.ms}[${k}d${j}]`);
       mixIn.push(`[${k}d${j}]`);
@@ -230,7 +239,7 @@ export function mixGraph({ durS, music, events }) {
   }
   g.push(
     `${mixIn.join('')}amix=inputs=${mixIn.length}:normalize=0:duration=first,` +
-      `alimiter=limit=${L.limit}:level=0,atrim=0:${d}[out]`
+      `alimiter=limit=${L.limit}:level=0:attack=${LIM_S * 1000},atrim=start=${LIM_S},asetpts=PTS-STARTPTS,atrim=0:${d}[out]`
   );
   return { graph: g.join(';\n'), kinds };
 }
