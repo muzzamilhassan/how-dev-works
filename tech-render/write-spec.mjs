@@ -168,18 +168,43 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
  "takeawaysBeat":7,"outro":"a billion rows, four hops",
  "beats":[{"i":0,"text":"You ask for one user, by id. Somewhere inside a billion rows."},{"i":1,"text":"Without an index, the database scans the whole table. Row, by row, by row."}]}`;
 
-async function callLLM(messages) {
-  if (GROQ) {
+// Groq default: openai/gpt-oss-120b (llama-3.3-70b-versatile was retired; checked 2026-12-23
+// with the "Verify YouTube token" workflow). gpt-oss is a reasoning model: its thinking counts
+// toward max_tokens, so the cap is 32768 (model max 65536). The free tier allows 8000
+// tokens/minute, so a 429 waits for Groq's retry-after (capped) and tries again, twice at most.
+// If Groq still fails and GEMINI_API_KEY is set, Gemini writes the spec instead.
+async function callGroq(messages) {
+  const model = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+  for (let i = 0; ; i++) {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + GROQ },
       body: JSON.stringify({
-        model: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
-        messages, temperature: 0.4, max_tokens: 16384
+        model,
+        messages, temperature: 0.4, max_tokens: 32768,
+        ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: process.env.GROQ_REASONING || 'medium' } : {})
       })
     });
+    if (r.status === 429 && i < 2) {
+      const wait = Math.min(Number(r.headers.get('retry-after')) || 60, 90);
+      console.error(`[write-spec] groq rate-limited — waiting ${wait}s`);
+      await new Promise((res) => setTimeout(res, wait * 1000));
+      continue;
+    }
     if (!r.ok) throw new Error('groq ' + r.status + ': ' + (await r.text()).slice(0, 200));
-    return (await r.json()).choices[0].message.content;
+    const choice = (await r.json()).choices[0];
+    if (choice.finish_reason === 'length') console.error('[write-spec] groq reply hit max_tokens — JSON is probably cut off');
+    return choice.message.content;
+  }
+}
+async function callLLM(messages) {
+  if (GROQ) {
+    try {
+      return await callGroq(messages);
+    } catch (e) {
+      if (!GEM) throw e;
+      console.error('[write-spec] ' + String(e.message).slice(0, 160) + ' — falling back to Gemini');
+    }
   }
   const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' +
     (process.env.GEMINI_MODEL || 'gemini-2.5-flash') + ':generateContent?key=' + GEM, {
