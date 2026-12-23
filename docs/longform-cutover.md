@@ -23,7 +23,7 @@ scope** here and keep working after the cutover.
 The first diagram episode is hand-written and already registered:
 `tech-render/specs/2026-12-24-why-is-my-query-slow.json`. It is listed in `tech-render/specs/index.json`
 as `status:"new"`, `longform:true` and has topic `Why Is My Query Slow?` (idea `db-01`). It passes
-`check-spec` with 0 warnings (est. ~519 s). (A full local render is being verified; see the duration note below.)
+`check-spec` with 0 warnings (est. ~519 s). A full local render (`CONCURRENCY=4 node make.mjs … --render`, 2026-12-23) came out at 500.5 s, 1920×1080 with AAC narration.
 
 **Before you dispatch:**
 1. Merge the branch with the spec, the `index.json` entry and the two `publish-diagram.mjs` fixes into
