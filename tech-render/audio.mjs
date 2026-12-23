@@ -84,7 +84,9 @@ export function sfxEvents(spec, beats, fps, totalMs) {
   const edges = spec.edges ?? [];
   const statuses = spec.statuses ?? [];
   const staggerRank = new Map();
-  for (const list of [panels, edges, statuses]) {
+  const counters = spec.counters ?? [];
+  const compares = spec.compares ?? [];
+  for (const list of [panels, edges, statuses, compares, counters]) {
     const seen = new Map();
     for (const el of list) {
       if (typeof el.atWord === 'number') continue;
@@ -149,6 +151,11 @@ export function sfxEvents(spec, beats, fps, totalMs) {
     if (!p) continue;
     const f = Math.max(appearF(st), appearF(p) + STATUS_AFTER_PANEL) + STATUS_SETTLE;
     if (aliveAt(p, f)) at(f, 'chime');
+  }
+  // counters and comparisons pop in like cards (each staggers among its own kind)
+  for (const el of [...counters, ...compares]) {
+    const f = appearF(el);
+    if (aliveAt(el, f)) at(f, 'pop');
   }
   // takeaways build: a pop per row
   if ((spec.takeaways ?? []).length) {
