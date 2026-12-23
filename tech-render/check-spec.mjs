@@ -32,6 +32,25 @@ const useColor = (where, c) => { if (c && !COLORS.includes(c)) errors.push(`${wh
 const checkBeat = (where, b) => {
   if (!Number.isInteger(b) || b < 0 || b >= nBeats) errors.push(`${where}: beat ${b} out of range (0–${nBeats - 1})`);
 };
+// lifetimes: an element is on screen for beats [beat, end) — SAME rule as endBeat() in
+// src/DiagramExplainer.tsx: explicit `until`, else in scene mode the next chapter start
+// (unless `keep`), else the end of the video. Keep the two in step.
+const lifetime = (el) => {
+  let end = nBeats;
+  if (typeof el.until === 'number') end = el.until;
+  else if (spec.scenes && !el.keep)
+    end = (Array.isArray(spec.chapters) ? spec.chapters : []).map((c) => c?.beat).find((cb) => cb > el.beat) ?? nBeats;
+  return [el.beat, end];
+};
+const checkLife = (where, el) => {
+  if (el.until !== undefined && (!Number.isInteger(el.until) || el.until <= el.beat || el.until > nBeats))
+    errors.push(`${where}: until=${el.until} must be an integer after its beat (${el.beat}) and ≤ ${nBeats}`);
+  if (el.keep !== undefined && typeof el.keep !== 'boolean') errors.push(`${where}: keep must be true/false`);
+};
+if (spec.scenes !== undefined && typeof spec.scenes !== 'boolean') errors.push('scenes: must be true/false');
+if (spec.scenes && !(Array.isArray(spec.chapters) && spec.chapters.length >= 2))
+  errors.push('scenes: true needs chapters[] — chapters are the scene boundaries');
+
 (spec.headlines || []).forEach((h, i) => checkBeat(`headlines[${i}]`, h.beat));
 (spec.badges || []).forEach((b, i) => checkBeat(`badges[${i}]`, b.beat));
 if (spec.hook) checkBeat('hook', spec.hook.beat);
@@ -56,14 +75,17 @@ const rects = [];
   }
   if (p.x + p.w > W) errors.push(`${w}: x+w=${p.x + p.w} overflows width`);
   if (p.y + p.h > H - 140) warns.push(`${w}: y+h=${p.y + p.h} enters caption band (keep above y≈940)`);
+  checkLife(w, p);
   rects.push({ id: p.id, ...p });
   useColor(w, p.color);
 });
+// overlap only matters while both are on screen — scenes may reuse the same space
 for (let i = 0; i < rects.length; i++)
   for (let j = i + 1; j < rects.length; j++) {
     const a = rects[i], b = rects[j];
     const ov = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-    if (ov) warns.push(`panels overlap: ${a.id} ↔ ${b.id}`);
+    const [a0, a1] = lifetime(a), [b0, b1] = lifetime(b);
+    if (ov && a0 < b1 && b0 < a1) warns.push(`panels overlap while both on screen: ${a.id} ↔ ${b.id}`);
   }
 
 // edges: path shape, bounds of labels
@@ -72,6 +94,7 @@ for (let i = 0; i < rects.length; i++)
   if (typeof e.path !== 'string' || !e.path.trim().startsWith('M ')) errors.push(`${w}: path must start "M x y ..."`);
   if (e.id && ids.has(e.id) && spec.panels.some((p) => p.id === e.id)) warns.push(`${w}: edge id collides with panel id`);
   checkBeat(w, e.beat);
+  checkLife(w, e);
   useColor(w, e.color);
   if (e.label && (typeof e.lx !== 'number' || typeof e.ly !== 'number')) warns.push(`${w}: label without lx/ly → chip lands at 0,0`);
   if (typeof e.lx === 'number' && (e.lx < 0 || e.lx > W)) errors.push(`${w}: lx out of range`);
@@ -101,12 +124,17 @@ if (spec.chapters !== undefined) {
 }
 
 // statuses (badge on a panel after an action lands): panel must exist and already be on screen
-const panelBeat = new Map((spec.panels || []).map((p) => [p.id, p.beat]));
+const panelById = new Map((spec.panels || []).map((p) => [p.id, p]));
 (spec.statuses || []).forEach((s, i) => {
   const w = `statuses[${i}]`;
   checkBeat(w, s.beat);
-  if (!panelBeat.has(s.panel)) errors.push(`${w}: panel "${s.panel}" does not exist`);
-  else if (Number.isInteger(s.beat) && s.beat < panelBeat.get(s.panel)) errors.push(`${w}: beat ${s.beat} is before panel "${s.panel}" appears (beat ${panelBeat.get(s.panel)})`);
+  const p = panelById.get(s.panel);
+  if (!p) errors.push(`${w}: panel "${s.panel}" does not exist`);
+  else if (Number.isInteger(s.beat)) {
+    const [from, to] = lifetime(p);
+    if (s.beat < from) errors.push(`${w}: beat ${s.beat} is before panel "${s.panel}" appears (beat ${from})`);
+    else if (s.beat >= to) errors.push(`${w}: beat ${s.beat} is after panel "${s.panel}" has left (beat ${to})`);
+  }
   if (typeof s.t !== 'string' || !s.t.trim() || s.t.length > 18) errors.push(`${w}.t: 1–18 chars`);
   if (s.tone !== undefined && !TONES.includes(s.tone)) errors.push(`${w}.tone: "${s.tone}" not in ${TONES.join('/')}`);
 });

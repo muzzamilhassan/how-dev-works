@@ -33,6 +33,10 @@ export type SpecPanel = {
   beat: number;
   db?: boolean;
   color?: string;
+  // lifetime (see `endBeat`): leaves at the start of beat `until`; in scene mode it
+  // leaves when the next chapter starts unless `keep` (a spine element that carries over)
+  until?: number;
+  keep?: boolean;
 };
 export type SpecEdge = {
   id: string;
@@ -44,6 +48,8 @@ export type SpecEdge = {
   ly?: number;
   dash?: boolean;
   pulse?: boolean;
+  until?: number;
+  keep?: boolean;
 };
 export type SpecTakeaway = { t: string; color?: string };
 // chapter pill (top-right): label + progress dots, switches at each chapter's beat
@@ -71,6 +77,9 @@ export type Spec = {
   takeawaysBeat?: number;
   chapters?: SpecChapter[];
   statuses?: SpecStatus[];
+  // scene mode: every chapter is its own scene — what a chapter introduced clears when
+  // the next chapter starts ("one idea on screen at a time"). Off = one accumulating map.
+  scenes?: boolean;
   outro?: string;
 };
 
@@ -104,6 +113,21 @@ const TONE: Record<StatusTone, string> = {
 };
 const DARK_TEXT = "#081018";
 
+// exit length in frames — sized to land inside the silent gap between beats
+// (default gapMs 350 ≈ 10.5 frames at 30fps), so old items are gone as the next line starts
+const EXIT_FRAMES = 10;
+
+// The beat an element leaves at, or undefined = stays to the end.
+// Shared rule with check-spec.mjs (lifetime()) — keep the two in step.
+export const endBeat = (
+  spec: Pick<Spec, "scenes" | "chapters">,
+  el: { beat: number; until?: number; keep?: boolean }
+): number | undefined => {
+  if (typeof el.until === "number") return el.until;
+  if (!spec.scenes || el.keep) return undefined;
+  return (spec.chapters ?? []).map((c) => c.beat).find((cb) => cb > el.beat);
+};
+
 export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
@@ -125,6 +149,24 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   const accent = col(spec.accentPerBeat?.[beatIdx]);
   const pop = (atFrame: number) =>
     spring({ frame: frame - atFrame, fps, config: { damping: 12 } });
+  // 1 while alive, eases to 0 over EXIT_FRAMES just before its end beat starts
+  const life = (el: { beat: number; until?: number; keep?: boolean }): number => {
+    const end = endBeat(spec, el);
+    if (end === undefined || end >= beats.length) return 1;
+    const e = startF(end);
+    return interpolate(frame, [e - EXIT_FRAMES, e], [1, 0], {
+      extrapolateLeft: "clamp",
+      extrapolateRight: "clamp",
+    });
+  };
+
+  // scene mode: the diagram eases in (0.96 → 1) at every chapter start
+  const sceneScale = (() => {
+    if (!spec.scenes) return 1;
+    let at = -1;
+    for (const c of spec.chapters ?? []) if (frame >= startF(c.beat)) at = startF(c.beat);
+    return at < 0 ? 1 : 0.96 + 0.04 * pop(at);
+  })();
 
   const badges = spec.badges ?? [];
   const panels = spec.panels ?? [];
@@ -161,7 +203,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         }}
       />
 
-      {/* headline (current chapter only, spring-in on change) */}
+      {/* headline: the new one springs in while the previous one drifts up and fades
+          (a crossfade — this used to be a hard cut) */}
       {(() => {
         const hs = spec.headlines ?? [];
         let cur = -1;
@@ -169,31 +212,43 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           if (frame >= startF(hs[i].beat)) cur = i;
         }
         if (cur < 0) return null;
-        const h = hs[cur];
-        const s = pop(startF(h.beat));
+        const line = (idx: number, opacity: number, dy: number) => {
+          const h = hs[idx];
+          return (
+            <div
+              key={idx}
+              style={{
+                position: "absolute",
+                top: 62,
+                left: 0,
+                right: 0,
+                textAlign: "center",
+                fontSize: 46,
+                fontWeight: 800,
+                letterSpacing: -0.5,
+                color: TEXT,
+                opacity,
+                transform: `translateY(${dy}px)`,
+              }}
+            >
+              {h.parts.map((p, pi) => (
+                <span key={pi} style={p.tint ? { color: col(spec.accentPerBeat?.[h.beat]) } : undefined}>
+                  {p.t}
+                </span>
+              ))}
+            </div>
+          );
+        };
+        const since = frame - startF(hs[cur].beat);
+        const s = pop(startF(hs[cur].beat));
+        // old line leaves fast and upward, new line rises from below — kept apart
+        // vertically so the overlap frames read as motion, not as two stacked texts
+        const out = interpolate(since, [0, 6], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
         return (
-          <div
-            key={cur}
-            style={{
-              position: "absolute",
-              top: 62,
-              left: 0,
-              right: 0,
-              textAlign: "center",
-              fontSize: 46,
-              fontWeight: 800,
-              letterSpacing: -0.5,
-              color: TEXT,
-              opacity: s,
-              transform: `translateY(${(1 - s) * 10}px)`,
-            }}
-          >
-            {h.parts.map((p, pi) => (
-              <span key={pi} style={p.tint ? { color: col(spec.accentPerBeat?.[h.beat]) } : undefined}>
-                {p.t}
-              </span>
-            ))}
-          </div>
+          <>
+            {cur > 0 && out > 0 ? line(cur - 1, out * out, -26 * (1 - out)) : null}
+            {line(cur, s, (1 - s) * 22)}
+          </>
         );
       })()}
 
@@ -376,9 +431,11 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           inset: 0,
           transform: `translateY(${interpolate(pop(startF(shrinkBeat)), [0, 1], [0, -70], {
             extrapolateRight: "clamp",
-          })}px) scale(${interpolate(pop(startF(shrinkBeat)), [0, 1], [1, 0.88], {
-            extrapolateRight: "clamp",
-          })})`,
+          })}px) scale(${
+            interpolate(pop(startF(shrinkBeat)), [0, 1], [1, 0.88], {
+              extrapolateRight: "clamp",
+            }) * sceneScale
+          })`,
           transformOrigin: "960px 300px",
         }}
       >
@@ -402,6 +459,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           </defs>
           {edges.map((e) => {
             if (frame < startF(e.beat)) return null;
+            const alive = life(e);
+            if (alive <= 0) return null;
             const t = Math.min(frame - startF(e.beat), 22);
             const draw = spring({ frame: t, fps, config: { damping: 16 } });
             const c = col(e.color);
@@ -417,7 +476,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 pathLength={1}
                 strokeDasharray={e.dash ? "0.045 0.03" : 1}
                 strokeDashoffset={1 - draw}
-                opacity={0.95}
+                opacity={0.95 * alive}
                 markerEnd={`url(#arr-${e.color || "cyan"})`}
                 style={{ filter: `drop-shadow(0 0 6px ${c}66)` }}
               />
@@ -428,7 +487,9 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         {/* edge label chips */}
         {edges.map((e) => {
           if (!e.label || frame < startF(e.beat) + 14) return null;
-          const s = pop(startF(e.beat) + 14);
+          const alive = life(e);
+          if (alive <= 0) return null;
+          const s = pop(startF(e.beat) + 14) * alive;
           const c = col(e.color);
           return (
             <div
@@ -459,6 +520,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         {/* panels */}
         {panels.map((p) => {
           if (frame < startF(p.beat)) return null;
+          const alive = life(p);
+          if (alive <= 0) return null;
           const s = pop(startF(p.beat));
           const flash = Math.max(0, 1 - (frame - startF(p.beat)) / 26);
           const c = col(p.color || spec.accentPerBeat?.[p.beat]);
@@ -471,8 +534,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 top: p.y,
                 width: p.w,
                 height: p.h,
-                transform: `scale(${0.72 + 0.28 * s})`,
-                opacity: s,
+                transform: `scale(${(0.72 + 0.28 * s) * (0.9 + 0.1 * alive)})`,
+                opacity: s * alive,
                 background: PANEL,
                 border: `1.5px solid ${flash > 0 ? c : BORDER}`,
                 borderRadius: 14,
@@ -532,7 +595,9 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             // land just after the panel itself has popped, never before it
             const at = Math.max(startF(st.beat), startF(p.beat) + 8) + 6;
             if (frame < at) return null;
-            const s = pop(at);
+            const alive = life(p); // a status lives and leaves with its panel
+            if (alive <= 0) return null;
+            const s = pop(at) * alive;
             const c = TONE[st.tone ?? "info"] ?? TONE.info;
             return (
               <div

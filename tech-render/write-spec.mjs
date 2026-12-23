@@ -43,15 +43,16 @@ Return ONLY valid minified-or-pretty JSON (no markdown fences, no commentary) wi
  "id": "<ISO-date>-<slug>", "title": "<video title, <=90 chars>", "longform": ${longform},
  "voice": "en-US-GuyNeural", "rate": "+6%",
  "accentPerBeat": ["cyan|amber|green|violet|red|orange|pink", ...one per beat],
+ "scenes": true,
  "chapters": [{ "beat": 0, "label": "THE PROBLEM" } ],
  "statuses": [{ "panel": "<panel id>", "beat": <int>, "t": "201 CREATED", "tone": "ok|err|warn|info" } ],
  "hook": { "beat": 0, "text": "<SQL or command line, <=44 chars>" },
  "badges": [{ "t": "01 · WORD", "beat": 1, "color": "cyan" } ], "badgeFadeBeat": <beat>,
  "headlines": [{ "beat": <int>, "parts": [{ "t": "plain " }, { "t": "TINTED", "tint": true }] } ],
  "panels": [{ "id": "kebab-id", "title": "UPPER TITLE", "sub": "mono detail", "badge": "01",
-              "x": 0, "y": 0, "w": 240, "h": 100, "beat": <int>, "db": false, "color": "cyan" } ],
+              "x": 0, "y": 0, "w": 240, "h": 100, "beat": <int>, "db": false, "color": "cyan", "keep": false } ],
  "edges": [{ "id": "e-id", "path": "M x y L x y", "beat": <int>, "color": "green",
-             "label": "<=10 chars", "lx": 0, "ly": 0, "dash": false, "pulse": true } ],
+             "label": "<=10 chars", "lx": 0, "ly": 0, "dash": false, "pulse": true, "keep": false } ],
  "takeaways": [{ "t": "<=55 chars", "color": "green" } ],
  "takeawaysBeat": <int = last beat index>,
  "outro": "<=55 chars payoff line>",
@@ -77,6 +78,12 @@ HOUSE LAW (from channel research — never violate):
   Every edge with a label needs lx,ly near its midpoint. Return/ack edges may curve over the top (control points y≈200-260).
 - takeaways: EXACTLY 3, each <= 55 chars, each with a color.
 - outro: <= 55 chars, the payoff.
+- scenes: true (default) = ONE IDEA ON SCREEN AT A TIME. Every chapter is its own scene: whatever a chapter
+  introduces leaves the screen when the next chapter starts, so each chapter gets a fresh, uncluttered canvas
+  and may REUSE the same screen area as earlier chapters. Mark only the 1-3 spine panels (and the edges between
+  them) that the story needs in every chapter with "keep": true. Use 2-6 panels per chapter, larger
+  (260-340 wide). Set scenes false ONLY for a single-map overview episode where the whole map is the point.
+  A status can only sit on a panel that is still on screen.
 - chapters: 3-8 entries, one per chapter of the arc, beats strictly increasing, first at beat 0 or 1, usually on the
   same beats as the headlines. label: 1-3 words, <= 22 chars (e.g. "THE PROBLEM", "THE INDEX", "THE PROOF", "RECAP").
 - statuses: 3-12 total. Whenever a request/edge lands on a panel, pin the RESULT on that panel in the beat the
@@ -91,12 +98,13 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
  "accentPerBeat":["cyan","red","cyan","amber","amber","green","violet","green"],
  "hook":{"beat":0,"text":"SELECT * FROM users WHERE id = 42;"},
  "badges":[{"t":"01 · SCAN","beat":1,"color":"red"},{"t":"02 · TREE","beat":1,"color":"cyan"},{"t":"03 · ROOT","beat":1,"color":"amber"},{"t":"04 · LEAF","beat":1,"color":"amber"},{"t":"05 · ROW","beat":1,"color":"green"}],"badgeFadeBeat":2,
+ "scenes":true,
  "chapters":[{"beat":0,"label":"THE PROBLEM"},{"beat":3,"label":"THE TREE"},{"beat":7,"label":"RECAP"}],
  "statuses":[{"panel":"heap","beat":1,"t":"1B ROWS SCANNED","tone":"warn"},{"panel":"leaf2","beat":5,"t":"ROW 42 FOUND","tone":"ok"}],
  "headlines":[{"beat":0,"parts":[{"t":"Find "},{"t":"one row","tint":true},{"t":" in a billion."}]},{"beat":3,"parts":[{"t":"Start at the "},{"t":"root.","tint":true}]}],
  "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","x":110,"y":450,"w":270,"h":110,"beat":1,"db":true,"color":"red"},
-           {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","x":1130,"y":260,"w":250,"h":100,"beat":2,"color":"cyan"},
-           {"id":"leaf2","title":"LEAF β","sub":"rows 17–77","x":1070,"y":630,"w":200,"h":95,"beat":2,"db":true,"color":"cyan"}],
+           {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","x":1130,"y":260,"w":250,"h":100,"beat":2,"color":"cyan","keep":true},
+           {"id":"leaf2","title":"LEAF β","sub":"rows 17–77","x":1070,"y":630,"w":200,"h":95,"beat":2,"db":true,"color":"cyan","keep":true}],
  "edges":[{"id":"scan","path":"M 300 560 C 320 640 180 640 195 562","beat":1,"color":"red","dash":true,"label":"scan all","lx":245,"ly":700},
           {"id":"q1","path":"M 1290 330 C 1360 380 1395 400 1400 450","beat":3,"color":"amber","pulse":true,"label":"42 > 35 →","lx":1495,"ly":402}],
  "takeaways":[{"t":"every page ≈ 500 sorted keys","color":"green"},{"t":"depth ≈ log₅₀₀(N) → 3–4 hops","color":"amber"},{"t":"one lookup, always fast","color":"cyan"}],
