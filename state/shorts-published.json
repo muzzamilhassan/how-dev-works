@@ -339,6 +339,15 @@
       "searchPhrase": "what it looks like when your blind",
       "artifactId": 17486971288,
       "runId": 50912430591
+    },
+    {
+      "date": "2026-12-23",
+      "title": "How TCP Actually Works",
+      "topic": "How TCP Actually Works",
+      "videoId": "rcSP1Lmhi5Q",
+      "searchPhrase": "how the tcp/ip model actually works",
+      "artifactId": 17702517861,
+      "runId": 51428603771
     }
   ]
 }
