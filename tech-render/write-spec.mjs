@@ -103,7 +103,8 @@ HOUSE LAW (from channel research — never violate):
   A status may sit on a window (it pins to the window's top-right corner).
 - icon (cards only, optional): a small line icon before the sub line, naming WHAT the box is: server, database,
   user, phone, cache, queue, lock, cloud, globe, cpu, file, key, bell, card (payment card). Give most cards one;
-  only from this list. (Old "db": true still means icon "database".)
+  only from this list. (Old "db": true still means icon "database".) The icon takes 28px of the sub line: card w >= 53 + 8.4*sub chars
+  with an icon (25 + 8.4*chars without), or the sub wraps.
 - compares (0-2 per episode): an "X vs Y" chapter gets ONE comparison: two side-by-side columns, left.title vs
   right.title, whose rows reveal in pairs (row i of both sides together) — at rowBeats[i] if given (one beat per
   pair, non-decreasing, while the compare is on screen), else staggered right after it pops. 1-6 rows per side,

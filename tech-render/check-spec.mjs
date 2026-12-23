@@ -181,6 +181,13 @@ const rects = [];
     else if (p.kind !== undefined && p.kind !== 'card') errors.push(`${w}: icon only shows on cards (this is a ${p.kind} window)`);
     if (p.db) warns.push(`${w}: db and icon both set — icon wins (db is the legacy spelling of icon "database")`);
   }
+  // card sub line: 14px MONO after an optional 20px icon + 8px gap, inside 22px left padding + borders —
+  // past the card width it wraps onto a second line and pushes the title up
+  if ((p.kind === undefined || p.kind === 'card') && p.sub && typeof p.w === 'number') {
+    const need = (p.icon || p.db ? 28 : 0) + Array.from(String(p.sub)).length * 14 * MONO_ADV;
+    const room = p.w - 22 - 3;
+    if (need > room) warns.push(`${w}: sub "${p.sub}" needs ~${Math.ceil(need)}px${p.icon || p.db ? ' (with icon)' : ''} but the card has ~${Math.floor(room)}px — it wraps; widen w to ≥${Math.ceil(need + 25)} or shorten sub`);
+  }
   rects.push({ id: p.id, ...p });
   useColor(w, p.color);
 });
