@@ -1,0 +1,166 @@
+{
+  "slug": "paper",
+  "voice": "ur-PK-AsadNeural",
+  "rate": "-2%",
+  "hookLines": 3,
+  "titleCard": {
+    "clip": "clips/paper/p03.mp4",
+    "headline": "THE HISTORY OF PAPER",
+    "era": "A DOCUMENTARY FILM"
+  },
+  "endCard": {
+    "headline": "THE SEALED HISTORIES",
+    "era": "نئی مہر بند کہانی ہر ہفتے"
+  },
+  "yt": {
+    "title": "History of Paper — چیتھڑوں سے بنا وہ ورق جو سمرقند اور بغداد سے ہو کر دنیا بدل گیا | #history",
+    "desc": "کاغذ کی مکمل تاریخ — مصر کے پیپرس اور جانور کی کھال والے پارچمنٹ سے، چین کے چیتھڑوں اور جالوں تک؛ تلاس کی جنگ کی وہ مشہور کہانی جو شاید سچ ہی نہیں، بغداد کا کاغذ بازار، کشمیر اور سیالکوٹ کا کاغذ، گٹن برگ کا چھاپہ خانہ، اور 'پیپر لیس' دنیا جو آج بھی چالیس کروڑ ٹن سے زیادہ کاغذ بناتی ہے۔ اور ہمارا لفظ 'کاغذ' آیا کہاں سے؟\n\nThe full history of paper: papyrus and parchment, Cai Lun's report to the Han emperor in 105 CE (and the older paper archaeologists found), the famous Talas-751 'captured papermakers' story and why historians now doubt it, Sogdian merchants and the word kaghaz, Abbasid Baghdad's Stationers' Market, Kashmir and Sialkot paper, Gutenberg's mostly-paper Bibles, wood pulp in the 1840s — and the 'paperless' world that still made over 400 million tonnes of paper and board in 2023.\n\nنئی قسط ہر ہفتے — The Sealed Histories\n\n📧 Business: muzzamilhassandev@gmail.com",
+    "tags": [
+      "history of paper",
+      "paper history urdu",
+      "کاغذ کی تاریخ",
+      "urdu documentary",
+      "history in urdu",
+      "invention of paper",
+      "battle of talas paper",
+      "baghdad golden age books",
+      "kaghaz ki tareekh",
+      "تاریخ کی کہانیاں",
+      "paper documentary",
+      "gutenberg printing press"
+    ]
+  },
+  "phrases": [
+    {
+      "text": "ایک زمانہ تھا جب کتاب لکھنے سے پہلے جانور ذبح کرنے پڑتے تھے — کیونکہ صفحہ جانور کی کھال سے بنتا تھا۔",
+      "q": "old parchment scroll close up",
+      "zoom": 1
+    },
+    {
+      "text": "پھر چین سے ایک سستا ورق نکلا — درخت کی چھال، چیتھڑوں اور جالوں سے بنا۔ اسی کی اولاد آج آپ کی کاپی میں ہے۔",
+      "q": "blank paper sheet window light",
+      "zoom": -1
+    },
+    {
+      "text": "تو سوال یہ ہے: چیتھڑوں کا ایک ورق ہزاروں میل چل کر دنیا کیسے بدل گیا؟",
+      "q": "paper sheets flying in wind",
+      "zoom": 1
+    },
+    {
+      "text": "کاغذ سے پہلے مصر کا پیپرس تھا، جس سے انگریزی کا 'پیپر' نکلا۔ اور پارچمنٹ: پائیدار، مگر اس کے لیے جانور کی جان جاتی تھی۔",
+      "q": "papyrus plants river bank",
+      "era": "PAPYRUS AND PARCHMENT",
+      "zoom": -1
+    },
+    {
+      "text": "چین میں روایت ہے کہ 105 عیسوی میں دربار کے ایک خواجہ سرا، تسائی لُن، نے بادشاہ کو چھال، چیتھڑوں اور مچھلی کے جالوں سے کاغذ بنانے کا طریقہ پیش کیا۔",
+      "q": "old fishing nets drying",
+      "era": "105 AD — HAN CHINA",
+      "zoom": 1
+    },
+    {
+      "text": "مگر کھدائیوں میں اس سے تقریباً دو سو سال پرانا کاغذ بھی ملا ہے — جو شروع میں لکھنے کے لیے نہیں، چیزیں لپیٹنے کے کام آتا تھا۔",
+      "q": "archaeologist brushing soil excavation",
+      "zoom": -1
+    },
+    {
+      "text": "پھر کاغذ مغرب کی طرف چلا — اور ساتھ ایک کہانی بھی، جو آج تک دہرائی جاتی ہے۔ مگر وہ شاید سچ ہی نہیں۔",
+      "q": "camel caravan desert silhouette",
+      "headline": "THE PAPER ROAD",
+      "zoom": 1
+    },
+    {
+      "text": "کہانی یہ ہے: 751 میں تلاس کی جنگ میں عباسی فوج نے چینی قیدی پکڑے — اور انہی قیدیوں نے سمرقند میں کاغذ بنانا سکھایا۔",
+      "q": "swords clash battle reenactment",
+      "era": "751 — TALAS",
+      "zoom": -1
+    },
+    {
+      "text": "مگر مؤرخ جوناتھن بلوم کہتے ہیں: اس کی کوئی تاریخی بنیاد نہیں۔ چین کی سرحد سے غالباً چوتھی صدی کے خط ملے ہیں — کاغذ پر لکھے، سمرقند کے ایک تاجر کے نام۔",
+      "q": "old handwritten letter close up",
+      "zoom": 1
+    },
+    {
+      "text": "یعنی سمرقند کاغذ کو صدیوں سے جانتا تھا۔ اور ہمارا لفظ 'کاغذ' بھی، ماہرین کے مطابق، فارسی کے راستے سمرقند کی پرانی سغدی زبان سے آیا ہے۔",
+      "q": "Samarkand blue domes square",
+      "headline": "THE WORD KAGHAZ",
+      "zoom": -1
+    },
+    {
+      "text": "762 میں عباسیوں نے بغداد کو دارالحکومت بنایا، اور دفتروں کو ڈھیروں ریکارڈ چاہیے تھا۔ ابن خلدون کے مطابق پارچمنٹ کم پڑا، تو ہارون الرشید کے دور میں وہیں کاغذ بننے لگا۔",
+      "q": "ancient city walls sunset",
+      "era": "BAGHDAD — 8TH CENTURY",
+      "zoom": 1
+    },
+    {
+      "text": "وہاں 'سوق الوراقین' بنا — کاغذ اور کتابوں کی سو سے زیادہ دکانوں کی ایک گلی۔ کہا جاتا ہے ادیب جاحظ پڑھنے کے لیے یہ دکانیں دن کے کرائے پر لیتا تھا۔",
+      "q": "old bookshop shelves books",
+      "headline": "THE PAPER MARKET",
+      "zoom": -1
+    },
+    {
+      "text": "فرق دیکھیے: کہا جاتا ہے قرطبہ کے خلیفہ کے کتب خانے میں چار لاکھ کتابیں تھیں — اور 1338 میں پیرس کی سوربون، عیسائی دنیا کی بہترین لائبریری، میں تقریباً دو ہزار۔",
+      "q": "grand old library interior",
+      "era": "CORDOBA — PARIS",
+      "zoom": 1
+    },
+    {
+      "text": "پھر بھی یورپ نے اس ورق پر شک کیا — اسے مسلمانوں کی چیز سمجھا گیا۔ تیرہویں صدی میں شہنشاہ فریڈرک دوم نے کاغذ پر لکھی سرکاری دستاویزات باطل قرار دے دیں۔",
+      "q": "wax seal old document",
+      "zoom": -1
+    },
+    {
+      "text": "ہندوستان میں کاغذ سازی دیر سے جمی۔ روایت ہے کہ کشمیر کے سلطان زین العابدین نے سمرقند کے کاغذ ساز بسائے، اور مغل دور میں سیالکوٹ کا کاغذ سفیدی کے لیے مشہور ہوا۔",
+      "q": "handmade paper drying sheets",
+      "era": "KASHMIR — SIALKOT",
+      "zoom": 1
+    },
+    {
+      "text": "1455 کے قریب گٹن برگ کے چھاپہ خانے کی زیادہ تر بائبلیں کاغذ پر تھیں۔ اندازہ ہے کہ پارچمنٹ والی ایک کاپی میں تقریباً ایک سو ستر بچھڑوں کی کھال لگتی۔",
+      "q": "old printing press letters",
+      "era": "1455 — MAINZ",
+      "zoom": -1
+    },
+    {
+      "text": "مگر کاغذ اب بھی چیتھڑوں سے بنتا تھا، اور چیتھڑے کم پڑ گئے۔ 1843 میں جرمنی میں لکڑی سے گودا بنا، اور چند برس میں پہلا اخبار لکڑی کے کاغذ پر چھپا۔",
+      "q": "logs pile paper mill",
+      "era": "1843 — WOOD PULP",
+      "zoom": 1
+    },
+    {
+      "text": "تو چیتھڑوں کا ایک ورق دنیا کیسے بدل گیا؟ سستا ہو کر۔ جب لکھنا جانور کی کھال سے آزاد ہوا، تو علم محلوں اور خانقاہوں سے بازار میں آ گیا۔",
+      "q": "paper rolls factory machine",
+      "headline": "ONE SHEET, ONE WORLD",
+      "zoom": -1
+    },
+    {
+      "text": "اور آج ہم کہتے ہیں دنیا پیپر لیس ہو گئی — مگر 2023 میں بھی چالیس کروڑ ٹن سے زیادہ کاغذ اور گتہ بنا۔",
+      "q": "stack of cardboard boxes warehouse",
+      "era": "TODAY",
+      "zoom": 1
+    },
+    {
+      "text": "اگلی مہر بند کہانی سونے کی ہے — وہ دھات جسے انسان زمین سے کھودتا ہے، پھر تجوری میں دفن کر دیتا ہے۔ اور سوال: آپ کے گھر کا سب سے پرانا کاغذ کون سا ہے؟ کمنٹ میں بتائیے۔",
+      "q": "gold bars stacked vault",
+      "zoom": -1
+    }
+  ],
+  "shorts": [
+    {
+      "phrases": [
+        1,
+        3
+      ],
+      "title": "جب ایک کتاب کے لیے جانور ذبح ہوتے تھے — کاغذ کی کہانی | The Sealed Histories",
+      "tags": "history of paper,paper history urdu,urdu documentary,history shorts urdu,kaghaz ki tareekh,تاریخ کی کہانیاں"
+    },
+    {
+      "phrases": [
+        7,
+        10
+      ],
+      "title": "تلاس کی جنگ اور کاغذ — وہ مشہور کہانی جو شاید سچ نہیں | The Sealed Histories",
+      "tags": "battle of talas,history of paper,samarkand paper,kaghaz word origin,history shorts urdu,urdu documentary"
+    }
+  ]
+}
