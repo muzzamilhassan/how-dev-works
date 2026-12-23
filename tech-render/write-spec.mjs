@@ -172,8 +172,8 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
 // Providers. Groq default model openai/gpt-oss-120b (llama-3.3-70b-versatile was retired;
 // checked 2026-12-23 with the "Verify YouTube token" workflow). gpt-oss is a reasoning model:
 // its thinking counts toward max_tokens. A longform spec is ~8k tokens of JSON plus thinking,
-// so on 2026-12-23 two of four generations ran out at 32768 with reasoning_effort medium →
-// default is now low, and the prompt asks for minified JSON. Groq's free tier allows only
+// on 2026-12-23 medium + pretty JSON ran out at 32768 twice; low wrote far-too-short specs (5 of 6
+// attempts, 15-85 beats) → default medium, and the prompt asks for minified JSON. Free tier allows only
 // 8000 tokens/minute, so after one generation the key is locked out for minutes: 429 and the
 // burst-time 413 wait for retry-after (≤ 120s, 3 tries).
 // Order: Gemini first when GEMINI_API_KEY is set (its free tier fits a whole episode), else
@@ -188,7 +188,7 @@ async function callGroq(messages) {
       body: JSON.stringify({
         model,
         messages, temperature: 0.4, max_tokens: 32768,
-        ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: process.env.GROQ_REASONING || 'low' } : {})
+        ...(model.startsWith('openai/gpt-oss') ? { reasoning_effort: process.env.GROQ_REASONING || 'medium' } : {})
       })
     });
     if ((r.status === 429 || r.status === 413) && i < 3) {

@@ -94,7 +94,7 @@ test('a failed API call is retried as a fresh attempt and never becomes a "lesso
   assert.equal(requests.length, 3);
   assert.ok(!requests[1].messages[1].content.includes('rejected'), 'API failure must not be fed back as a lesson');
   assert.match(requests[2].messages[1].content, /not complete valid JSON .*5000 chars/);
-  assert.equal(requests[0].reasoning_effort, 'low');
+  assert.equal(requests[0].reasoning_effort, 'medium');
 });
 
 test('a repair that never works gives up after 3 rounds per attempt and exits 1', () => {
