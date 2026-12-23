@@ -8,6 +8,7 @@
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
+import { audioSettings, sfxEvents, durationFrames, mixInputs, mixGraph, ffmpegGraph } from './audio.mjs';
 
 const specFile = process.argv[2];
 const RENDER = process.argv.includes('--render');
@@ -16,6 +17,7 @@ if (!specFile || !fs.existsSync(specFile)) {
   process.exit(1);
 }
 const spec = JSON.parse(fs.readFileSync(specFile, 'utf8'));
+const AUDIO = audioSettings(spec); // music bed + SFX switch (audio.mjs) — fails fast on a bad spec.audio
 
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { stdio: 'inherit', shell: process.platform === 'win32', ...opts });
@@ -92,8 +94,27 @@ if (rScript.status !== 0) {
     process.exit(rNew.status || 1);
   }
 }
+// 7. optional music bed + SFX over the narration (audio.mjs). Off → the narration wav is
+// muxed as-is, exactly as before. On → voice + ducked pad loop + cue SFX → one mix wav.
+let soundtrack = narration;
+if (AUDIO.music || AUDIO.sfx) {
+  const fps = spec.fps || 30;
+  const durS = durationFrames(spec, t, fps) / fps;
+  const events = AUDIO.sfx ? sfxEvents(spec, beats, fps, t) : [];
+  const { graph, kinds } = mixGraph({ durS, music: AUDIO.music, events });
+  const mfx = `out/${spec.id}-mixfx.txt`;
+  fs.writeFileSync(mfx, graph);
+  soundtrack = `out/${spec.id}-mix.wav`;
+  const count = (k) => events.filter((e) => e.kind === k).length;
+  console.log(`[make] audio: music ${AUDIO.music ? 'on' : 'off'} · sfx ${events.length} cues` +
+    (events.length ? ` (${kinds.map((k) => `${count(k)} ${k}`).join(', ')})` : ''));
+  if (!ffmpegGraph(mixInputs({ narration, music: AUDIO.music, kinds }), mfx, ['-map', '[out]', '-ar', '44100', soundtrack])) {
+    console.error('[make] FAILED: music/SFX mix');
+    process.exit(1);
+  }
+}
 const final = `out/${spec.id}.mp4`;
-run('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', narration,
+run('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', soundtrack,
   '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', final]);
 const durOut = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', final], { encoding: 'utf8' });
 console.log(`[make] DONE ${final} (${(parseFloat(durOut.stdout) || 0).toFixed(1)}s)`);

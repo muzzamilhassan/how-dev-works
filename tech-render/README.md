@@ -18,6 +18,42 @@ Render flags that matter (env): `CONCURRENCY` (default 1 — raise on a runner
 with free RAM), plus the Robustness Law baked in: **muted jpeg render +
 ffmpeg premix/mux** — the audio mix never runs inside the browser.
 
+## Music bed + SFX (`audio.mjs`, `make-sfx.mjs`, `sfx/`)
+
+After the narration premix, `make.mjs` can lay a quiet ambient bed and a few cue
+sounds under the voice (one extra ffmpeg pass → `out/<id>-mix.wav` → muxed):
+
+| spec | effect |
+|---|---|
+| `"audio": {"music": true, "sfx": true}` | explicit switch per layer |
+| no `audio` / a key left out | that layer defaults to **on for `longform:true`**, **off otherwise** |
+
+Both off → the narration wav is muxed exactly as before (same files, same commands).
+
+- **Assets** — `sfx/*.flac`, synthesized from math by `node make-sfx.mjs` (ffmpeg
+  lavfi `aevalsrc` + a seeded `anoisesrc`; no samples, no licences). Committed, so a
+  render never regenerates them; re-run the script only to change a sound. `pop`
+  (element appears), `whoosh` (chapter change), `tick` (typing reaches a new line),
+  `chime` (status badge / outro), `pad` (24 s stereo loop, seamless by construction —
+  every frequency is a whole number of cycles per loop).
+- **When** — `sfxEvents()` mirrors the composition's timing rules (beat start,
+  `atWord`, `STAGGER_FRAMES`, status landing, window typing span, takeaways, outro,
+  chapter starts; without chapters, a headline swap that changes the accent colour).
+  Constants are copied from `src/DiagramExplainer.tsx` — keep them in step. Density
+  cap: ≥120 ms between any two cues, same-kind cues further apart (one pop per
+  staggered cluster), and ≤ 1 cue per 1.5 s on average (low-priority cues dropped first).
+- **Levels** (`LEVELS` in `audio.mjs`) — the bed is sidechain-ducked under the voice and
+  sits **~18 dB below the speech** (the quiet end of the research's -12..-18 dB; the
+  reference channel is voice-only, audit §6); cue peaks land at ~10–15 % of the voice
+  peak. Mono sources (voice, SFX) go to both channels at full level, so the voice plays
+  exactly as loud as in a voice-only episode. An `alimiter` (auto-level off, 5 ms
+  lookahead compensated) at -0.5 dBFS only catches stray peaks. Measured on the B-tree
+  demo (real edge-tts): voice -20.5 dB RMS in speech, bed under it -38.5 dB, integrated
+  -17.0 LUFS both for the voice alone and for the final mix, peak -1.0 dBFS. Standard
+  filters only (`sidechaincompress`, `amix`, `adelay`, `afade`, `pan`, `alimiter`) —
+  works on the runner's apt ffmpeg; the `-filter_complex_script` → `-/filter_complex`
+  (ffmpeg 8+) fallback applies to this pass too.
+
 ## Spec format (see check-spec.mjs for the enforced rules)
 
 | field | what |
@@ -70,3 +106,28 @@ orders from #4096. Recurring people and IDs make abstract mechanisms concrete
 across episodes. Edit the world in that one file; `write-spec.mjs` injects it
 into the prompt. `check-spec.mjs` rejects another channel's example world
 (store, persona, order numbers — see the research audit §10).
+
+## Licensed voice (not built yet — what it would take)
+
+The narration is edge-tts: Microsoft's *unofficial* read-aloud endpoint (no key, no
+licence for commercial use, throttles bursts — hence the long backoff in `tts/tts.py`).
+The licensed drop-in is **Azure AI Speech** — the same neural voices
+(`en-US-GuyNeural` etc.), so episodes would sound the same:
+
+- **Needs**: an Azure Speech resource → `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`
+  as repo secrets; `pip install azure-cognitiveservices-speech` in the workflows.
+- **Voice choice**: keep `spec.voice` (`TTS_VOICE`) — same names; `spec.rate`
+  maps to SSML `<prosody rate="+6%">`.
+- **Cost**: neural TTS is billed per character (~US$15–16 per 1M characters
+  pay-as-you-go; free tier 0.5M chars/month — check the current price page). An
+  ~8-min episode is ~1,400 words ≈ 8–9k characters → **≈ US$0.15 per episode**;
+  the free tier alone covers ~50 episodes a month.
+- **Where it plugs in**: only `one(b)` in `tts/tts.py`. Replace the
+  `edge_tts.Communicate(...).stream()` loop with a `SpeechSynthesizer`
+  (output format `Audio24Khz48KBitRateMonoMp3`, `AudioOutputConfig(filename=out)`)
+  and collect `synthesis_word_boundary` events — `audio_offset` and `duration` are
+  in 100-ns ticks like edge-tts', so `{'w': text, 's': offset // 10**4, 'd': ...}`
+  stays the same. The output contract (`beat-NN.mp3` + `tts-durations.json` with
+  word timings) is unchanged, so `make.mjs`, captions, `atWord` and the SFX timeline
+  need no change. Pick the backend with an env switch (e.g. `TTS_BACKEND=azure`
+  when the key is set) so local runs without a key keep using edge-tts.
