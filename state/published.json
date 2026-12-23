@@ -492,6 +492,26 @@
       ],
       "artifactId": 17623279986,
       "runId": 51238069308
+    },
+    {
+      "date": "2026-12-23",
+      "title": "Why Is My Query Slow?",
+      "topic": "Why Is My Query Slow?",
+      "videoId": "7gf1OdHmGSI",
+      "publishAt": "2026-12-29T23:30:00.000Z",
+      "style": "diagram",
+      "searchPhrase": "why is my phone charging very slow",
+      "tags": [
+        "why is my phone charging very slow",
+        "power query slow refresh",
+        "why is my laptop very slow",
+        "why is my phone very slow",
+        "how dev works",
+        "Why Is My Query Slow?",
+        "programming explained",
+        "software engineering"
+      ],
+      "spec": "specs/2026-12-24-why-is-my-query-slow.json"
     }
   ]
 }

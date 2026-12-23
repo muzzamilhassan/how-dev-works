@@ -5,10 +5,16 @@
     {
       "file": "specs/2026-12-24-why-is-my-query-slow.json",
       "topic": "Why Is My Query Slow?",
-      "status": "new",
+      "status": "done",
       "longform": true,
       "generated": "2026-12-23T13:39:54.233Z",
-      "note": "hand-written (no LLM) — first publish-ready longform diagram episode; idea db-01"
+      "note": "hand-written (no LLM) — first publish-ready longform diagram episode; idea db-01",
+      "claimedAt": "2026-12-23T15:05:32.844Z",
+      "rendered": {
+        "at": "2026-12-23T15:21:00.174Z",
+        "dur": 501,
+        "videoId": "7gf1OdHmGSI"
+      }
     },
     {
       "file": "specs/2026-10-05-backend-ecosystem.json",
