@@ -1,0 +1,165 @@
+{
+  "slug": "company",
+  "voice": "ur-PK-AsadNeural",
+  "rate": "-2%",
+  "hookLines": 3,
+  "titleCard": {
+    "clip": "clips/company/p03.mp4",
+    "headline": "THE EAST INDIA COMPANY",
+    "era": "A DOCUMENTARY FILM"
+  },
+  "endCard": {
+    "headline": "THE SEALED HISTORIES",
+    "era": "نئی مہر بند کہانی ہر ہفتے"
+  },
+  "yt": {
+    "title": "East India Company — وہ کمپنی جس نے ایک ملک خرید لیا | #history",
+    "desc": "ایسٹ انڈیا کمپنی کی مکمل کہانی — کالی مرچ خریدنے نکلی ایک تجارتی کمپنی، پلاسی کا سودا، 1765 کا دیوانی پروانہ، بنگال کا قحط، اور تقریباً دو لاکھ کی فوج — یہاں تک کہ 1858 میں ہندوستان اس سے چھین لیا گیا۔\n\nThe full story of the East India Company: chartered in 1600 for the spice trade, it won Plassey in 1757 through a bribed general, took the right to tax Bengal, Bihar and Orissa in 1765 for 26 lakh rupees a year, needed a government bailout in 1772-73, built an army of around 200,000 — and lost India to the Crown in 1858.\n\nنئی قسط ہر ہفتے — The Sealed Histories\n\n📧 Business: muzzamilhassandev@gmail.com",
+    "tags": [
+      "east india company",
+      "east india company history urdu",
+      "ایسٹ انڈیا کمپنی",
+      "battle of plassey",
+      "urdu documentary",
+      "history in urdu",
+      "mir jafar",
+      "bengal famine 1770",
+      "1857 war of independence",
+      "تاریخ کی کہانیاں",
+      "company raj",
+      "mughal empire decline"
+    ]
+  },
+  "phrases": [
+    {
+      "text": "مؤرخ ولیم ڈیلرمپل کے مطابق انگریزی زبان میں آنے والے پہلے ہندوستانی لفظوں میں سے ایک تھا 'لُوٹ' — اور یہ لفظ وہاں ایک کمپنی کی وجہ سے عام ہوا۔",
+      "q": "treasure chest gold coins",
+      "zoom": 1
+    },
+    {
+      "text": "ایک کمپنی جو کالی مرچ خریدنے نکلی تھی، دو سو سال میں تقریباً دو لاکھ کی فوج رکھنے لگی — اور کروڑوں انسانوں پر حکومت کرنے لگی۔",
+      "q": "old sailing ship storm",
+      "zoom": -1
+    },
+    {
+      "text": "تو ایک تجارتی کمپنی ایک ملک کی مالک کیسے بنی؟ جواب ایک خیمے، ایک غدار، اور ایک رسید میں چھپا ہے۔",
+      "q": "old parchment wax seal",
+      "zoom": 1
+    },
+    {
+      "text": "31 دسمبر 1600 کو ملکہ الزبتھ نے لندن کے تاجروں کو شاہی پروانہ دیا — مشرق سے تجارت پر پندرہ سال کی انگریزی اجارہ داری، اور فوج رکھنے کا حق بھی۔",
+      "q": "royal wax seal document",
+      "era": "1600 — LONDON",
+      "zoom": -1
+    },
+    {
+      "text": "مگر یہ کمپنی ہندوستان کے لیے نہیں بنی تھی — اس کی نظر انڈونیشیا کی کالی مرچ پر تھی۔ وہاں ولندیزی بہت طاقتور نکلے۔",
+      "q": "black peppercorns close up",
+      "zoom": 1
+    },
+    {
+      "text": "تو 1608 میں کمپنی کا جہاز سورت کے ساحل پر لنگر انداز ہوا — اس ملک میں جو دنیا کی تقریباً ایک چوتھائی صنعتی پیداوار بناتا تھا۔",
+      "q": "Arabian Sea coast boats",
+      "era": "1608 — SURAT",
+      "zoom": -1
+    },
+    {
+      "text": "مغل اتنے طاقتور تھے کہ انگریز سفیر ٹامس رو تین سال جہانگیر کے دربار میں رہا — اور بس ایک تجارتی کوٹھی کی اجازت لے سکا۔",
+      "q": "Mughal fort red sandstone",
+      "era": "1615 — JAHANGIR'S COURT",
+      "zoom": 1
+    },
+    {
+      "text": "پھر کمپنی نے مدراس، بمبئی اور کلکتہ میں قدم جمائے — اور جب اٹھارہویں صدی میں مغل سلطنت بکھری، کمپنی کو موقع نظر آیا۔",
+      "q": "Hooghly river Kolkata",
+      "zoom": -1
+    },
+    {
+      "text": "1757 میں پلاسی کے میدان میں کلائیو کے تقریباً تین ہزار سپاہیوں کے سامنے نواب سراج الدولہ کے تقریباً پچاس ہزار تھے۔",
+      "q": "mango orchard rain",
+      "era": "1757 — PLASSEY",
+      "zoom": 1
+    },
+    {
+      "text": "مگر جنگ تلوار سے کم، سودے سے زیادہ جیتی گئی — نواب کے سپہ سالار میر جعفر سے تخت کا وعدہ کیا گیا تھا، اور اس کے گھڑسوار لڑائی سے باہر کھڑے رہے۔",
+      "q": "old cannon fort wall",
+      "headline": "THE BETRAYAL",
+      "zoom": -1
+    },
+    {
+      "text": "پھر 1765 میں وہ ہوا جسے اس کہانی کی رسید کہیے — بکسر میں شکست کے بعد مغل بادشاہ شاہ عالم نے، کلائیو کے خیمے میں، بنگال، بہار اور اڑیسہ سے ٹیکس وصول کرنے کا حق کمپنی کو دے دیا۔",
+      "q": "old scroll seal ribbon",
+      "era": "1765 — ALLAHABAD",
+      "headline": "THE RECEIPT",
+      "zoom": -1
+    },
+    {
+      "text": "بدلے میں کمپنی بادشاہ کو سالانہ چھبیس لاکھ روپے دیتی — اور تین صوبوں کی آمدنی اب ایک تجارتی کمپنی کے ہاتھ میں تھی۔",
+      "q": "old ledger book handwriting",
+      "zoom": 1
+    },
+    {
+      "text": "اس دور کے مؤرخ غلام حسین خان نے لکھا: یہ سودا اس سے بھی کم وقت میں طے ہو گیا، جتنا ایک گدھا بیچنے میں لگتا ہے۔",
+      "q": "tent interior candle",
+      "zoom": 1
+    },
+    {
+      "text": "مگر کمپنی رعایا کے سامنے نہیں، حصہ داروں کے سامنے جواب دہ تھی۔ ڈیلرمپل لکھتے ہیں کہ 1770 کے قحط میں بنگال بھاری ٹیکسوں سے مزید برباد ہوا — مرنے والوں کے اندازے بارہ لاکھ سے ایک کروڑ تک ہیں۔",
+      "q": "drought cracked earth",
+      "era": "1770 — BENGAL",
+      "zoom": -1
+    },
+    {
+      "text": "پھر عجیب موڑ: 1772 میں یہی کمپنی دیوالیہ ہونے لگی — اور پارلیمنٹ کو اسے بچانا بھی پڑا اور لگام بھی ڈالنی پڑی۔",
+      "q": "bank columns building",
+      "era": "1772 — LONDON",
+      "zoom": 1
+    },
+    {
+      "text": "چائے کی چاندی واپس لانے کے لیے کمپنی نے بنگال میں افیون اگوائی — وہی افیون جس کی خاطر چین سے جنگ لڑی گئی، جیسا چائے کی کہانی میں دیکھا۔",
+      "q": "poppy field red flowers",
+      "zoom": -1
+    },
+    {
+      "text": "1803 تک، جب کمپنی دہلی پہنچی، اس کی فوج تقریباً دو لاکھ تھی — خود برطانیہ کی فوج سے دگنی۔ اور اس کے زیادہ تر سپاہی ہندوستانی تھے۔",
+      "q": "soldiers marching boots dust",
+      "era": "1803 — DELHI",
+      "zoom": 1
+    },
+    {
+      "text": "پھر 1857 میں جنگِ آزادی چھڑی، کمپنی کے اپنے سپاہی اٹھ کھڑے ہوئے۔ یہ تحریک کچلی گئی، بہادر شاہ ظفر رنگون جلاوطن ہوئے — اور 1858 میں ہندوستان تاجِ برطانیہ کو دے دیا گیا۔",
+      "q": "Red Fort walls Delhi",
+      "era": "1857",
+      "headline": "THE END OF COMPANY RULE",
+      "zoom": -1
+    },
+    {
+      "text": "تو کیا کمپنی نے ہندوستان خریدا؟ لفظی طور پر نہیں — اس نے ایک سپہ سالار خریدا، ٹیکس کا حق خریدا، اور فوج رکھی۔ ٹالسٹائی کے لفظوں میں: ایک تجارتی کمپنی نے بیس کروڑ انسانوں کی ایک قوم کو غلام بنا لیا۔",
+      "q": "empty throne room palace",
+      "zoom": 1
+    },
+    {
+      "text": "اگلی مہر بند کہانی ان مسالوں کی ہے جن کی خاطر یہ سب شروع ہوا۔ اور آپ سے سوال: کیا آج کوئی کمپنی کسی ملک سے زیادہ طاقتور ہے؟ کمنٹ میں بتائیے۔",
+      "q": "spices market sacks colorful",
+      "zoom": -1
+    }
+  ],
+  "shorts": [
+    {
+      "phrases": [
+        1,
+        3
+      ],
+      "title": "لُوٹ — وہ لفظ جو ایک کمپنی انگریزی میں لے گئی | The Sealed Histories",
+      "tags": "east india company,history shorts urdu,urdu documentary,loot word origin,company raj,تاریخ کی کہانیاں"
+    },
+    {
+      "phrases": [
+        9,
+        10
+      ],
+      "title": "Plassey 1757 — تین ہزار نے پچاس ہزار کو کیسے ہرایا؟ ایک غدار | The Sealed Histories",
+      "tags": "battle of plassey,mir jafar,siraj ud daulah,history shorts urdu,1757,تاریخ"
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "slug": "sugar",
+  "voice": "ur-PK-AsadNeural",
+  "rate": "-2%",
+  "hookLines": 3,
+  "titleCard": {
+    "clip": "clips/sugar/p03.mp4",
+    "headline": "THE HISTORY OF SUGAR",
+    "era": "A DOCUMENTARY FILM"
+  },
+  "endCard": {
+    "headline": "THE SEALED HISTORIES",
+    "era": "نئی مہر بند کہانی ہر ہفتے"
+  },
+  "yt": {
+    "title": "History of Sugar — وہ میٹھا دانہ جس کے لیے لاکھوں انسان غلام بنائے گئے | #history",
+    "desc": "چینی کی مکمل تاریخ — نیو گنی کی جنگلی گھاس سے ہندوستان کی 'شَرکرا' تک، کیریبین کی غلامی سے کالا پانی پار کرنے والے گرمٹیا مزدوروں تک۔ ہماری 'چینی' کا نام چین پر کیوں پڑا، جبکہ چین نے چینی بنانا ہندوستان سے سیکھا؟\n\nThe full history of sugar: domesticated in New Guinea, first crystallised in ancient India, carried west by Arab growers, planted in the Caribbean by Columbus in 1493 — and paid for with the transatlantic slave trade and, after abolition, more than a million indentured Indians (girmitiya) shipped to Mauritius, Guyana, Trinidad, Natal and Fiji.\n\nنئی قسط ہر ہفتے — The Sealed Histories\n\n📧 Business: muzzamilhassandev@gmail.com",
+    "tags": [
+      "history of sugar",
+      "sugar history urdu",
+      "چینی کی تاریخ",
+      "urdu documentary",
+      "history in urdu",
+      "girmitiya history",
+      "indentured labour india",
+      "slave trade sugar",
+      "cheeni ki tareekh",
+      "تاریخ کی کہانیاں",
+      "sugar documentary",
+      "kala pani history"
+    ]
+  },
+  "phrases": [
+    {
+      "text": "جب آپ چائے میں 'چینی' مانگتے ہیں، تو لفظی طور پر آپ 'چین والی' مانگ رہے ہوتے ہیں — حالانکہ چین نے چینی بنانا ہندوستان سے سیکھا تھا۔",
+      "q": "pouring sugar into tea glass",
+      "zoom": 1
+    },
+    {
+      "text": "اور اسی میٹھے دانے کے کھیتوں کے لیے لاکھوں افریقی زنجیروں میں سمندر پار بھیجے گئے — اور بعد میں دس لاکھ سے زیادہ ہندوستانی کالا پانی پار کر گئے۔",
+      "q": "dark ocean waves storm",
+      "zoom": -1
+    },
+    {
+      "text": "تو سوال یہ ہے: ایک گھاس کا رس دنیا کی ایک بڑی تجارت — اور ایک بڑا ظلم — کیسے بن گیا؟",
+      "q": "sugarcane field wind",
+      "zoom": 1
+    },
+    {
+      "text": "کہانی تقریباً آٹھ ہزار سال پہلے نیو گنی سے شروع ہوتی ہے — جہاں انسان نے پہلی بار ایک جنگلی گھاس کاشت کی: گنا۔",
+      "q": "tropical island jungle aerial",
+      "era": "NEW GUINEA",
+      "zoom": -1
+    },
+    {
+      "text": "مگر گنے کا رس جلد خراب ہو جاتا تھا۔ پھر قدیم ہندوستان میں اسے ابال کر سخت دانوں میں بدلنا سیکھا گیا — اور سنسکرت میں ان دانوں کو کہا گیا: شَرکرا۔",
+      "q": "boiling sugarcane juice pan",
+      "era": "ANCIENT INDIA",
+      "zoom": 1
+    },
+    {
+      "text": "یہی لفظ سفر کرتا رہا — فارسی میں شَکر، عربی میں سُکّر، اور انگریزی میں شوگر۔ آپ کی شَکر اور انگریز کی شوگر دراصل ایک ہی لفظ ہیں۔",
+      "q": "brown sugar crystals macro",
+      "zoom": -1
+    },
+    {
+      "text": "سکندر کی فوج دریائے سندھ پہنچی تو اس کے امیرالبحر نیارکس نے لکھا: ہندوستان میں ایسے سرکنڈے ہیں جو شہد کی مکھیوں کے بغیر شہد بناتے ہیں۔",
+      "q": "reeds by river sunset",
+      "era": "326 BC — THE INDUS",
+      "zoom": 1
+    },
+    {
+      "text": "ساتویں صدی میں چین کے شہنشاہ تائی زونگ نے اپنے ایلچی گنگا کے کنارے بھیجے — یہ سیکھنے کہ ہندوستان میں چینی کیسے بنتی ہے۔",
+      "q": "Ganges river boats morning",
+      "era": "7TH CENTURY",
+      "zoom": -1
+    },
+    {
+      "text": "تو ہماری سفید شَکر 'چینی' کیسے کہلائی؟ یقین سے کوئی نہیں جانتا — زیادہ تر مؤرخین کا خیال ہے کہ صاف سفید شَکر کبھی چین سے آتی تھی، اور یہی نام پڑ گیا۔",
+      "q": "rock sugar crystals",
+      "zoom": 1
+    },
+    {
+      "text": "عرب اور ایرانی کاشتکار گنا مصر، سسلی اور اسپین تک لے گئے۔ مگر اصل کہانی تب شروع ہوئی جب یہ دانہ سمندر پار پہنچا — اور اس کی قیمت انسانوں نے چکائی۔",
+      "q": "old water mill stone",
+      "zoom": -1
+    },
+    {
+      "text": "1493 میں کولمبس گنے کی قلمیں کیریبین لے گیا۔ مگر گنا ظالم فصل ہے — ایک ٹن چینی کے لیے بارہ سے چودہ ٹن گنا پیسنا پڑتا تھا۔",
+      "q": "cutting sugarcane machete",
+      "era": "1493 — THE CARIBBEAN",
+      "zoom": 1
+    },
+    {
+      "text": "اتنی محنت کون کرتا؟ جواب تھا: غلامی۔ تقریباً سوا کروڑ افریقی جہازوں میں ٹھونسے گئے، اٹھارہ لاکھ کے قریب راستے میں مر گئے — اور زیادہ تر کو گنے کے کھیتوں میں جھونکا گیا۔",
+      "q": "chains on wood close up",
+      "headline": "THE PRICE OF SWEETNESS",
+      "zoom": -1
+    },
+    {
+      "text": "مگر 1791 میں سب سے امیر شَکر کالونی، سینٹ ڈومنگ کے غلام اٹھ کھڑے ہوئے — اور 1804 میں ہیٹی بنا: دنیا کی پہلی ریاست جو غلامی سے آزاد ہونے والوں نے خود بنائی۔",
+      "q": "torch fire night",
+      "era": "1791 — SAINT-DOMINGUE",
+      "zoom": -1
+    },
+    {
+      "text": "برطانوی کالونیوں میں غلامی 1834 میں قانوناً ختم ہوئی — آزاد ہونے والے کھیت چھوڑنے لگے، مگر گنا تو اب بھی کٹنا تھا۔ تو باغات کے مالکوں کی نظر پڑی ہندوستان پر۔",
+      "q": "Kolkata Hooghly river ghat",
+      "era": "1834 — CALCUTTA",
+      "zoom": 1
+    },
+    {
+      "text": "دس لاکھ سے زیادہ ہندوستانی ایک 'ایگریمنٹ' پر — اکثر انگوٹھا لگا کر — ماریشس، گیانا، ٹرینیڈاڈ، نٹال اور فجی گئے۔ ایگریمنٹ ان کی زبان پر گرمٹ بنا — اور فجی میں وہ کہلائے گرمٹیا۔",
+      "q": "thumbprint ink paper",
+      "headline": "THE GIRMITIYA",
+      "zoom": -1
+    },
+    {
+      "text": "کالا پانی پار کرنے والوں میں سے اکثر کبھی نہ لوٹے۔ آج ماریشس، فجی، ٹرینیڈاڈ اور گیانا کے بہت سے خاندان انہی گرمٹیا کی اولاد ہیں۔",
+      "q": "lonely ship horizon night",
+      "zoom": 1
+    },
+    {
+      "text": "تو راز یہ ہے: چینی کبھی سستی نہیں تھی — اس کی قیمت بس کسی اور نے ادا کی۔ ہر میٹھے دانے کے پیچھے کسی کا پسینہ تھا۔",
+      "q": "sugar cubes falling slow motion",
+      "zoom": -1
+    },
+    {
+      "text": "آج چینی بنانے میں برازیل پہلے اور بھارت دوسرے نمبر پر ہے۔ اگلی بار چائے میں چینی ڈالیں، تو یہ کہانی یاد رکھیے۔",
+      "q": "spoon stirring tea cup",
+      "era": "TODAY",
+      "zoom": 1
+    },
+    {
+      "text": "اگلی مہر بند کہانی اس کمپنی کی ہے جو کالی مرچ خریدنے نکلی تھی — اور ایک پورے ملک پر حکومت کرنے لگی۔ اور آپ سے سوال: آپ کے گھر میں چینی کہتے ہیں یا شَکر؟ کمنٹ میں بتائیے۔",
+      "q": "old sailing ship harbour",
+      "zoom": -1
+    }
+  ],
+  "shorts": [
+    {
+      "phrases": [
+        1,
+        3
+      ],
+      "title": "چینی کا مطلب 'چین والی' — مگر چین نے چینی ہندوستان سے سیکھی | The Sealed Histories",
+      "tags": "history of sugar,sugar history urdu,urdu documentary,history shorts,cheeni ki tareekh,تاریخ کی کہانیاں"
+    },
+    {
+      "phrases": [
+        14,
+        16
+      ],
+      "title": "Girmitiya — کالا پانی پار کرنے والے دس لاکھ سے زیادہ ہندوستانی | The Sealed Histories",
+      "tags": "girmitiya,indentured labour india,kala pani,history shorts urdu,urdu documentary,mauritius fiji history"
+    }
+  ]
+}

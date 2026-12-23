@@ -1,0 +1,170 @@
+{
+  "slug": "time",
+  "voice": "ur-PK-AsadNeural",
+  "rate": "-2%",
+  "hookLines": 3,
+  "titleCard": {
+    "clip": "clips/time/p03.mp4",
+    "headline": "THE HISTORY OF TIME",
+    "era": "A DOCUMENTARY FILM"
+  },
+  "endCard": {
+    "headline": "THE SEALED HISTORIES",
+    "era": "نئی مہر بند کہانی ہر ہفتے"
+  },
+  "yt": {
+    "title": "History of Clocks — وہ گھڑی جس نے سمندر کا راز کھولا | #history",
+    "desc": "گھڑی کی مکمل تاریخ — مصر کی دھوپ گھڑی، ہندوستان کی 'گھٹِکا' جس سے لفظ گھڑی بنا، الجزری کی ہاتھی گھڑی، ایک بڑھئی جس نے سمندر میں مقام معلوم کرنے کا مسئلہ حل کیا، اور وہ ایٹمی گھڑیاں جو آج آپ کے فون کا نقشہ چلاتی ہیں۔\n\nThe full history of time: Egyptian sundials and water clocks, India's ghatika (the origin of the word ghari), al-Jazari's elephant clock, Huygens' pendulum, the longitude problem and John Harrison's H4, railway time, Greenwich in 1884, Indian and Pakistan Standard Time, the atomic second — and why GPS depends on Einstein.\n\nنئی قسط ہر ہفتے — The Sealed Histories\n\n📧 Business: muzzamilhassandev@gmail.com",
+    "tags": [
+      "history of time",
+      "history of clocks urdu",
+      "گھڑی کی تاریخ",
+      "longitude problem",
+      "john harrison h4",
+      "urdu documentary",
+      "history in urdu",
+      "pakistan standard time history",
+      "al jazari elephant clock",
+      "تاریخ کی کہانیاں",
+      "atomic clock gps",
+      "ghari ki tareekh"
+    ]
+  },
+  "phrases": [
+    {
+      "text": "آپ کی کلائی پر بندھی 'گھڑی' کا نام ایک پرانے برتن سے آیا ہے — پانی پر تیرتا ایک کٹورا، جو ہر چوبیس منٹ میں ایک بار ڈوب جاتا تھا۔",
+      "q": "brass bowl floating in water",
+      "zoom": 1
+    },
+    {
+      "text": "اور 1707 کی ایک رات، انگلستان کے ساحل کے قریب چودہ سو سے دو ہزار ملاح ڈوب گئے — کیونکہ ان کے جہاز رانوں کو معلوم ہی نہ تھا کہ وہ کہاں ہیں۔",
+      "q": "rocky coast waves crashing night",
+      "zoom": -1
+    },
+    {
+      "text": "تو انسان نے وقت پر کیسے قابو پایا؟ اور ایک گھڑی نے سمندر کا سب سے بڑا مسئلہ کیسے حل کیا؟",
+      "q": "old clock gears close up",
+      "zoom": 1
+    },
+    {
+      "text": "تین ہزار سال سے زیادہ پہلے مصر میں سائے سے وقت ناپا جاتا تھا — اور رات کے لیے پانی کی گھڑیاں بنیں۔",
+      "q": "sundial shadow time lapse",
+      "era": "ANCIENT EGYPT",
+      "zoom": -1
+    },
+    {
+      "text": "ہندوستان میں اسے کہتے تھے گھٹِکا: ایک کٹورا جو پانی پر تیرتا اور چوبیس منٹ میں ڈوب جاتا، دن میں ساٹھ بار۔ اسی سے بنا لفظ: گھڑی۔",
+      "q": "copper bowl water close up",
+      "era": "ANCIENT INDIA",
+      "zoom": 1
+    },
+    {
+      "text": "1206 کے قریب مسلمان انجینئر الجزری نے اپنی کتاب میں پانی سے چلنے والی شاندار ہاتھی گھڑی بیان کی — مشینی وقت کا ایک کرشمہ۔",
+      "q": "brass gears mechanism",
+      "era": "1206 — AL-JAZARI",
+      "zoom": -1
+    },
+    {
+      "text": "پھر یورپ میں گراریوں والی گھڑیاں آئیں، مگر ان میں روز پندرہ منٹ تک کا فرق آ جاتا۔ 1656 میں ہائیگنز نے پینڈولم والی گھڑی بنائی، اور فرق سیکنڈوں میں آ گیا۔",
+      "q": "pendulum clock swinging",
+      "era": "1656 — THE PENDULUM",
+      "zoom": 1
+    },
+    {
+      "text": "مگر ڈولتے جہاز پر پینڈولم قابلِ بھروسا نہیں تھا — اور سمندر میں وقت ہی مقام ہے۔",
+      "q": "ship rolling in waves deck",
+      "zoom": -1
+    },
+    {
+      "text": "زمین ہر گھنٹے پندرہ درجے گھومتی ہے۔ جہاز پر گھر کا ٹھیک وقت اور مقامی دوپہر معلوم ہو، تو فرق بتا دیتا ہے کہ آپ کتنا مشرق یا مغرب میں ہیں۔",
+      "q": "globe spinning",
+      "headline": "TIME IS POSITION",
+      "zoom": 1
+    },
+    {
+      "text": "برسوں کے حادثوں کے بعد 1714 میں برطانوی پارلیمنٹ نے بیس ہزار پاؤنڈ تک کا انعام رکھا — طول بلد، یعنی سمندر میں مشرق مغرب کا مقام، معلوم کرنے پر۔",
+      "q": "old parchment quill writing",
+      "era": "1714 — THE PRIZE",
+      "zoom": -1
+    },
+    {
+      "text": "یہ انعام جیتنے نکلا ایک بڑھئی، جان ہیریسن۔ 1761 میں اس کی چوتھی سمندری گھڑی، ایچ فور، اکیاسی دن کے سفر پر جمیکا گئی۔",
+      "q": "wood workshop carpenter tools",
+      "era": "1761 — JAMAICA",
+      "zoom": 1
+    },
+    {
+      "text": "اور روزانہ کی معلوم کمی بیشی کا حساب لگا کر صرف پانچ سیکنڈ کے قریب پیچھے نکلی — یعنی مقام میں تقریباً دو میل کی غلطی۔",
+      "q": "pocket watch close up ticking",
+      "zoom": -1
+    },
+    {
+      "text": "مگر بورڈ کو یقین نہ آیا — وہ ثبوت چاہتا تھا کہ ایسی گھڑی دوسرے کاریگر بھی بنا سکیں۔ دوسرا امتحان ہوا، پھر برسوں کی بحث۔",
+      "q": "elderly hands holding pocket watch",
+      "zoom": 1
+    },
+    {
+      "text": "آخر ہیریسن کو بادشاہ سے فریاد کرنی پڑی — اسے کل ملا کر تئیس ہزار پاؤنڈ کے قریب ملے، مگر باقاعدہ انعام کبھی نہیں ملا۔",
+      "q": "old documents wax seal",
+      "zoom": -1
+    },
+    {
+      "text": "پھر ریل آئی، اور نیا مسئلہ: ہر شہر کی اپنی دوپہر۔ لندن کا وقت باتھ سے گیارہ منٹ آگے تھا — اور ٹائم ٹیبل الجھ گئے۔",
+      "q": "steam train station vintage",
+      "era": "1840 — RAILWAY TIME",
+      "zoom": -1
+    },
+    {
+      "text": "1884 میں واشنگٹن میں دو درجن سے زیادہ ملک جمع ہوئے، اور بائیس نے گرینچ کے حق میں ووٹ دیا — کیونکہ زیادہ تر جہاز پہلے ہی گرینچ کے نقشے استعمال کرتے تھے۔",
+      "q": "world map vintage",
+      "era": "1884 — WASHINGTON",
+      "zoom": 1
+    },
+    {
+      "text": "ہمارے ہاں بھی وقت کی جنگ چلی: انڈین اسٹینڈرڈ ٹائم 1906 میں آیا، مگر بمبئی 1955 تک اپنا وقت رکھتا رہا۔ 1951 میں مغربی پاکستان نے گرینچ سے پانچ اور مشرقی پاکستان نے چھ گھنٹے آگے کا وقت اپنایا۔",
+      "q": "old clock tower city",
+      "era": "1906 — 1955",
+      "zoom": -1
+    },
+    {
+      "text": "1967 میں سیکنڈ آسمان سے آزاد ہوا — اب یہ سیزیم ایٹم کی نو ارب سے کچھ زیادہ دھڑکنیں ہے، اور بہترین سیزیم گھڑیاں دس کروڑ سال میں صرف ایک سیکنڈ کا فرق کرتی ہیں۔",
+      "q": "laboratory laser blue light",
+      "era": "1967 — THE ATOMIC SECOND",
+      "zoom": 1
+    },
+    {
+      "text": "اور یہی گھڑیاں آپ کے فون کو راستہ دکھاتی ہیں: جی پی ایس سیٹلائٹ کی گھڑیوں کو آئن اسٹائن کے نظریۂ اضافیت کے مطابق درست نہ کیا جائے، تو نقشہ روز گیارہ کلومیٹر سے زیادہ بھٹک جائے۔",
+      "q": "smartphone map navigation",
+      "headline": "THE CLOCKS IN THE SKY",
+      "zoom": -1
+    },
+    {
+      "text": "تو انسان نے وقت پر کیسے قابو پایا؟ ایک ڈوبتے کٹورے، ایک بڑھئی کی ضد، اور ایٹم کی دھڑکن سے۔ اگلی بار نقشہ آپ کا گھر ڈھونڈے، تو یاد رکھیے۔",
+      "q": "city night traffic timelapse",
+      "zoom": 1
+    },
+    {
+      "text": "اگلی مہر بند کہانی کافی کی ہے — وہ کالا مشروب جس نے دنیا کو جگا دیا۔ اور سوال: آپ گھڑی پانچ منٹ آگے رکھتے ہیں یا بالکل ٹھیک؟ کمنٹ میں بتائیے۔",
+      "q": "coffee beans roasting",
+      "zoom": -1
+    }
+  ],
+  "shorts": [
+    {
+      "phrases": [
+        1,
+        3
+      ],
+      "title": "گھڑی کا نام ایک ڈوبتے کٹورے سے؟ | The Sealed Histories",
+      "tags": "history of time,ghari word origin,history of clocks urdu,history shorts urdu,urdu documentary,تاریخ کی کہانیاں"
+    },
+    {
+      "phrases": [
+        18,
+        19
+      ],
+      "title": "آپ کا جی پی ایس آئن اسٹائن کے بغیر بھٹک جائے | The Sealed Histories",
+      "tags": "gps relativity,atomic clock,einstein gps,history shorts urdu,science urdu,تاریخ"
+    }
+  ]
+}

@@ -29,7 +29,10 @@ if (w > h) {
   process.exit(0);
 }
 
-for (const [n, sh] of S.shorts.entries()) {
+// spans resolved by build-episode.mjs (phrase-based shorts → real seconds); legacy start/end otherwise
+const spansFile = path.join(HERE, 'public', 'shorts-' + slug + '.json');
+const spans = fs.existsSync(spansFile) ? JSON.parse(fs.readFileSync(spansFile, 'utf8')) : S.shorts;
+for (const [n, sh] of spans.entries()) {
   const src = path.join(ROOT, 'out', 'urdu-episodes', slug + '.mp4');
   const out = path.join(ROOT, 'out', 'urdu-episodes', `${slug}-short-${String(n + 1).padStart(2, '0')}.mp4`);
   const r = spawnSync(ffmpeg, ['-y', '-v', 'error', '-ss', String(sh.start), '-t', String(sh.end - sh.start),

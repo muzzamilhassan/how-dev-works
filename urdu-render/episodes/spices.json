@@ -1,0 +1,153 @@
+{
+  "slug": "spices",
+  "voice": "ur-PK-AsadNeural",
+  "rate": "-2%",
+  "hookLines": 3,
+  "titleCard": {
+    "clip": "clips/spices/p03.mp4",
+    "headline": "THE HISTORY OF SPICES",
+    "era": "A DOCUMENTARY FILM"
+  },
+  "endCard": {
+    "headline": "THE SEALED HISTORIES",
+    "era": "نئی مہر بند کہانی ہر ہفتے"
+  },
+  "yt": {
+    "title": "History of Spices — وہ ذائقہ جس کے لیے سمندروں میں خون بہا | #history",
+    "desc": "مسالوں کی مکمل تاریخ — کیرالہ کی کالی مرچ جس پر روم کا سونا لٹتا تھا، واسکو ڈے گاما کا سفر، بانڈا جزیروں کا قتلِ عام، اور وہ صلح جس میں نیو یارک ایک طرف رہا اور جائفل کا ایک جزیرہ دوسری طرف۔\n\nThe full history of spices: Kerala's black pepper and Rome's complaint about gold flowing to India, the middlemen who multiplied prices, Vasco da Gama's 1498 voyage to Calicut, the Dutch conquest of the Banda Islands for nutmeg in 1621, the 1667 Treaty of Breda (England kept Manhattan, the Dutch kept Run) — and how the monopoly finally broke.\n\nنئی قسط ہر ہفتے — The Sealed Histories\n\n📧 Business: muzzamilhassandev@gmail.com",
+    "tags": [
+      "history of spices",
+      "spice trade history urdu",
+      "مسالوں کی تاریخ",
+      "black pepper history",
+      "vasco da gama calicut",
+      "banda islands nutmeg",
+      "urdu documentary",
+      "history in urdu",
+      "kerala pepper",
+      "تاریخ کی کہانیاں",
+      "spice route",
+      "run island manhattan"
+    ]
+  },
+  "phrases": [
+    {
+      "text": "دو ہزار سال پہلے ایک رومی مصنف نے شکایت کی: ہندوستان ہر سال ہماری سلطنت سے کم از کم پانچ کروڑ سکے کھینچ لیتا ہے۔ اور اس تجارت کے دل میں تھی — کالی مرچ۔",
+      "q": "black peppercorns macro",
+      "zoom": 1
+    },
+    {
+      "text": "اور انہی ذائقوں کی خاطر ایک کمپنی نے کچھ جزیرے ایسے اجاڑے کہ تقریباً پندرہ ہزار میں سے صرف ہزار کے قریب لوگ وہاں باقی بچے۔",
+      "q": "dark jungle mist",
+      "zoom": -1
+    },
+    {
+      "text": "تو سوال یہ ہے: آپ کی ہنڈیا کے چند دانوں کے لیے سلطنتیں کیوں لڑ پڑیں؟",
+      "q": "garam masala spices bowls",
+      "zoom": 1
+    },
+    {
+      "text": "کالی مرچ کیرالہ کے جنگلوں کی بیل ہے۔ رومی جہاز مون سون کی ہوا پکڑ کر ہندوستان آتے — ایک ہی مصری بندرگاہ سے ہر سال تقریباً ایک سو بیس جہاز۔",
+      "q": "black pepper vine plantation",
+      "era": "KERALA",
+      "zoom": -1
+    },
+    {
+      "text": "کیرالہ کی بندرگاہ موزیرس سے چلنے والے ایک جہاز کا سامان، ایک قدیم دستاویز کے مطابق، تقریباً بانوے لاکھ رومی سکوں کا تھا۔ ایک جہاز — ایک خزانہ۔",
+      "q": "Kerala coast fishing boats",
+      "era": "MUZIRIS",
+      "zoom": 1
+    },
+    {
+      "text": "رومی مصنف پلینی حیران تھا: اس مرچ میں تیکھے پن کے سوا ہے کیا؟ اور پھر بھی ہم اسے ہندوستان سے منگواتے ہیں!",
+      "q": "ancient roman gold coins",
+      "zoom": -1
+    },
+    {
+      "text": "قرونِ وسطیٰ کے لندن میں ایک پاؤنڈ کالی مرچ ایک مستری کی سوا دو دن کی مزدوری کے برابر تھی — کیونکہ راستے کا ہر ہاتھ قیمت بڑھاتا تھا، اور یورپ پہنچتے پہنچتے دام دس سے سو گنا ہو جاتے تھے۔",
+      "q": "medieval market spices",
+      "era": "1438 — LONDON",
+      "zoom": 1
+    },
+    {
+      "text": "تو پرتگال نے بیچ کے دلالوں سے جان چھڑانے کا فیصلہ کیا۔ 1497 میں واسکو ڈے گاما چار جہاز اور تقریباً ایک سو ستر آدمی لے کر افریقہ کے گرد نکلا۔",
+      "q": "tall ship sails ocean",
+      "era": "1497 — LISBON",
+      "zoom": -1
+    },
+    {
+      "text": "مئی 1498 میں وہ کالی کٹ پہنچا — جہاں عرب اور مقامی مسلمان تاجر پہلے ہی مرچ کا کاروبار کر رہے تھے۔ اس کے آدمی نے کہا: ہم عیسائیوں اور مسالوں کی تلاش میں آئے ہیں۔",
+      "q": "Kerala coast sunset boats",
+      "era": "1498 — CALICUT",
+      "zoom": 1
+    },
+    {
+      "text": "ایک سو ستر میں سے صرف پچپن کے قریب زندہ لوٹے۔ مگر مسالوں نے اتنا بڑا منافع دیا کہ یورپ کی دوسری طاقتیں بھی سمندر میں کود پڑیں۔",
+      "q": "ship in storm",
+      "zoom": -1
+    },
+    {
+      "text": "1600 میں انگریزوں کی ایسٹ انڈیا کمپنی بنی، 1602 میں ولندیزی کمپنی۔ اور سب کی نظر چند ننھے جزیروں پر تھی — بانڈا — جو اُس وقت دنیا میں جائفل کا واحد گھر تھے۔",
+      "q": "nutmeg fruit open mace",
+      "era": "THE BANDA ISLANDS",
+      "headline": "THE NUTMEG WAR",
+      "zoom": 1
+    },
+    {
+      "text": "1621 میں ولندیزی گورنر جنرل یان پیٹرزون کوئن نے بانڈا فتح کیا۔ تقریباً پندرہ ہزار کی آبادی میں سے صرف ہزار کے قریب جزیروں پر باقی رہے — کئی مؤرخین اسے نسل کشی کہتے ہیں۔",
+      "q": "old fort ruins tropical",
+      "era": "1621 — BANDA",
+      "zoom": -1
+    },
+    {
+      "text": "پھر 1667 میں عجیب صلح ہوئی: جو جس کے قبضے میں ہے، اسی کا رہے گا۔ انگریزوں کے پاس رہا نیو ایمسٹرڈیم — آج کا نیو یارک — اور ولندیزیوں کے پاس ننھا جزیرہ رن، جس کے جائفل کے درخت وہ پہلے ہی کاٹ چکے تھے۔",
+      "q": "Manhattan skyline aerial",
+      "era": "1667 — BREDA",
+      "zoom": 1
+    },
+    {
+      "text": "مگر بیج قید نہیں رہتے۔ ایک فرانسیسی منتظم لونگ اور جائفل کے پودے چھپا کر ماریشس لے گیا، اور بانڈا پر قبضے کے بعد انگریز جائفل کے پودے سری لنکا اور گریناڈا تک لے گئے۔ آہستہ آہستہ اجارہ داری ٹوٹ گئی۔",
+      "q": "nutmeg seedling plant",
+      "zoom": -1
+    },
+    {
+      "text": "تو راز یہ ہے: اکثر کہا جاتا ہے کہ مسالے سڑا ہوا گوشت چھپانے کے لیے تھے — مگر وہ گوشت سے کہیں مہنگے تھے۔ مسالے دولت تھے، اور طاقت۔",
+      "q": "spices market sacks colorful",
+      "zoom": 1
+    },
+    {
+      "text": "آج بھارت دنیا میں سب سے زیادہ مسالے اگاتا، کھاتا اور بیچتا ہے — مگر کالی مرچ میں اب پہلا نمبر ویتنام کا ہے۔ آپ کی ہنڈیا کا گرم مسالا انہی سمندری جنگوں کا وارث ہے۔",
+      "q": "Indian spice market colourful",
+      "era": "TODAY",
+      "zoom": -1
+    },
+    {
+      "text": "مگر ان سفروں کا ایک اور دشمن تھا: سمندر۔ ملاح جان لیتے تھے کہ وہ کتنا شمال یا جنوب میں ہیں — مگر یہ نہیں کہ کتنا مشرق یا مغرب میں۔ اسی لاعلمی نے کئی جہاز ڈبوئے۔",
+      "q": "ship sailing at night stars",
+      "zoom": 1
+    },
+    {
+      "text": "اگلی مہر بند کہانی وقت کی ہے — اور اس گھڑی کی جس نے سمندر کا یہ راز کھولا۔ اور آپ سے سوال: آپ کے کچن میں کون سا مسالہ کبھی ختم نہیں ہوتا؟ کمنٹ میں بتائیے۔",
+      "q": "old pocket watch close up",
+      "zoom": -1
+    }
+  ],
+  "shorts": [
+    {
+      "phrases": [
+        1,
+        3
+      ],
+      "title": "کالی مرچ — جس پر روم کا سونا لٹتا تھا | The Sealed Histories",
+      "tags": "history of spices,black pepper history,kerala pepper,history shorts urdu,urdu documentary,تاریخ کی کہانیاں"
+    },
+    {
+      "phrases": [
+        12,
+        13
+      ],
+      "title": "نیو یارک یا جائفل کا جزیرہ؟ — 1667 کی عجیب صلح | The Sealed Histories",
+      "tags": "run island,manhattan nutmeg,banda islands,treaty of breda,history shorts urdu,تاریخ"
+    }
+  ]
+}

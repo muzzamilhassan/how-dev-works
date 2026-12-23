@@ -53,6 +53,11 @@ jobs:
           IN_PRIVACY: ${{ inputs.privacy }}
         run: node urdu-render/pick-episode.mjs "$IN_SCRIPT" "$IN_UPLOAD" "$IN_PRIVACY"
 
+      - name: 🔎 Validate episode script (fails in seconds, not after the render)
+        if: ${{ env.SKIP != 'true' }}
+        run: node check-episode.mjs "$SCRIPT"
+        working-directory: urdu-render
+
       - name: 📦 ffmpeg + edge-tts + remotion deps
         if: ${{ env.SKIP != 'true' }}
         run: |

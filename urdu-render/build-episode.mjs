@@ -3,6 +3,8 @@
 // Script schema (see episodes/salt.json):
 //   slug, voice?, rate?, titleCard? {clip, headline, era}, endCard? {headline, era},
 //   phrases: [{ text, q (clip search), headline?, era?, zoom? (+1/-1) }]
+//   shorts: [{ phrases: [from, to] (1-based, inclusive — timed from the real TTS), title, tags }]
+//           (legacy: { start, end } in absolute timeline seconds; check-episode.mjs validates)
 // Pipeline: TTS (python tts.py, edge-tts) → clips (fetch-clips.mjs --script, Pexels/Pixabay)
 //           → props.json → `npx remotion render DocShort` (concurrency 1 — parallel
 //           OffthreadVideo extraction races to black frames).
@@ -67,6 +69,7 @@ const chunkCaptions = (text, ms, words) => {
 };
 
 const scenes = [];
+const phraseScene = []; // phrase index → its scene (for phrase-based short spans)
 let cur = 0;
 const push = (s) => { scenes.push({ ...s, start: Math.round(cur * 100) / 100 }); cur += s.dur; };
 S.phrases.forEach((p, i) => {
@@ -80,6 +83,7 @@ S.phrases.forEach((p, i) => {
     captions: chunkCaptions(p.text, ms, byI.get(i + 1)?.words),
     zoomDir: p.zoom || (i % 2 === 0 ? 1 : -1),
   });
+  phraseScene[i] = scenes[scenes.length - 1];
   if (i + 1 === (S.hookLines || 2) && S.titleCard) {   // title sting lands AFTER the hook
     push({ video: S.titleCard.clip || 'clips/' + slug + '/p01.mp4', headline: S.titleCard.headline, era: S.titleCard.era || '', dur: 2.6, audio: null, captions: [], zoomDir: -1 });
   }
@@ -106,10 +110,23 @@ if (r.status !== 0) { console.error('FAIL: render'); process.exit(1); }
 // can't be ffmpeg-cut into 9:16, so re-render each short natively from the
 // same timeline via the DocShort composition (--frames keeps absolute audio).
 const FPS = 30;
-for (const [n, sh] of (S.shorts || []).entries()) {
+// A short names its phrases ([from, to], 1-based) and gets its seconds from the REAL
+// timeline — hand-typed seconds only match after a render (and include the title card).
+const shortSpan = (sh) => {
+  if (Array.isArray(sh.phrases)) {
+    const [from, to] = sh.phrases;
+    const s0 = phraseScene[from - 1], s1 = phraseScene[to - 1];
+    if (!s0 || !s1 || from > to) { console.error('FAIL: short phrases out of range: ' + JSON.stringify(sh.phrases)); process.exit(1); }
+    return { start: s0.start, end: Math.round((s1.start + s1.dur) * 100) / 100 };
+  }
+  return { start: sh.start, end: sh.end };
+};
+const spans = (S.shorts || []).map(shortSpan);
+fs.writeFileSync(path.join(PUB, 'shorts-' + slug + '.json'), JSON.stringify(spans)); // cut-shorts.mjs reads these
+for (const [n, sh] of spans.entries()) {
   const out = path.resolve(HERE, '..', 'out', 'urdu-episodes', `${slug}-short-${String(n + 1).padStart(2, '0')}.mp4`);
   const a = Math.round(sh.start * FPS), b = Math.round(sh.end * FPS);
-  log(`short ${n + 1}: native vertical render frames ${a}-${b} (${sh.end - sh.start}s)`);
+  log(`short ${n + 1}: native vertical render frames ${a}-${b} (${Math.round((sh.end - sh.start) * 10) / 10}s)`);
   const rs = spawnSync('npx', ['remotion', 'render', 'remotion/index.ts', 'DocShort', out,
     `--props=${propsFile}`, `--frames=${a}-${b}`, '--concurrency=1', '--timeout=240000', '--port=3495', '--crf=21'], spawnOpts);
   if (rs.status !== 0) { console.error('FAIL: short render ' + (n + 1)); process.exit(1); }

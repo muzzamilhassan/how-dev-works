@@ -1,4 +1,12 @@
 {
-  "queue": ["episodes/tea.json"],
-  "done": ["episodes/salt.json"]
+  "queue": [
+    "episodes/tea.json",
+    "episodes/sugar.json",
+    "episodes/company.json",
+    "episodes/spices.json",
+    "episodes/time.json"
+  ],
+  "done": [
+    "episodes/salt.json"
+  ]
 }
