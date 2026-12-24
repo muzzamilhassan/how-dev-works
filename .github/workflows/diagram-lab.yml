@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install renderers (graphviz, plantuml, D2, mermaid-cli, diagrams)
         run: |
@@ -49,7 +49,7 @@ jobs:
       - name: List outputs (board naming check)
         run: ls -la diagram-lab/out/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: diagrams
           path: diagram-lab/out/

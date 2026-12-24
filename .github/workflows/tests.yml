@@ -57,9 +57,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -77,9 +77,9 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -98,9 +98,9 @@ jobs:
       run:
         working-directory: tech-render
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -115,7 +115,7 @@ jobs:
       # Remotion keeps its Chrome Headless Shell in node_modules/.remotion; npm ci wipes
       # node_modules, so restore it AFTER the install (keyed on the lockfile = Remotion version)
       - name: 🗄️ Cache Chrome Headless Shell
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: tech-render/node_modules/.remotion
           key: remotion-browser-${{ runner.os }}-${{ hashFiles('tech-render/package-lock.json') }}
@@ -128,7 +128,7 @@ jobs:
 
       - name: 📎 Keep the smoke still
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: smoke-still
           path: tech-render/out/smoke/still.png
