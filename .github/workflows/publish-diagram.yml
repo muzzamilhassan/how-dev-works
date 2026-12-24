@@ -64,7 +64,7 @@ jobs:
       - name: 📦 Install render + upload stack
         run: |
           cd tech-render && npm ci --no-audit --no-fund
-          pip install edge-tts
+          pip install edge-tts==7.4.2   # exact pin: Microsoft breaks old clients (fixed in 7.3.0)
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           cd ..
           npm ci --no-audit --no-fund   # exact versions from package-lock.json
