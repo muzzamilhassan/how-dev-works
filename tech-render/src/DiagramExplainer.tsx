@@ -11,6 +11,7 @@ import {
 } from "remotion";
 import { MONO, SANS } from "./fonts";
 import { CAPTION, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSize } from "./textFit";
+import { planStage, union, type Box, type SafeArea, type StageEl, type StagePlan } from "./stage";
 
 // Spec-driven diagram explainer — the whole video comes from props.spec
 // (see specs/*.json + check-spec.mjs). One composition renders ANY topic:
@@ -185,8 +186,13 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   const { fps, durationInFrames } = useVideoConfig();
   const spec = props.spec;
   const beats = props.beats;
+  // camera + focus dimming plan: a pure function of spec + beat timings (see stage.ts)
+  const stage = React.useMemo(
+    () => (beats.length && spec ? buildStage(spec, beats, fps) : null),
+    [spec, beats, fps]
+  );
 
-  if (!beats.length || !spec) {
+  if (!beats.length || !spec || !stage) {
     return <AbsoluteFill style={{ backgroundColor: BG }} />;
   }
 
@@ -271,6 +277,9 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   }
   const emphasis = (text?: string): number =>
     spokenNow.size ? Math.max(0, ...labelKeys(text).map((k) => spokenNow.get(k) ?? 0)) : 0;
+
+  // focus dimming (stage.ts): 0..1 per element; saying an element's name lifts its dim
+  const dimOf = (key: string, label?: string): number => stage.dimAt(key, frame) * (1 - emphasis(label));
 
   const edgeColors = Array.from(new Set(["cyan", ...edges.map((e) => e.color || "cyan")]));
 
@@ -597,7 +606,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 pathLength={1}
                 strokeDasharray={e.dash ? "0.045 0.03" : 1}
                 strokeDashoffset={1 - draw}
-                opacity={0.95 * alive}
+                opacity={0.95 * alive * (1 - EDGE_DIM * dimOf(`e:${e.id}`, e.label))}
                 markerEnd={`url(#arr-${e.color || "cyan"})`}
                 style={{ filter: `drop-shadow(0 0 6px ${c}66)` }}
               />
@@ -617,7 +626,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 reverse={e.flow.reverse === true}
                 age={frame - st.start}
                 cycle={Math.max(8, Math.round(FLOW_TRAVERSE_S * fps))}
-                alpha={st.alpha}
+                alpha={st.alpha * (1 - EDGE_DIM * dimOf(`e:${e.id}`, e.label))}
               />
             );
           })}
@@ -631,6 +640,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           const s = pop(edgeF(e) + 14) * alive;
           const c = col(e.color);
           const em = emphasis(e.label);
+          const ld = dimOf(`e:${e.id}`, e.label);
           // sized to its text (MONO advance × chars), centred on lx/ly
           const cw = chipWidth(e.label);
           return (
@@ -647,7 +657,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 whiteSpace: "nowrap",
                 textAlign: "center",
                 transform: `scale(${0.7 + 0.3 * s})`,
-                opacity: s,
+                opacity: s * (1 - EDGE_DIM * ld),
                 fontFamily: MONO,
                 fontSize: CHIP.font,
                 fontWeight: 700,
@@ -678,6 +688,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           const flash = Math.max(flash0, act.glow);
           const c = col(p.color || spec.accentPerBeat?.[p.beat]);
           const panelScale = (0.72 + 0.28 * s) * (0.9 + 0.1 * alive) * act.scale;
+          const dim = dimOf(`p:${p.id}`, p.title);
           if (p.kind && p.kind !== "card")
             return (
               <WindowPanel
@@ -692,6 +703,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 opacity={s * alive}
                 flash={flash}
                 accent={c}
+                dim={dim}
               />
             );
           // text sized to fit the card (see textFit.ts) — an old spec's narrow card shrinks
@@ -775,6 +787,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                   ) : null}
                 </div>
               ) : null}
+              <DimVeil dim={dim} />
             </div>
           );
         })}
@@ -796,6 +809,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             const alive = life(p); // a status lives and leaves with its panel
             if (alive <= 0) return null;
             const s = pop(at) * alive;
+            const sd = 1 - PILL_DIM * dimOf(`p:${p.id}`, p.title);
             const c = TONE[st.tone ?? "info"] ?? TONE.info;
             const size = statusSize(st.t);
             return (
@@ -812,7 +826,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                   textAlign: "center",
                   transform: `scale(${0.5 + 0.5 * s})`,
                   transformOrigin: "right center",
-                  opacity: s,
+                  opacity: s * sd,
                   fontFamily: MONO,
                   fontSize: STATUS.font,
                   fontWeight: 700,
@@ -853,6 +867,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               transform={`scale(${(0.72 + 0.28 * s) * (0.9 + 0.1 * alive)})`}
               opacity={s * alive}
               glow={glow}
+              dim={dimOf(`c:${ct.id}`, ct.label)}
             />
           );
         })}
@@ -881,6 +896,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               pop={pop(at)}
               alive={alive}
               emphasis={emphasis}
+              dim={dimOf(`m:${cm.id}`)}
             />
           );
         })}
@@ -1022,6 +1038,133 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   );
 };
 
+// ---------- focus dimming veil
+// Out-of-focus elements are dimmed with an opaque-colour veil (background-coloured, partly
+// transparent) laid over them — not CSS filter/opacity on the element, so cards stay opaque
+// over the grid and nothing costs a filter pass on GPU-less CI runners.
+const VEIL = 0.58; // veil alpha at full dim → content at ~42% brightness
+const EDGE_DIM = 0.6; // edges / chips / flow dots: opacity × (1 − EDGE_DIM·dim)
+const PILL_DIM = 0.55; // status pills follow their panel
+const DimVeil: React.FC<{ dim: number; radius?: number }> = ({ dim, radius }) =>
+  dim > 0.001 ? (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        borderRadius: radius,
+        background: `rgba(10, 14, 22, ${(VEIL * Math.min(1, dim)).toFixed(3)})`,
+        pointerEvents: "none",
+      }}
+    />
+  ) : null;
+
+// ---------- stage plan (camera + focus dimming, see stage.ts)
+// Every diagram element as a box with its lifetime and the beats it acts on. Statuses and
+// edge labels only widen the camera box; their dim follows their panel / edge.
+const SAFE = { x0: 80, y0: 150, x1: 1840, y1: 920, minS: 1, maxS: 1.6 };
+const SAFE_HOOK_TOP = 340; // hook typewriter box sits at y 250–320
+const SAFE_BADGES_TOP = 225; // job badge strip sits at y 168–212
+const SAFE_TAKEAWAYS_BOTTOM = 650; // takeaway rows start at y 690
+const SAFE_TAKEAWAYS_MIN_S = 0.6; // a full diagram may shrink to clear the takeaways
+
+const pathBox = (d: string): Box | null => {
+  const sp = samplePath(d);
+  if (sp.len <= 0) return null;
+  const pts = Array.from({ length: 33 }, (_, i) => sp.at((sp.len * i) / 32));
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const m = 8; // stroke + arrowhead
+  return { x0: Math.min(...xs) - m, y0: Math.min(...ys) - m, x1: Math.max(...xs) + m, y1: Math.max(...ys) + m };
+};
+
+export const buildStage = (spec: Spec, beats: Beat[], fps: number): StagePlan => {
+  const startF = (b: number) => Math.round(((beats[b]?.startMs ?? 0) / 1000) * fps);
+  const panels = spec.panels ?? [];
+  const els: StageEl[] = [];
+  const range = (a: number, n: number) => Array.from({ length: Math.max(1, n) }, (_, i) => a + i);
+  for (const p of panels) {
+    const sts = (spec.statuses ?? []).filter((s) => s.panel === p.id);
+    els.push({
+      key: `p:${p.id}`,
+      beat: p.beat,
+      end: endBeat(spec, p),
+      box: { x0: p.x, y0: p.y, x1: p.x + p.w, y1: p.y + p.h },
+      focus: [
+        ...(p.kind && p.kind !== "card" ? range(p.beat, Math.floor(p.typeBeats ?? 1)) : [p.beat]),
+        ...sts.map((s) => s.beat),
+      ],
+      major: true,
+    });
+    for (const s of sts) {
+      const size = statusSize(s.t);
+      const x1 = p.x + p.w + STATUS.gapX;
+      els.push({
+        key: `s:${p.id}@${s.beat}`,
+        beat: Math.max(p.beat, s.beat),
+        end: endBeat(spec, p),
+        box: { x0: x1 - size.w, y0: p.y - STATUS.rise, x1, y1: p.y - STATUS.rise + size.h },
+        focus: [s.beat],
+        major: false,
+      });
+    }
+  }
+  for (const e of spec.edges ?? []) {
+    const boxes: Box[] = [];
+    const pb = pathBox(e.path);
+    if (pb) boxes.push(pb);
+    if (e.label && typeof e.lx === "number" && typeof e.ly === "number") {
+      const cw = chipWidth(e.label);
+      boxes.push({ x0: e.lx - cw / 2, y0: e.ly - CHIP.h / 2, x1: e.lx + cw / 2, y1: e.ly + CHIP.h / 2 });
+    }
+    const box = union(boxes);
+    if (!box) continue;
+    const fb = e.flow?.beat ?? e.beat;
+    const fu = e.flow?.until ?? fb + 1;
+    els.push({
+      key: `e:${e.id}`,
+      beat: e.beat,
+      end: endBeat(spec, e),
+      box,
+      focus: [e.beat, ...(e.flow ? range(fb, fu - fb) : [])],
+      major: false,
+    });
+  }
+  for (const c of spec.counters ?? []) {
+    const { w, h } = counterLayout(c);
+    els.push({ key: `c:${c.id}`, beat: c.beat, end: endBeat(spec, c), box: { x0: c.x, y0: c.y, x1: c.x + w, y1: c.y + h }, focus: [c.beat], major: true });
+  }
+  for (const cm of spec.compares ?? []) {
+    els.push({
+      key: `m:${cm.id}`,
+      beat: cm.beat,
+      end: endBeat(spec, cm),
+      box: { x0: cm.x, y0: cm.y, x1: cm.x + cm.w, y1: cm.y + compareHeight(cm) },
+      focus: [cm.beat, ...(cm.rowBeats ?? [])],
+      major: true,
+    });
+  }
+  const badges = spec.badges ?? [];
+  const takeawaysAt = (spec.takeaways ?? []).length ? spec.takeawaysBeat ?? beats.length - 1 : Infinity;
+  const badgeFade = spec.badgeFadeBeat ?? panels[0]?.beat ?? beats.length;
+  const safe = (b: number): SafeArea => {
+    const s = { ...SAFE };
+    if (spec.hook && b <= spec.hook.beat) s.y0 = Math.max(s.y0, SAFE_HOOK_TOP);
+    if (badges.length && b >= badges[0].beat && b < badgeFade) s.y0 = Math.max(s.y0, SAFE_BADGES_TOP);
+    if (b >= takeawaysAt) {
+      s.y1 = SAFE_TAKEAWAYS_BOTTOM;
+      s.minS = SAFE_TAKEAWAYS_MIN_S;
+    }
+    return s;
+  };
+  return planStage({
+    els,
+    nBeats: beats.length,
+    startF,
+    sceneStarts: spec.scenes ? (spec.chapters ?? []).map((c) => c.beat) : [],
+    safe,
+  });
+};
+
 // ---------- window panels (kind: terminal | browser | phone)
 // A fake UI window that is the stage of the explanation: the real command, request or app
 // screen, its `lines` typing in over the beat it pops on (or `typeBeats` beats).
@@ -1049,6 +1192,7 @@ type WindowPanelProps = {
   opacity: number;
   flash: number;
   accent: string;
+  dim: number;
 };
 
 // how many characters of `lines` are visible at `frame` — deterministic, no state
@@ -1090,6 +1234,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
   opacity,
   flash,
   accent,
+  dim,
 }) => {
   const lines = p.lines ?? [];
   let left = typedChars(lines, frame, fps, beats, p.beat, popF, p.typeBeats ?? 1);
@@ -1175,6 +1320,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
             );
           })}
         </div>
+        <DimVeil dim={dim} />
       </div>
     );
   }
@@ -1247,6 +1393,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
             ) : null
           )}
         </div>
+        <DimVeil dim={dim} />
       </div>
     );
   }
@@ -1350,6 +1497,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
           }}
         />
       </div>
+      <DimVeil dim={dim} />
     </div>
   );
 };
@@ -1548,7 +1696,8 @@ const CounterChip: React.FC<{
   transform: string;
   opacity: number;
   glow: number;
-}> = ({ c, progress, color, transform, opacity, glow }) => {
+  dim: number;
+}> = ({ c, progress, color, transform, opacity, glow, dim }) => {
   const { dec, slots, label, w, h } = counterLayout(c);
   const v = progress >= 1 ? c.to : c.from + (c.to - c.from) * progress;
   const L = COUNTER.lineH;
@@ -1632,6 +1781,7 @@ const CounterChip: React.FC<{
           {label}
         </div>
       ) : null}
+      <DimVeil dim={dim} radius={12.5} />
     </div>
   );
 };
@@ -1743,8 +1893,10 @@ const PanelIcon: React.FC<{ name: IconName; size?: number }> = ({ name, size = 2
 // ---------- active state: the panel being talked about breathes
 // Active while its own beat plays (fades in after the pop, out over the last frames before
 // the next beat) or while its title is spoken. `glow` feeds the same border/shadow as the pop
-// flash (merged by max), `scale` is a ≤1.2% slow pulse — calm next to the pop spring.
+// flash (merged by max), `scale` lifts it 3% plus a ≤0.8% slow pulse — calm next to the pop
+// spring. Everything else on screen may be dimmed meanwhile (stage.ts / DimVeil).
 const BREATH_FRAMES = 72; // 2.4 s per breath at 30 fps
+const ACTIVE_LIFT = 0.03;
 const activeGlow = (
   frame: number,
   popF: number,
@@ -1762,7 +1914,8 @@ const activeGlow = (
   const act = Math.max(inBeat, spoken);
   if (act <= 0) return { glow: 0, scale: 1 };
   const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * (frame - popF)) / BREATH_FRAMES);
-  return { glow: act * (0.28 + 0.22 * breath), scale: 1 + 0.012 * act * breath };
+  // the panel being talked about stands a little forward (+3%) and breathes on top of that
+  return { glow: act * (0.28 + 0.22 * breath), scale: 1 + ACTIVE_LIFT * act + 0.008 * act * breath };
 };
 
 // ---------- edges wait for their panels
@@ -1874,6 +2027,8 @@ export type SpecCompare = {
 };
 const COMPARE = { gap: 56, padY: 10, head: 46, rowH: 40, padX: 16, font: 15, titleFont: 18 };
 const COMPARE_DEFAULT = { left: "amber", right: "cyan" };
+const compareHeight = (cm: Pick<SpecCompare, "left" | "right">): number =>
+  2 * WIN_BORDER + 2 * COMPARE.padY + COMPARE.head + Math.max(cm.left.rows.length, cm.right.rows.length) * COMPARE.rowH;
 
 type CompareBlockProps = {
   cm: SpecCompare;
@@ -1883,8 +2038,9 @@ type CompareBlockProps = {
   pop: number;
   alive: number;
   emphasis: (t?: string) => number;
+  dim: number;
 };
-const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, alive, emphasis }) => {
+const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, alive, emphasis, dim }) => {
   const n = rowF.length;
   const colW = (cm.w - COMPARE.gap) / 2;
   const h = 2 * WIN_BORDER + 2 * COMPARE.padY + COMPARE.head + n * COMPARE.rowH;
@@ -1905,6 +2061,7 @@ const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, 
           padding: `${COMPARE.padY}px 0`,
           display: "flex",
           flexDirection: "column",
+          position: "relative",
         }}
       >
         <div
@@ -1968,6 +2125,7 @@ const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, 
             </div>
           );
         })}
+        <DimVeil dim={dim} radius={12.5} />
       </div>
     );
   };
