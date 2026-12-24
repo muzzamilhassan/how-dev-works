@@ -672,8 +672,7 @@
               1
             ]
           },
-          "tone": "ok",
-          "note": "digest match"
+          "tone": "ok"
         }
       ]
     },
@@ -908,8 +907,7 @@
           "highlight": [
             0,
             1
-          ],
-          "note": "hash wins point lookup"
+          ]
         },
         {
           "beat": 81,
@@ -917,8 +915,7 @@
           "highlight": [
             2,
             3
-          ],
-          "note": "hash cannot range scan"
+          ]
         }
       ]
     },
