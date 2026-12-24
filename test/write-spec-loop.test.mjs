@@ -21,7 +21,7 @@ function setup(replies, env = {}) {
   const work = tmpDir('hdw-ws-');
   const mock = tmpDir('hdw-mock-');
   dirs.push(work, mock);
-  for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs', 'chapter-spec.mjs', 'layout.mjs', 'src/textFit.ts', 'src/codeLayout.ts', 'checks/code.mjs']) { fs.mkdirSync(path.dirname(path.join(work, f)), { recursive: true }); fs.copyFileSync(path.join(RENDER, f), path.join(work, f)); }
+  for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs', 'chapter-spec.mjs', 'layout.mjs', 'src/textFit.ts', 'src/codeLayout.ts', 'checks/code.mjs', 'checks/data.mjs', 'src/elements/dataLayout.ts']) { fs.mkdirSync(path.dirname(path.join(work, f)), { recursive: true }); fs.copyFileSync(path.join(RENDER, f), path.join(work, f)); }
   writeJson(path.join(work, 'specs', 'index.json'), { specs: [] });
   // null = no reply file → the mock answers HTTP 500 for that call
   // { __status, __body } = a scripted HTTP error for that call

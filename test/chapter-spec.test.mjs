@@ -106,7 +106,7 @@ test('a chapter request carries the arc and its own goal, not the other chapters
 test('write-spec SPEC_MODE=chapters: outline → one request per chapter → merged spec passes', () => {
   const { outline, chapters } = split(SPEC);
   const work = tmpDir('hdw-wsc-'); const mock = tmpDir('hdw-mockc-'); dirs.push(work, mock);
-  for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs', 'chapter-spec.mjs', 'layout.mjs', 'src/textFit.ts', 'src/codeLayout.ts', 'checks/code.mjs']) { fs.mkdirSync(path.dirname(path.join(work, f)), { recursive: true }); fs.copyFileSync(path.join(RENDER, f), path.join(work, f)); }
+  for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs', 'chapter-spec.mjs', 'layout.mjs', 'src/textFit.ts', 'src/codeLayout.ts', 'checks/code.mjs', 'checks/data.mjs', 'src/elements/dataLayout.ts']) { fs.mkdirSync(path.dirname(path.join(work, f)), { recursive: true }); fs.copyFileSync(path.join(RENDER, f), path.join(work, f)); }
   writeJson(path.join(work, 'specs', 'index.json'), { specs: [] });
   // chapter 2's first reply is one sentence short → retried with the reason
   const short = clone(chapters[1]); short.beats = short.beats.slice(1);

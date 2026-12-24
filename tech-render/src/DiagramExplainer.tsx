@@ -15,6 +15,7 @@ import { CAPTION, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSi
 import { planStage, union, type Box, type Cam, type SafeArea, type StageEl, type StagePlan } from "./stage";
 import { CodeBlock } from "./elements/CodeBlock"; // panel kind "code"
 import { asCodePanel, codeFocusBeats } from "./codeLayout";
+import { DataPanel, dataFocusBeats, isDataKind } from "./elements/DataPanel";
 const STILL_CAM: Cam = { tx: 0, ty: 0, s: 1 };
 
 // Spec-driven diagram explainer — the whole video comes from props.spec
@@ -787,6 +788,26 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 dim={dim}
               />
             );
+          // data-structure panels (kind table/array/tree/bars) — see src/elements/
+          if (isDataKind(p.kind))
+            return (
+              <DataPanel
+                key={p.id}
+                p={p}
+                frame={frame}
+                fps={fps}
+                popF={appearF(p)}
+                timing={{
+                  at: (b, w) => (typeof w === "number" ? wordF(b, w) : startF(b)),
+                  beatEndF: (b) => startF(b) + Math.round(((beats[b]?.ms ?? 0) / 1000) * fps),
+                }}
+                transform={`translate(${sceneShift(p, appearF(p)).toFixed(2)}px, ${rise.toFixed(2)}px) scale(${panelScale})`}
+                opacity={Math.min(1, s) * alive}
+                flash={flash}
+                accent={c}
+                dim={dim}
+              />
+            );
           if (p.kind && p.kind !== "card")
             return (
               <WindowPanel
@@ -1175,6 +1196,7 @@ export const buildStage = (spec: Spec, beats: Beat[], fps: number): StagePlan =>
       box: { x0: p.x, y0: p.y, x1: p.x + p.w, y1: p.y + p.h },
       focus: [
         ...(p.kind && p.kind !== "card" ? range(p.beat, Math.floor(p.typeBeats ?? 1)) : [p.beat]),
+        ...dataFocusBeats(p),
         ...sts.map((s) => s.beat),
         ...codeFocusBeats(p), // code panel steps
       ],

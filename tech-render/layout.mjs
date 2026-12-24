@@ -26,6 +26,7 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { CARD, CHIP, STATUS, sansBoldWidth, monoWidth, statusSize, chipWidth } from './src/textFit.ts';
 import { codeNeeds } from './src/codeLayout.ts';
+import { isDataKind, dataPanelSize } from './src/elements/dataLayout.ts';
 
 const W = 1920;
 const H = 1080;
@@ -126,6 +127,12 @@ function panelSize(p) {
   if (kind === 'code') {
     const need = codeNeeds(p);
     const w = hasW ? p.w : ceilTo(need.w + 12), h = hasH ? p.h : ceilTo(need.h + 4);
+    return { w, h, maxW: w, maxH: h, fill: [!hasW && 'w', !hasH && 'h'].filter(Boolean) };
+  }
+  // data panels (table/array/tree/bars): the size dataLayout (shared by renderer + checker) needs
+  if (isDataKind(kind)) {
+    const need = dataPanelSize(p);
+    const w = hasW ? p.w : ceilTo(need.w + 8), h = hasH ? p.h : ceilTo(need.h + 4);
     return { w, h, maxW: w, maxH: h, fill: [!hasW && 'w', !hasH && 'h'].filter(Boolean) };
   }
   if (WINDOW_KINDS.includes(kind) || Array.isArray(p.lines)) {

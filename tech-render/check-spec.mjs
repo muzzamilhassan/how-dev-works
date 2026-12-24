@@ -4,6 +4,7 @@
 import fs from 'fs';
 import { BANNED_EXAMPLE_TERMS } from './universe.mjs';
 import { checkCodePanel } from './checks/code.mjs'; // kind "code" (code walkthrough)
+import { DATA_KINDS, checkDataPanels } from './checks/data.mjs';
 
 // ===== TYPE METRICS: the renderer's own measurement module ===================================
 // Card, status-pill and edge-chip sizes come from src/textFit.ts — the same functions
@@ -108,7 +109,7 @@ if (spec.takeawaysBeat) checkBeat('takeawaysBeat', spec.takeawaysBeat);
 // windowNeeds() mirrors the GEOMETRY CONTRACT in src/DiagramExplainer.tsx (TERM/BROW/PHONE,
 // WIN_BORDER, MONO_ADV) — keep in step. Lines that would not fit are an error with the size
 // needed, never a silent clip. Sans width (titles in browser/phone) is a safe overestimate.
-const KINDS = ['card', 'terminal', 'browser', 'phone', 'code'];
+const KINDS = ['card', 'terminal', 'browser', 'phone', 'code', ...DATA_KINDS];
 const MAX_LINES = 12;
 const MAX_LINE_CHARS = 60;
 const MONO_ADV = 0.6;
@@ -142,6 +143,7 @@ const checkWindow = (w, p) => {
     errors.push(`${w}: kind "${p.kind}" not in ${KINDS.join('/')}`);
     return;
   }
+  if (DATA_KINDS.includes(p.kind)) return; // table/array/tree/bars: checks/data.mjs
   const isWin = p.kind !== undefined && p.kind !== 'card';
   if (!isWin) {
     for (const k of ['lines', 'url', 'typeBeats'])
@@ -212,6 +214,7 @@ const rects = [];
   rects.push({ id: p.id, ...p });
   useColor(w, p.color);
 });
+checkDataPanels({ spec, errors, warns, lifetime, checkAtWord, W, CAPTION_TOP }); // data-structure panels
 // overlap only matters while both are on screen — scenes may reuse the same space
 for (let i = 0; i < rects.length; i++)
   for (let j = i + 1; j < rects.length; j++) {

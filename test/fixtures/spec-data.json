@@ -1,0 +1,515 @@
+{
+  "id": "fixture-data",
+  "title": "Data elements demo",
+  "longform": false,
+  "scenes": true,
+  "layoutVersion": 2,
+  "voice": "en-US-GuyNeural",
+  "rate": "+6%",
+  "accentPerBeat": [
+    "red",
+    "red",
+    "red",
+    "cyan",
+    "cyan",
+    "cyan",
+    "amber",
+    "amber",
+    "amber",
+    "green",
+    "green",
+    "green"
+  ],
+  "chapters": [
+    {
+      "beat": 0,
+      "label": "FULL SCAN"
+    },
+    {
+      "beat": 3,
+      "label": "THE B-TREE"
+    },
+    {
+      "beat": 6,
+      "label": "BINARY SEARCH"
+    },
+    {
+      "beat": 9,
+      "label": "THE PROOF"
+    }
+  ],
+  "headlines": [
+    {
+      "beat": 0,
+      "parts": [
+        {
+          "t": "Without an index, read "
+        },
+        {
+          "t": "every row.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 3,
+      "parts": [
+        {
+          "t": "Three pages to "
+        },
+        {
+          "t": "key 42.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 6,
+      "parts": [
+        {
+          "t": "Halve the range "
+        },
+        {
+          "t": "every step.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 9,
+      "parts": [
+        {
+          "t": "Same query, "
+        },
+        {
+          "t": "600 times faster.",
+          "tint": true
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "id": "query",
+      "title": "QUERY",
+      "sub": "user id equals 42",
+      "icon": "user",
+      "x": 110,
+      "y": 330,
+      "w": 420,
+      "h": 130,
+      "beat": 0,
+      "color": "red"
+    },
+    {
+      "id": "orders",
+      "kind": "table",
+      "title": "orders · table heap",
+      "x": 760,
+      "y": 230,
+      "w": 720,
+      "h": 470,
+      "beat": 0,
+      "atWord": 5,
+      "columns": [
+        "id",
+        "user_id",
+        "item",
+        "total"
+      ],
+      "rows": [
+        [
+          "4091",
+          "17",
+          "Bun Stack",
+          "12.40"
+        ],
+        [
+          "4092",
+          "8",
+          "Fries",
+          "3.10"
+        ],
+        [
+          "4093",
+          "42",
+          "Bun Stack",
+          "12.40"
+        ],
+        [
+          "4094",
+          "23",
+          "Shake",
+          "4.80"
+        ],
+        [
+          "4095",
+          "5",
+          "Fries",
+          "3.10"
+        ],
+        [
+          "4096",
+          "42",
+          "Fries",
+          "3.10"
+        ],
+        [
+          "4097",
+          "31",
+          "Bun Stack",
+          "12.40"
+        ],
+        [
+          "4098",
+          "12",
+          "Shake",
+          "4.80"
+        ]
+      ],
+      "steps": [
+        {
+          "beat": 1,
+          "scan": true,
+          "highlight": {
+            "rows": [
+              2,
+              5
+            ]
+          },
+          "tone": "warn",
+          "note": "reads all 8 rows"
+        },
+        {
+          "beat": 2,
+          "highlight": {
+            "cols": [
+              1
+            ],
+            "cells": [
+              [
+                2,
+                1
+              ],
+              [
+                5,
+                1
+              ]
+            ]
+          },
+          "tone": "ok",
+          "note": "2 rows match"
+        }
+      ]
+    },
+    {
+      "id": "btree",
+      "kind": "tree",
+      "title": "index on user_id · B-tree",
+      "x": 410,
+      "y": 230,
+      "w": 1100,
+      "h": 400,
+      "beat": 3,
+      "root": "r",
+      "nodes": [
+        {
+          "id": "r",
+          "keys": [
+            30,
+            60
+          ],
+          "children": [
+            "a",
+            "b",
+            "c"
+          ]
+        },
+        {
+          "id": "a",
+          "keys": [
+            10,
+            20
+          ],
+          "children": [
+            "a1",
+            "a2",
+            "a3"
+          ]
+        },
+        {
+          "id": "b",
+          "keys": [
+            40,
+            50
+          ],
+          "children": [
+            "b1",
+            "b2",
+            "b3"
+          ]
+        },
+        {
+          "id": "c",
+          "keys": [
+            70,
+            85
+          ]
+        },
+        {
+          "id": "a1",
+          "keys": [
+            3,
+            8
+          ]
+        },
+        {
+          "id": "a2",
+          "keys": [
+            12,
+            17
+          ]
+        },
+        {
+          "id": "a3",
+          "keys": [
+            23,
+            28
+          ]
+        },
+        {
+          "id": "b1",
+          "keys": [
+            33,
+            37
+          ]
+        },
+        {
+          "id": "b2",
+          "keys": [
+            41,
+            42,
+            45
+          ]
+        },
+        {
+          "id": "b3",
+          "keys": [
+            52,
+            57
+          ]
+        }
+      ],
+      "steps": [
+        {
+          "beat": 4,
+          "path": [
+            "r",
+            "b",
+            "b2"
+          ],
+          "found": 42,
+          "tone": "info",
+          "note": "3 page reads"
+        },
+        {
+          "beat": 5,
+          "path": [
+            "r",
+            "a",
+            "a2"
+          ],
+          "found": 17,
+          "note": "any key: 3 hops"
+        }
+      ]
+    },
+    {
+      "id": "ids",
+      "kind": "array",
+      "title": "sorted user ids · one leaf page",
+      "x": 400,
+      "y": 270,
+      "w": 1120,
+      "h": 290,
+      "beat": 6,
+      "cells": [
+        3,
+        8,
+        12,
+        17,
+        23,
+        28,
+        33,
+        37,
+        41,
+        42,
+        45,
+        52,
+        57,
+        70
+      ],
+      "steps": [
+        {
+          "beat": 7,
+          "pointers": [
+            {
+              "at": 0,
+              "label": "lo"
+            },
+            {
+              "at": 6,
+              "label": "mid"
+            },
+            {
+              "at": 13,
+              "label": "hi"
+            }
+          ],
+          "highlight": [
+            6
+          ],
+          "note": "33 < 42 → right"
+        },
+        {
+          "beat": 7,
+          "atWord": 6,
+          "pointers": [
+            {
+              "at": 7,
+              "label": "lo"
+            },
+            {
+              "at": 10,
+              "label": "mid"
+            },
+            {
+              "at": 13,
+              "label": "hi"
+            }
+          ],
+          "highlight": [
+            10
+          ],
+          "note": "45 > 42 → left"
+        },
+        {
+          "beat": 8,
+          "pointers": [
+            {
+              "at": 7,
+              "label": "lo"
+            },
+            {
+              "at": 9,
+              "label": "mid"
+            },
+            {
+              "at": 9,
+              "label": "hi"
+            }
+          ],
+          "highlight": [
+            9
+          ],
+          "tone": "ok",
+          "note": "found 42"
+        }
+      ]
+    },
+    {
+      "id": "lat",
+      "kind": "bars",
+      "title": "query time · same table",
+      "unit": "ms",
+      "x": 460,
+      "y": 300,
+      "w": 1000,
+      "h": 250,
+      "beat": 9,
+      "bars": [
+        {
+          "label": "seq scan",
+          "value": 1200,
+          "color": "red"
+        },
+        {
+          "label": "index scan",
+          "value": 2,
+          "color": "green"
+        },
+        {
+          "label": "index-only",
+          "value": 0.4,
+          "color": "cyan"
+        }
+      ],
+      "steps": [
+        {
+          "beat": 10,
+          "highlight": [
+            1
+          ],
+          "tone": "ok",
+          "note": "600x faster"
+        },
+        {
+          "beat": 11,
+          "highlight": [
+            0
+          ]
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "q-orders",
+      "path": "M 530 395 L 760 395",
+      "beat": 0,
+      "atWord": 5,
+      "color": "red",
+      "label": "scan",
+      "lx": 645,
+      "ly": 365
+    }
+  ],
+  "beats": [
+    {
+      "text": "Without an index, the database opens the orders table."
+    },
+    {
+      "text": "It reads every row from the first to the last, checking the user id."
+    },
+    {
+      "text": "Only two rows match, but all eight were read to find them."
+    },
+    {
+      "text": "An index keeps the user ids sorted in a tree of pages."
+    },
+    {
+      "text": "To find user forty two it reads the root, one inner page, and one leaf."
+    },
+    {
+      "text": "Any other key takes the same three hops down the tree."
+    },
+    {
+      "text": "Inside the leaf page, the keys sit in sorted order."
+    },
+    {
+      "text": "Binary search checks the middle key, then throws away half the range."
+    },
+    {
+      "text": "Two more checks and the pointer lands on forty two."
+    },
+    {
+      "text": "Here is the same query timed both ways on the real table."
+    },
+    {
+      "text": "The full scan takes twelve hundred milliseconds, the index takes two."
+    },
+    {
+      "text": "That gap only grows as the table grows."
+    }
+  ]
+}

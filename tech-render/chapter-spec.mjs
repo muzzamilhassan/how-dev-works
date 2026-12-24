@@ -30,7 +30,7 @@ minified JSON (one line, no fences):
 {"beats":["narration sentence", ...exactly the requested count],
  "panels":[...], "edges":[...], "statuses":[...], "counters":[...], "compares":[...], "layout": <optional {"dir":"TB"}>}
 Element shapes and rules are the ones above (panels, windows, edges, flow, statuses, counters, compares), with:
-- "beat" (and until, flow.beat, flow.until, rowBeats, code steps[].beat) count from 0 = this chapter's FIRST sentence.
+- "beat" (and until, flow.beat, flow.until, rowBeats, steps[].beat of code/data panels) count from 0 = this chapter's FIRST sentence.
 - A panel or compare pops on beat 0 or 1. Something new (panel, edge, status, counter) appears at least every
   4 beats — the picture moves with the words. 2-6 panels, 1-8 edges, 0-4 statuses, 0-2 counters.
 - No "keep" (the next chapter gets a fresh canvas). Edges and statuses only refer to panels in THIS chapter.
