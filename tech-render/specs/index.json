@@ -1,7 +1,19 @@
 {
-  "updated": "2026-12-23T13:39:54.233Z",
+  "updated": "2026-12-24T15:59:20.678Z",
   "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
+    {
+      "file": "specs/2026-12-24-how-ssh-actually-works.json",
+      "topic": "How SSH Actually Works",
+      "status": "done",
+      "longform": true,
+      "generated": "2026-12-24T15:45:00.000Z",
+      "note": "AI-written (groq gpt-oss-120b) — first AI spec to pass; test render only, never uploaded",
+      "rendered": {
+        "at": "2026-12-24T16:05:00.000Z",
+        "dur": 390
+      }
+    },
     {
       "file": "specs/2026-12-24-why-is-my-query-slow.json",
       "topic": "Why Is My Query Slow?",

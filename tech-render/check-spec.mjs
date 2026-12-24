@@ -13,6 +13,7 @@ const errors = [];
 const warns = [];
 const W = 1920;
 const H = 1080;
+const CAPTION_TOP = H - 140;       // karaoke captions sit below this line — nothing may cover them
 const COLORS = ['cyan', 'amber', 'green', 'violet', 'red', 'orange', 'pink'];
 const TONES = ['ok', 'err', 'warn', 'info'];
 // panel icons — same set as IconName in src/DiagramExplainer.tsx
@@ -172,7 +173,7 @@ const rects = [];
     if (typeof v !== 'number' || v < 60 || v > max) errors.push(`${w}: ${k}=${v} implausible (60–${max})`);
   }
   if (p.x + p.w > W) errors.push(`${w}: x+w=${p.x + p.w} overflows width`);
-  if (p.y + p.h > H - 140) warns.push(`${w}: y+h=${p.y + p.h} enters caption band (keep above y≈940)`);
+  if (p.y + p.h > CAPTION_TOP) errors.push(`${w}: y+h=${p.y + p.h} enters the caption band (captions would be hidden) — keep y+h ≤ ${CAPTION_TOP}: move it up or make it shorter`);
   checkLife(w, p);
   checkAtWord(w, p);
   checkWindow(w, p);
@@ -322,7 +323,7 @@ if (spec.counters !== undefined && !Array.isArray(spec.counters)) errors.push('c
   if (!numsOk || typeof c.x !== 'number' || typeof c.y !== 'number') return;
   const size = counterSize(c);
   if (c.x + size.w > W) errors.push(`${w}: chip is ${size.w}px wide, x+w=${c.x + size.w} overflows the 1920 canvas — move it left (x ≤ ${W - size.w})`);
-  if (c.y + size.h > H - 140) warns.push(`${w}: y+h=${c.y + size.h} enters caption band (keep above y≈940)`);
+  if (c.y + size.h > CAPTION_TOP) errors.push(`${w}: chip y+h=${c.y + size.h} enters the caption band (captions would be hidden) — move it up (y ≤ ${CAPTION_TOP - size.h})`);
   counterRects.push({ id: c.id, x: c.x, y: c.y, w: size.w, h: size.h, beat: c.beat, until: c.until, keep: c.keep });
 });
 // counters must not sit on a panel or another counter while both are on screen
@@ -435,7 +436,7 @@ const cmpIds = new Set();
     if (cm.w < nw) errors.push(`${w}: needs w ≥ ${nw} for its longest row/title (has ${cm.w}) — widen it or shorten the text`);
     if (cm.x + cm.w > W) errors.push(`${w}: x+w=${cm.x + cm.w} overflows width ${W}`);
     if (cm.y + nh > H) errors.push(`${w}: y+h=${cm.y + nh} overflows height ${H} (h=${nh} for ${cm.left.rows.length} rows)`);
-    else if (cm.y + nh > H - 140) warns.push(`${w}: y+h=${cm.y + nh} enters caption band (keep above y≈940; h=${nh})`);
+    else if (cm.y + nh > CAPTION_TOP) errors.push(`${w}: y+h=${cm.y + nh} enters the caption band (captions would be hidden) — move it up (y ≤ ${CAPTION_TOP - nh}) or use fewer rows (h=${nh})`);
     // overlap with panels while both on screen
     if (Number.isInteger(cm.beat)) {
       const [c0, c1] = lifetime(cm);

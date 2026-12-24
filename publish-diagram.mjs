@@ -108,7 +108,7 @@ async function main() {
   if (typeof topicArg !== 'string' || !topicArg.trim()) topicArg = (process.env.INPUT_TOPIC || '').trim();
   const specArg = (typeof arg('spec', '') === 'string' ? arg('spec', '') : '').trim();
 
-  const index = loadJson(INDEX_FILE, { specs: [] });
+  let index = loadJson(INDEX_FILE, { specs: [] });
 
   // Crash latch: a killed run (timeout, cancel, runner loss) leaves its spec in
   // status:"rendering" forever and the picker below only takes "new" — the episode
@@ -179,7 +179,10 @@ async function main() {
       notify('How Dev Works - GAP', 'write-spec failed for "' + topicArg + '" — check GROQ_API_KEY / GEMINI_API_KEY.');
       throw new Error('write-spec failed');
     }
+    // write-spec registered the new spec on disk: work on THAT ledger from here on — every
+    // saveJson below writes `index`, and the copy loaded before generation lacks the entry
     const fresh = loadJson(INDEX_FILE, { specs: [] });
+    index = fresh;
     entry = fresh.specs.find((s) => (s.topic || '').toLowerCase() === topicArg.toLowerCase() && s.status === 'new')
          || fresh.specs.find((s) => s.status === 'new');
     if (!entry) throw new Error('write-spec did not register a spec');

@@ -88,6 +88,20 @@ jobs:
           if [ -n "$IN_SPEC" ]; then args+=(--spec "$IN_SPEC"); fi
           node publish-diagram.mjs "${args[@]}"
 
+      # a test/demo render never reaches YouTube — keep the finished video on the run
+      # (Summary → Artifacts) so it can be watched before anything goes public
+      - name: 📼 Keep the test render (downloadable for 7 days)
+        if: ${{ success() && (inputs.test == 'true' || inputs.demo == 'true') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-render
+          path: |
+            tech-render/out/*.mp4
+            !tech-render/out/*-silent.mp4
+          retention-days: 7
+          if-no-files-found: warn
+          compression-level: 0
+
       - name: 💾 Commit state
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}

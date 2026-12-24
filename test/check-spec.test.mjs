@@ -64,6 +64,7 @@ const FAILURES = [
   ['edge outlives the panel it starts on', (s) => { s.edges[0].keep = true; }, /edges\[0\]\(e-api-db\): start point .* touches no panel that is on screen for the whole edge/],
   ['unknown color', (s) => { panel(s, 'db').color = 'teal'; }, /color "teal" not in/],
   ['panel overflows the frame', (s) => { panel(s, 'db').x = 1800; }, /x\+w=2040 overflows width/],
+  ['panel covers the captions', (s) => { panel(s, 'term').y = 820; }, /panels\[2\]\(term\): y\+h=980 enters the caption band .* keep y\+h ≤ 940/],
   ['duplicate panel id', (s) => { panel(s, 'db').id = 'api'; s.statuses = []; s.edges = []; }, /duplicate id/],
 ];
 
