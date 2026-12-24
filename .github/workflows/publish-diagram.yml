@@ -6,6 +6,10 @@ name: Publish diagram episode (render → YouTube)
 # NO YouTube upload. The old quarry-render publish.yml is untouched.
 
 on:
+  schedule:
+    # same Tue/Fri slot as publish.yml — only ONE of the two runs it, chosen by the repo
+    # variable LONG_LANE (see the job's if:). Scheduled runs use the auto topic + AI spec.
+    - cron: '30 23 * * 2,5'
   workflow_dispatch:
     inputs:
       topic:
@@ -31,6 +35,11 @@ concurrency:
 
 jobs:
   publish:
+    # LONG_LANE=diagram → this lane owns the Tue/Fri schedule; otherwise only manual runs
+    if: ${{ github.event_name != 'schedule' || vars.LONG_LANE == 'diagram' }}
+    permissions:
+      contents: write     # state commit (checkout falls back to github.token without the PAT)
+      actions: write      # fallback: start the classic lane when a scheduled run fails
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -68,6 +77,7 @@ jobs:
         run: node tools/trend-radar.mjs || echo "::warning::trend radar failed — proceeding with existing bank"
 
       - name: 🎬 Render + upload
+        id: render
         env:
           INPUT_TOPIC: ${{ inputs.topic }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
@@ -124,6 +134,18 @@ jobs:
             [ -n "$NTFY_TOPIC" ] && curl -s -H "Title: How Dev Works - STATE PUSH FAILED" -d "diagram publish ledger not saved" "https://ntfy.sh/$NTFY_TOPIC" || true
             exit 1
           fi
+
+      # a scheduled episode that failed BEFORE reaching YouTube (no spec passed, render broke)
+      # must not leave the slot empty: hand it to the classic lane. Never after an upload —
+      # publish-diagram sets uploaded=true the moment YouTube has the video.
+      - name: 🛟 Fallback — classic lane takes the slot
+        if: ${{ failure() && github.event_name == 'schedule' && steps.render.outputs.uploaded != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          gh workflow run publish.yml --ref main -R "${{ github.repository }}"
+          [ -n "$NTFY_TOPIC" ] && curl -s -H "Title: How Dev Works - diagram lane failed, classic lane started" -d "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" "https://ntfy.sh/$NTFY_TOPIC" || true
 
       - name: 📢 Alert on failure
         if: failure()

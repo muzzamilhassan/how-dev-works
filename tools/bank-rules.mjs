@@ -5,6 +5,7 @@
 //   tools/trend-radar.mjs → isExpiredWave   (daily prune)
 //   publish.mjs           → rankLongCandidates (long-video auto-pick order)
 //   publish-short.mjs     → pickShortTopic  (promo / fallback pick)
+//   publish-diagram.mjs   → alreadyUploaded (diagram-lane dedupe against the upload ledger)
 import { pickable } from './editorial.mjs';
 
 // An OPEN wave past its expiry is dropped by the radar. Only open ones: a used/rejected
@@ -16,14 +17,33 @@ export function isExpiredWave(t, now = new Date()) {
 
 const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
 
+// Words that frame a title without naming its subject: "How HTTPS Actually Works" and
+// "How HTTPS Works" are the same video. Subject = what is left, as a sorted set.
+const FILLER = new Set(('how what why when where which who does do did is are was were the a an of to in on at for '
+  + 'and or with from by your my our you we it its this that really actually works work working explained explain '
+  + 'happens happen inside behind scenes under hood guide intro introduction understanding deep dive').split(' '));
+export function subjectWords(title) {
+  return [...new Set(norm(title).replace(/[^a-z0-9+#. ]/g, ' ').split(' ')
+    .map((w) => w.replace(/^\.+|\.+$/g, '')).filter((w) => w && !FILLER.has(w)))].sort();
+}
+
+// The upload already in the ledger that covers this topic (same title, or the same subject
+// words), else null. Conservative on purpose: "How DNS Actually Works" and "How DNS Finds a
+// Website in Milliseconds" are different angles and both stay allowed.
+export function alreadyUploaded(topic, uploads) {
+  const n = norm(topic);
+  const s = subjectWords(topic).join(' ');
+  if (!n) return null;
+  return (uploads || []).find((u) => [u.topic, u.title].some((x) => x && (norm(x) === n || (s && subjectWords(x).join(' ') === s)))) || null;
+}
+
 // Open bank topics in auto-pick order for the long lane: fresh (unexpired) waves outrank
 // curated outrank regular, then score. Topics already in the upload ledger are excluded —
 // the ledger is the source of truth even if a bank tombstone was lost. The editorial gate
 // is NOT applied here: publish.mjs logs every skipped title, then takes the first pickable.
 export function rankLongCandidates(topics, uploads, now = Date.now()) {
   const waveRank = (t) => (t.wave && (!t.expires || new Date(t.expires) > now) ? 1 : 0);
-  const alreadyUp = new Set((uploads || []).flatMap(u => [norm(u.topic), norm(u.title)]).filter(Boolean));
-  return (topics || []).filter(t => t.status === 'new' && !alreadyUp.has(norm(t.title)))
+  return (topics || []).filter(t => t.status === 'new' && !alreadyUploaded(t.title, uploads))
     .sort((a, b) => waveRank(b) - waveRank(a)
       || (b.curated ? 1 : 0) - (a.curated ? 1 : 0)
       || b.score - a.score);

@@ -13,6 +13,7 @@ import { spawnSync } from 'child_process';
 import { google } from 'googleapis';
 import { research } from './tools/yt-research.mjs';
 import { pickable } from './tools/editorial.mjs';
+import { alreadyUploaded } from './tools/bank-rules.mjs';
 
 const INDEX_FILE = 'tech-render/specs/index.json';
 const IDEAS_FILE = 'tech-render/specs/topic-ideas.json';
@@ -107,6 +108,15 @@ async function main() {
   let topicArg = arg('topic', '');
   if (typeof topicArg !== 'string' || !topicArg.trim()) topicArg = (process.env.INPUT_TOPIC || '').trim();
   const specArg = (typeof arg('spec', '') === 'string' ? arg('spec', '') : '').trim();
+  // a person named the topic/spec → their call. Auto picks are checked against the upload
+  // ledger: the radar re-offers trending subjects the channel already covered.
+  const humanPicked = Boolean(topicArg || specArg);
+  const uploads = loadJson(PUBLISHED_FILE, { uploads: [] }).uploads || [];
+  const skipDup = (title) => {
+    const dup = alreadyUploaded(title, uploads);
+    if (dup) log('Skip "' + title + '": already on the channel as "' + dup.title + '" (' + dup.videoId + ')');
+    return Boolean(dup);
+  };
 
   let index = loadJson(INDEX_FILE, { specs: [] });
 
@@ -137,7 +147,7 @@ async function main() {
     const bank = loadJson(BANK_FILE, { topics: [] });
     const now = Date.now();
     // only a wave that passes the editorial gate — otherwise fall through to the hand-picked list
-    const wave = bank.topics.find((t) => t.status === 'new' && t.wave && (!t.expires || new Date(t.expires).getTime() > now) && pickable(t));
+    const wave = bank.topics.find((t) => t.status === 'new' && t.wave && (!t.expires || new Date(t.expires).getTime() > now) && pickable(t) && !skipDup(t.title));
     if (wave) {
       topicArg = wave.title;
       waveNote = 'TREND CONTEXT (why now): "' + wave.title + '" is riding a wave right now'
@@ -149,7 +159,7 @@ async function main() {
   }
   if (!specArg && !topicArg) {
     const ideas = loadJson(IDEAS_FILE, { ideas: [] });
-    const idea = ideas.ideas.find((i) => i.status === 'new');
+    const idea = ideas.ideas.find((i) => i.status === 'new' && !skipDup(i.topic));
     if (!idea) {
       log('No new topic ideas left in tech-render/specs/topic-ideas.json — done.');
       notify('How Dev Works - GAP', 'publish-diagram: topic-ideas.json exhausted.');
@@ -235,6 +245,17 @@ async function main() {
 
   // metadata research + upload + thumbnail + state (same law as publish.mjs)
   const published = loadJson(PUBLISHED_FILE, { uploads: [] });
+  // last line of defence before YouTube: an auto-picked episode whose subject is already up
+  // (e.g. a spec registered before the ledger had it) is parked, never uploaded twice
+  const dup = humanPicked ? null : alreadyUploaded(entry.topic, published.uploads);
+  if (dup) {
+    log('NOT uploading "' + entry.topic + '": already on the channel as "' + dup.title + '" (' + dup.videoId + ')');
+    entry.status = 'duplicate';
+    entry.rendered = { at: new Date().toISOString(), dur, duplicateOf: dup.videoId };
+    saveJson(INDEX_FILE, index);
+    notify('How Dev Works - GAP', entry.topic + '\nrendered but not uploaded: already on the channel as "' + dup.title + '".');
+    return;
+  }
   const bank = loadJson(BANK_FILE, { topics: [] });
   const matched = bank.topics.find((t) => t.title === entry.topic);
   let meta = null;
@@ -247,6 +268,8 @@ async function main() {
   const { videoId, publishAt, title: usedTitle, youtube } = await uploadYouTube(videoFile, entry.topic, matched ? matched.tags : null, meta,
     new Set(published.uploads.map((u) => u.publishAt).filter(Boolean)));
   log('UPLOADED: https://youtube.com/watch?v=' + videoId + ' (goes public ' + publishAt + ')');
+  // tells the workflow a video is on YouTube: a later failure must NOT start the fallback lane
+  if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'uploaded=true\n');
   try {
     const thumbPng = path.join('inbox', 'thumb-' + videoId + '.png');
     const g = sh('node', [path.join('tools', 'thumbnail-factory.mjs'), '--title', (meta?.title || entry.topic), '--out', thumbPng]);

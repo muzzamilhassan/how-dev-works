@@ -37,6 +37,10 @@ concurrency:
 
 jobs:
   publish:
+    # Long-form lane switch: repo variable LONG_LANE=diagram hands the Tue/Fri schedule to
+    # publish-diagram.yml (this lane then only runs by hand or as its fallback). Unset or
+    # anything else = this lane keeps the schedule. Flip: gh variable set LONG_LANE --body diagram
+    if: ${{ github.event_name != 'schedule' || vars.LONG_LANE != 'diagram' }}
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:

@@ -2,7 +2,7 @@
 // Pure topic-bank rules used by trend-radar (prune), publish (long pick) and publish-short.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isExpiredWave, rankLongCandidates, pickShortTopic } from './bank-rules.mjs';
+import { isExpiredWave, rankLongCandidates, pickShortTopic, alreadyUploaded } from './bank-rules.mjs';
 
 const NOW = new Date('2026-12-23T12:00:00Z');
 const PAST = '2026-12-20T00:00:00Z';
@@ -87,4 +87,28 @@ test('short pick: fallback to the best fresh bank idea that passes the editorial
 test('short pick: nothing left → null (the GAP alert path)', () => {
   const bank = { topics: [T('How I built my own OS')] };
   assert.equal(pickShortTopic(bank, '', [{ title: 'X' }], new Set(['X'])), null);
+});
+
+const LEDGER = [
+  { title: 'How HTTPS Actually Works', topic: 'How HTTPS Actually Works', videoId: 'h1' },
+  { title: 'How DNS Actually Works', videoId: 'd1' },
+  { title: 'How Database Indexes Work', videoId: 'i1' },
+];
+
+test('dedupe: same subject in other framing words is already uploaded', () => {
+  assert.equal(alreadyUploaded('How HTTPS Works', LEDGER)?.videoId, 'h1');
+  assert.equal(alreadyUploaded('  how https ACTUALLY works ', LEDGER)?.videoId, 'h1');
+  assert.equal(alreadyUploaded('Database Indexes, Explained', LEDGER)?.videoId, 'i1');
+});
+
+test('dedupe: a different angle on the same subject stays allowed', () => {
+  assert.equal(alreadyUploaded('How DNS Finds a Website in Milliseconds', LEDGER), null);
+  assert.equal(alreadyUploaded('How SSH Actually Works', LEDGER), null);
+  assert.equal(alreadyUploaded('Why Is My Query Slow?', LEDGER), null);
+  assert.equal(alreadyUploaded('', LEDGER), null);
+});
+
+test('long pick: a bank topic whose subject is already up is skipped too', () => {
+  const ranked = rankLongCandidates([{ title: 'How HTTPS Works', status: 'new', score: 9 }, { title: 'How SSH Works', status: 'new', score: 1 }], LEDGER, NOW);
+  assert.deepEqual(ranked.map((t) => t.title), ['How SSH Works']);
 });
