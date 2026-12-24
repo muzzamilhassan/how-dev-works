@@ -12,7 +12,8 @@ import {
 } from "remotion";
 import { MONO, SANS } from "./fonts";
 import { CAPTION, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSize } from "./textFit";
-import { planStage, union, type Box, type SafeArea, type StageEl, type StagePlan } from "./stage";
+import { planStage, union, type Box, type Cam, type SafeArea, type StageEl, type StagePlan } from "./stage";
+const STILL_CAM: Cam = { tx: 0, ty: 0, s: 1 };
 
 // Spec-driven diagram explainer — the whole video comes from props.spec
 // (see specs/*.json + check-spec.mjs). One composition renders ANY topic:
@@ -127,7 +128,10 @@ export type Spec = {
   outro?: string;
 };
 
-export type TimelineProps = { spec: Spec; beats: Beat[]; totalMs: number; fps: number };
+// still: render for a still image (episode thumbnail): no focus dimming and no camera, so every
+// element shows at full strength exactly where the spec puts it (the thumbnail crops by spec
+// coordinates)
+export type TimelineProps = { spec: Spec; beats: Beat[]; totalMs: number; fps: number; still?: boolean };
 
 // ---------- design tokens (ByteByteGo grammar: dark, one idea, accent = chapter)
 const BG = "#0a0e16";
@@ -352,8 +356,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   const focusNow = stage.focusKeys(beatIdx);
   const dimFadeF = focusNow.length ? Math.min(...focusNow.map((k) => actF(k, beatIdx))) : startF(beatIdx);
   const dimOf = (key: string, label?: string): number =>
-    stage.dimAt(key, frame, dimFadeF) * (1 - emphasis(label));
-  const cam = stage.camAt(frame);
+    props.still ? 0 : stage.dimAt(key, frame, dimFadeF) * (1 - emphasis(label));
+  const cam = props.still ? STILL_CAM : stage.camAt(frame);
 
   const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
   // flow dots of an edge: start once the edge has drawn (and not before flow.beat), fade

@@ -95,7 +95,7 @@ export const Thumbnail: React.FC<ThumbnailProps> = (props) => {
           }}
         />
         <div style={{ position: "absolute", inset: 0, ...feather(box) }}>
-          <DiagramExplainer {...(timeline as TimelineProps)} />
+          <DiagramExplainer {...(timeline as TimelineProps)} still />
         </div>
       </div>
 

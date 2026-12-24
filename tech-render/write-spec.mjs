@@ -91,7 +91,7 @@ HOUSE LAW (from channel research — never violate):
 - badges: 3-6 job chips, all at beat 1, words like "01 · POOL". badgeFadeBeat = the beat the first diagram panel appears.
 - hook.text: a short real SQL/command that IS the topic (e.g. "SELECT * FROM users WHERE id = 42;").
 - panels: scenes:true → 2-6 per chapter (up to 40 total); scenes:false → 6-22 total. Canvas is 1920x1080.
-  Cards 320-520 wide, 120-180 tall; the title is one line of 30px bold text: w >= 40 + 21 * title chars.
+  Cards 320-520 wide, 120-180 tall; the title is one line of 30px bold text: w >= 52 + 23 * title chars (+ 32 + 11 * badge chars with a badge).
   LAYOUT LAW: left third = the outside world/client/table; center-right = the mechanism built chapter by chapter;
   chips/facts go far right (x 1400-1840 is valid space — use it). Boxes start at y >= 140 (the headline lives
   above) and end by y=920 (captions live below).
@@ -122,8 +122,8 @@ HOUSE LAW (from channel research — never violate):
   A status may sit on a window (it pins to the window's top-right corner).
 - icon (cards only, optional): a small line icon before the sub line, naming WHAT the box is: server, database,
   user, phone, cache, queue, lock, cloud, globe, cpu, file, key, bell, card (payment card). Give most cards one;
-  only from this list. (Old "db": true still means icon "database".) The icon takes 28px of the sub line: card w >= 53 + 8.4*sub chars
-  with an icon (25 + 8.4*chars without), or the sub wraps.
+  only from this list. (Old "db": true still means icon "database".) The sub line is 22px mono and the icon takes 36px of it:
+  card w >= 89 + 14 * sub chars with an icon (51 + 14 * chars without), or the sub shrinks and wraps.
 - compares (0-2 per episode): an "X vs Y" chapter gets ONE comparison: two side-by-side columns, left.title vs
   right.title, whose rows reveal in pairs (row i of both sides together) — at rowBeats[i] if given (one beat per
   pair, non-decreasing, while the compare is on screen), else staggered right after it pops. 1-6 rows per side,

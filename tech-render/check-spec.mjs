@@ -4,34 +4,21 @@
 import fs from 'fs';
 import { BANNED_EXAMPLE_TERMS } from './universe.mjs';
 
-// ===== TYPE METRICS — keep in step with DiagramExplainer.tsx =====================================
-// Sizes the visual-quality rules (LAYOUT v2, end of file) measure text with. They are the
-// renderer's sizes after the 2026-12 type enlargement; when the renderer changes a font size,
-// padding or offset below, change it here too.
+// ===== TYPE METRICS: the renderer's own measurement module ===================================
+// Card, status-pill and edge-chip sizes come from src/textFit.ts — the same functions
+// DiagramExplainer.tsx renders with — so the checker and the renderer cannot drift apart.
+// (Node 22.18+ strips the TypeScript types on import; textFit.ts has no imports of its own.)
+import { CARD, CHIP, STATUS, sansBoldWidth, monoWidth, statusSize, chipWidth } from './src/textFit.ts';
 const TYPE = {
-  // card title: Inter — only the Black cut ships (public/fonts), so every sans weight renders as
-  // Black; padL = card paddingLeft, border = 1.5px both sides, padR = breathing room on the right
-  cardTitle: { font: 30, track: 0.4, padL: 22, border: 3, padR: 12 },
-  // optional "01" badge left of the card title (MONO), then a gap before the title
-  cardBadge: { font: 13, padX: 7, border: 2, gap: 10 },
-  // status pill: MONO, pinned with its right edge at panel x+w+dx and its top at panel y+dy
-  status: { font: 22, track: 0.6, padX: 11, padY: 4, lineH: 1.32, dx: 10, dy: -14 },
-  // edge label chip: MONO, centred on lx/ly; width = chars × font × MONO_ADV + 2 padX + 2 border + 2
-  chip: { font: 20, padX: 10, border: 1.5, h: 40 },
-  // headline (top 62, 46px Inter, ~56px line → bottom ~118) + the status pill that rises 14px
-  // above its panel: content boxes start at y ≥ headlineBand
+  // headline (top 62, 46px Inter, ~56px line → bottom ~118) + the status pill that rises
+  // STATUS.rise px above its panel: content boxes start at y ≥ headlineBand
   headlineBand: 140,
 };
-// Inter Black advance widths (1/1000 em) for ASCII 32..126, read from the hmtx table of
-// public/fonts/inter-black.woff2 (kerning ignored → a slight overestimate). Other characters
-// fall back to the renderer's fallback font: 0.8 em is a safe guess.
-const INTER_ADV = [199,381,625,662,666,1044,695,372,388,388,608,693,373,475,373,412,711,452,646,669,702,646,675,595,679,675,373,378,693,693,693,601,1059,795,668,748,723,613,584,754,750,291,596,759,565,956,770,775,656,787,668,666,687,722,795,1082,786,775,694,388,412,388,500,493,401,597,646,603,646,606,422,647,649,296,296,606,296,943,649,625,646,646,434,588,399,649,632,877,609,636,590,505,405,505,693];
-const INTER_ADV_OTHER = 800;
-const sansWidth = (s, font, track = 0) => Array.from(String(s)).reduce((w, ch) => {
-  const c = ch.codePointAt(0);
-  return w + ((c >= 32 && c < 127 ? INTER_ADV[c - 32] : INTER_ADV_OTHER) / 1000) * font + track;
-}, 0);
-// =================================================================================================
+const CARD_ROOM = (w) => w - 2 * CARD.padX - 2 * CARD.border;
+const cardTitleNeed = (p) => ((p.badge ? monoWidth(String(p.badge), CARD.badgeFont) + 2 * CARD.badgePadX + 2 * CARD.badgeBorder + CARD.badgeGap : 0)
+  + sansBoldWidth(String(p.title), CARD.titleFont, CARD.titleTrack)) * CARD.safety;
+const cardSubNeed = (p) => ((p.icon || p.db ? CARD.icon + CARD.iconGap : 0) + monoWidth(String(p.sub), CARD.subFont)) * CARD.safety;
+
 
 const file = process.argv[2];
 const layoutStats = process.argv.includes('--layout-stats');
@@ -213,12 +200,12 @@ const rects = [];
     else if (p.kind !== undefined && p.kind !== 'card') errors.push(`${w}: icon only shows on cards (this is a ${p.kind} window)`);
     if (p.db) warns.push(`${w}: db and icon both set — icon wins (db is the legacy spelling of icon "database")`);
   }
-  // card sub line: 14px MONO after an optional 20px icon + 8px gap, inside 22px left padding + borders —
-  // past the card width it wraps onto a second line and pushes the title up
+  // card sub line (src/textFit.ts CARD): 22px MONO after an optional icon — past the card width
+  // the renderer shrinks it (down to 0.55×), then wraps it
   if ((p.kind === undefined || p.kind === 'card') && p.sub && typeof p.w === 'number') {
-    const need = (p.icon || p.db ? 28 : 0) + Array.from(String(p.sub)).length * 14 * MONO_ADV;
-    const room = p.w - 22 - 3;
-    if (need > room) warns.push(`${w}: sub "${p.sub}" needs ~${Math.ceil(need)}px${p.icon || p.db ? ' (with icon)' : ''} but the card has ~${Math.floor(room)}px — it wraps; widen w to ≥${Math.ceil(need + 25)} or shorten sub`);
+    const need = cardSubNeed(p);
+    const room = CARD_ROOM(p.w);
+    if (need > room) warns.push(`${w}: sub "${p.sub}" needs ~${Math.ceil(need)}px${p.icon || p.db ? ' (with icon)' : ''} but the card has ~${Math.floor(room)}px — it renders smaller or wraps; widen w to ≥${Math.ceil(need + p.w - room)} or shorten sub`);
   }
   rects.push({ id: p.id, ...p });
   useColor(w, p.color);
@@ -588,11 +575,9 @@ const boxes = [
 // (2) card title fit: the title runs on one line — past the card's right edge it wraps or clips
 (spec.panels || []).forEach((p, i) => {
   if (!p || (p.kind !== undefined && p.kind !== 'card') || !isNum(p.w) || typeof p.title !== 'string' || !p.title) return;
-  const T = TYPE.cardTitle, B = TYPE.cardBadge;
-  const badge = p.badge ? Array.from(String(p.badge)).length * B.font * MONO_ADV + 2 * B.padX + B.border + B.gap : 0;
-  const need = badge + sansWidth(p.title, T.font, T.track);
-  const room = p.w - T.padL - T.border - T.padR;
-  if (need > room) vis.push(`panels[${i}](${p.id}): title "${p.title}" needs ~${Math.ceil(need)}px at ${T.font}px${p.badge ? ' (with badge)' : ''} but the card has ~${Math.floor(room)}px — widen w to ≥ ${Math.ceil(need + T.padL + T.border + T.padR)} or shorten the title`);
+  const need = cardTitleNeed(p);
+  const room = CARD_ROOM(p.w);
+  if (need > room) vis.push(`panels[${i}](${p.id}): title "${p.title}" needs ~${Math.ceil(need)}px at ${CARD.titleFont}px${p.badge ? ' (with badge)' : ''} but the card has ~${Math.floor(room)}px — widen w to ≥ ${Math.ceil(need + p.w - room)} or shorten the title`);
 });
 
 // (3) collisions: an edge label chip or a status pill must not cover a box it does not belong
@@ -601,8 +586,8 @@ const boxes = [
   const listHits = (box, skip) => boxes.filter((b) => !skip(b) && together(box, b) && hits(box, b)).map((b) => `${b.what} ${b.id}`);
   (spec.edges || []).forEach((e, i) => {
     if (!e || !e.label || !isNum(e.lx) || !isNum(e.ly) || !Number.isInteger(e.beat)) return;
-    const C = TYPE.chip;
-    const cw = Math.ceil(Array.from(String(e.label)).length * C.font * MONO_ADV + 2 * C.padX + 2 * C.border + 2);
+    const cw = chipWidth(String(e.label));
+    const C = CHIP;
     const chip = { x: e.lx - cw / 2, y: e.ly - C.h / 2, w: cw, h: C.h, beat: e.beat, until: e.until, keep: e.keep };
     // the panels the arrow starts/ends on may sit under their own label
     const nums = String(e.path || '').match(/-?\d+(\.\d+)?/g)?.map(Number) || [];
@@ -619,10 +604,8 @@ const boxes = [
     const next = (spec.statuses || []).filter((o) => o?.panel === s.panel && Number.isInteger(o.beat) && o.beat > s.beat).map((o) => o.beat);
     const from = Math.max(s.beat, pFrom), to = Math.min(pTo, ...next);
     if (from >= to) return;
-    const S = TYPE.status;
-    const pw = Math.ceil(Array.from(s.t).length * (S.font * MONO_ADV + S.track) + 2 * S.padX);
-    const ph = Math.ceil(S.font * S.lineH + 2 * S.padY);
-    const pill = { x: p.x + p.w + S.dx - pw, y: p.y + S.dy, w: pw, h: ph, beat: from, until: to };
+    const { w: pw, h: ph } = statusSize(s.t);
+    const pill = { x: p.x + p.w + STATUS.gapX - pw, y: p.y - STATUS.rise, w: pw, h: ph, beat: from, until: to };
     const hit = listHits(pill, (b) => b.what === 'panel' && b.id === p.id);
     if (hit.length) vis.push(`statuses[${i}]: pill "${s.t}" (${pw}x${ph}, over the top-right corner of ${p.id} at x ${pill.x}–${pill.x + pw}, y ${pill.y}–${pill.y + ph}) covers ${hit.join(', ')} while both are on screen — shorten t, put it on another panel, or drop it`);
   });
