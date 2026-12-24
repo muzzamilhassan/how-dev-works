@@ -13,6 +13,9 @@ import {
 import { MONO, SANS } from "./fonts";
 import { CAPTION, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSize } from "./textFit";
 import { planStage, union, type Box, type Cam, type SafeArea, type StageEl, type StagePlan } from "./stage";
+import { CodeBlock } from "./elements/CodeBlock"; // panel kind "code"
+import { asCodePanel, codeFocusBeats } from "./codeLayout";
+import { DataPanel, dataFocusBeats, isDataKind } from "./elements/DataPanel";
 const STILL_CAM: Cam = { tx: 0, ty: 0, s: 1 };
 
 // Spec-driven diagram explainer — the whole video comes from props.spec
@@ -131,7 +134,10 @@ export type Spec = {
 // still: render for a still image (episode thumbnail): no focus dimming and no camera, so every
 // element shows at full strength exactly where the spec puts it (the thumbnail crops by spec
 // coordinates)
-export type TimelineProps = { spec: Spec; beats: Beat[]; totalMs: number; fps: number; still?: boolean };
+// bare: the scene alone, for a composition that frames and captions it itself (DiagramShort):
+// no progress bar, headline, chapter pill, takeaways, outro or captions, and no camera (identity —
+// the parent crops by spec coordinates). Focus dimming and everything else stay as in the video.
+export type TimelineProps = { spec: Spec; beats: Beat[]; totalMs: number; fps: number; still?: boolean; bare?: boolean };
 
 // ---------- design tokens (ByteByteGo grammar: dark, one idea, accent = chapter)
 const BG = "#0a0e16";
@@ -357,7 +363,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   const dimFadeF = focusNow.length ? Math.min(...focusNow.map((k) => actF(k, beatIdx))) : startF(beatIdx);
   const dimOf = (key: string, label?: string): number =>
     props.still ? 0 : stage.dimAt(key, frame, dimFadeF) * (1 - emphasis(label));
-  const cam = props.still ? STILL_CAM : stage.camAt(frame);
+  const cam = props.still || props.bare ? STILL_CAM : stage.camAt(frame);
 
   const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
   // flow dots of an edge: start once the edge has drawn (and not before flow.beat), fade
@@ -392,6 +398,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           left: 0,
           height: 4,
           width: `${(frame / durationInFrames) * 100}%`,
+          display: props.bare ? "none" : undefined,
           background: `linear-gradient(90deg, ${PALETTE.cyan}, ${PALETTE.green})`,
           opacity: 0.7,
         }}
@@ -405,7 +412,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         for (let i = 0; i < hs.length; i++) {
           if (frame >= startF(hs[i].beat)) cur = i;
         }
-        if (cur < 0) return null;
+        if (cur < 0 || props.bare) return null;
         const line = (idx: number, opacity: number, dy: number) => {
           const h = hs[idx];
           return (
@@ -453,7 +460,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         for (let i = 0; i < cs.length; i++) {
           if (frame >= startF(cs[i].beat)) cur = i;
         }
-        if (cur < 0) return null;
+        if (cur < 0 || props.bare) return null;
         const s = pop(startF(cs[cur].beat));
         // follow the CURRENT accent (like captions do), not the chapter's first beat — a
         // chapter that opens on its red "pain" beat would otherwise stay red under a green headline
@@ -768,6 +775,43 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           const panelScale = (isWin ? 0.96 + 0.04 * s : 0.97 + 0.03 * s) * (0.96 + 0.04 * alive) * act.scale;
           const rise = isWin ? 0 : (1 - s) * ENTER_RISE;
           const dim = dimOf(`p:${p.id}`, p.title);
+          const code = asCodePanel(p); // code walkthrough window (src/elements/CodeBlock.tsx)
+          if (code)
+            return (
+              <CodeBlock
+                key={p.id}
+                p={code}
+                frame={frame}
+                popF={appearF(p)}
+                startF={startF}
+                wordF={wordF}
+                transform={`translate(${sceneShift(p, appearF(p)).toFixed(2)}px, ${rise.toFixed(2)}px) scale(${panelScale})`}
+                opacity={Math.min(1, s) * alive}
+                flash={flash}
+                accent={c}
+                dim={dim}
+              />
+            );
+          // data-structure panels (kind table/array/tree/bars) — see src/elements/
+          if (isDataKind(p.kind))
+            return (
+              <DataPanel
+                key={p.id}
+                p={p}
+                frame={frame}
+                fps={fps}
+                popF={appearF(p)}
+                timing={{
+                  at: (b, w) => (typeof w === "number" ? wordF(b, w) : startF(b)),
+                  beatEndF: (b) => startF(b) + Math.round(((beats[b]?.ms ?? 0) / 1000) * fps),
+                }}
+                transform={`translate(${sceneShift(p, appearF(p)).toFixed(2)}px, ${rise.toFixed(2)}px) scale(${panelScale})`}
+                opacity={Math.min(1, s) * alive}
+                flash={flash}
+                accent={c}
+                dim={dim}
+              />
+            );
           if (p.kind && p.kind !== "card")
             return (
               <WindowPanel
@@ -983,7 +1027,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
       </div>
 
       {/* takeaways */}
-      {frame >= startF(shrinkBeat) + 10
+      {!props.bare && frame >= startF(shrinkBeat) + 10
         ? takeaways.map((r, i) => {
             const s = pop(startF(shrinkBeat) + 10 + i * 9);
             const c = col(r.color);
@@ -1010,7 +1054,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         : null}
 
       {/* outro lockup */}
-      {spec.outro
+      {spec.outro && !props.bare
         ? (() => {
             const at = durationInFrames - 55;
             if (frame < at) return null;
@@ -1045,7 +1089,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           left: 0,
           right: 0,
           bottom: CAPTION.bottom,
-          display: "flex",
+          display: props.bare ? "none" : "flex",
           justifyContent: "center",
           alignContent: "flex-end",
           flexWrap: "wrap",
@@ -1156,7 +1200,9 @@ export const buildStage = (spec: Spec, beats: Beat[], fps: number): StagePlan =>
       box: { x0: p.x, y0: p.y, x1: p.x + p.w, y1: p.y + p.h },
       focus: [
         ...(p.kind && p.kind !== "card" ? range(p.beat, Math.floor(p.typeBeats ?? 1)) : [p.beat]),
+        ...dataFocusBeats(p),
         ...sts.map((s) => s.beat),
+        ...codeFocusBeats(p), // code panel steps
       ],
       major: true,
     });

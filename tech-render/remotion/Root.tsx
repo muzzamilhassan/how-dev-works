@@ -2,6 +2,7 @@ import React from "react";
 import { Composition } from "remotion";
 import { DiagramExplainer, type TimelineProps } from "../src/DiagramExplainer";
 import { Thumbnail, type ThumbnailProps } from "../src/Thumbnail";
+import { DiagramShort, SHORT_H, SHORT_W, type ShortProps } from "../src/DiagramShort";
 
 const EMPTY: TimelineProps = {
   spec: {} as TimelineProps["spec"],
@@ -13,6 +14,9 @@ const EMPTY: TimelineProps = {
 // episode thumbnail (tools/episode-thumbnail.mjs renders one still of it): same length as
 // the episode so DiagramExplainer inside it sees the frame/duration it saw in the video
 const EMPTY_THUMB: ThumbnailProps = { ...EMPTY };
+
+// native vertical Short (make-short.mjs): episode props + the slice; runs the slice's length
+const EMPTY_SHORT: ShortProps = { ...EMPTY };
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -52,6 +56,22 @@ export const RemotionRoot: React.FC = () => {
         fps: 30,
         width: 1280,
         height: 720,
+        props,
+      })}
+    />
+    <Composition
+      id="DiagramShort"
+      component={DiagramShort}
+      durationInFrames={30}
+      fps={30}
+      width={SHORT_W}
+      height={SHORT_H}
+      defaultProps={EMPTY_SHORT}
+      calculateMetadata={({ props }) => ({
+        durationInFrames: Math.max(Math.ceil(((props.short?.totalMs ?? 1000) / 1000) * 30), 10),
+        fps: 30,
+        width: SHORT_W,
+        height: SHORT_H,
         props,
       })}
     />

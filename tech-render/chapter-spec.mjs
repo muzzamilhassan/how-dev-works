@@ -28,14 +28,15 @@ export const CHAPTER_RULES = `
 Write ONE chapter of the episode. Its canvas starts EMPTY (nothing from earlier chapters stays). Return ONLY
 minified JSON (one line, no fences):
 {"beats":["narration sentence", ...exactly the requested count],
- "panels":[...], "edges":[...], "statuses":[...], "counters":[...], "compares":[...]}
+ "panels":[...], "edges":[...], "statuses":[...], "counters":[...], "compares":[...], "layout": <optional {"dir":"TB"}>}
 Element shapes and rules are the ones above (panels, windows, edges, flow, statuses, counters, compares), with:
-- "beat" (and until, flow.beat, flow.until, rowBeats) count from 0 = this chapter's FIRST sentence.
+- "beat" (and until, flow.beat, flow.until, rowBeats, steps[].beat of code/data panels) count from 0 = this chapter's FIRST sentence.
 - A panel or compare pops on beat 0 or 1. Something new (panel, edge, status, counter) appears at least every
   4 beats — the picture moves with the words. 2-6 panels, 1-8 edges, 0-4 statuses, 0-2 counters.
 - No "keep" (the next chapter gets a fresh canvas). Edges and statuses only refer to panels in THIS chapter.
-- FILL THE FRAME applies to this chapter alone: >= 12% covered at its busiest beat (hook/recap >= 6%), reaching
-  x < 480 and x > 1440 (or one group centred on x 960). Boxes between y=140 and y=920.
+- No coordinates (auto-layout places everything; edges are {"from","to"}). FILL THE FRAME applies to this chapter
+  alone: 3-6 boxes on screen at its busiest beat (hook/recap 1-3), joined by edges into one flow. "layout":
+  {"dir":"TB"} when the chapter reads top-down (a stack, a tree, layers).
 - ids unique inside the chapter. Sentences 6-20 words, continuing from the previous chapter, no code read aloud.`;
 
 export function buildOutlineMessages({ system, topic, beatTarget, waveNote, brief, lessons }) {
@@ -106,7 +107,9 @@ export function mergeChapters(outline, chapters, { id, longform = true, voice = 
   outline.chapters.forEach((oc, k) => {
     const c = chapters[k];
     const pre = `c${k + 1}-`;
-    spec.chapters.push({ beat: off, label: oc.label.slice(0, 22) });
+    // a chapter may pick its auto-layout direction ("layout": {"dir": "TB"}, layout.mjs)
+    const lay = c.layout && typeof c.layout === 'object' && ['LR', 'TB', 'RL', 'BT'].includes(String(c.layout.dir).toUpperCase()) ? { dir: String(c.layout.dir).toUpperCase() } : null;
+    spec.chapters.push({ beat: off, label: oc.label.slice(0, 22), ...(lay ? { layout: lay } : {}) });
     if (Array.isArray(oc.headline) && oc.headline.length) spec.headlines.push({ beat: off, parts: oc.headline });
     c.beats.forEach((t) => { spec.beats.push({ i: spec.beats.length, text: t }); spec.accentPerBeat.push(oc.color); });
     const ren = (s) => (typeof s === 'string' && s ? pre + s : s);
@@ -116,6 +119,7 @@ export function mergeChapters(outline, chapters, { id, longform = true, voice = 
         const e = JSON.parse(JSON.stringify(it));
         if (e.id !== undefined) e.id = ren(e.id);
         if (key === 'statuses') e.panel = ren(e.panel);
+        if (key === 'edges') { e.from = ren(e.from); e.to = ren(e.to); }
         e.beat = shift(e.beat, off);
         if (e.until !== undefined) e.until = shift(e.until, off);
         delete e.keep;
@@ -124,6 +128,7 @@ export function mergeChapters(outline, chapters, { id, longform = true, voice = 
           if (e.flow.until !== undefined) e.flow.until = shift(e.flow.until, off);
         }
         if (Array.isArray(e.rowBeats)) e.rowBeats = e.rowBeats.map((b) => shift(b, off));
+        if (Array.isArray(e.steps)) e.steps = e.steps.map((st) => (st && typeof st === 'object' ? { ...st, beat: shift(st.beat, off) } : st));
         spec[key].push(e);
       }
     }

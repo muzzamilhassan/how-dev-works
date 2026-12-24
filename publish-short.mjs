@@ -7,12 +7,19 @@
 //   node publish-short.mjs                -> auto-pick topic (promo for latest long video)
 //   node publish-short.mjs --topic "..."  -> named short
 //   node publish-short.mjs --test         -> full chain incl. vertical repack, NO upload
+//
+// SHORT_SOURCE=diagram (env; the workflow's `source` input / repo variable SHORT_SOURCE) swaps
+// the render: no quarry dispatch, no letterbox — a NATIVE 1080x1920 Short is cut in-repo from
+// the most recent diagram long upload that has no Short yet (tech-render/make-short.mjs: the
+// episode's most visual chapter, its own narration/music, DiagramShort composition). Upload,
+// ledger and alerts are the same code paths. Unset / "quarry" = the flow above, unchanged.
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { google } from 'googleapis';
 import { research } from './tools/yt-research.mjs';
 import { pickShortTopic } from './tools/bank-rules.mjs';
+import { pickDiagramSource } from './tech-render/short-slice.mjs';
 
 const RENDER_REPO = 'muzzamilhassan/quarry-render';
 const RENDER_WORKFLOW = 'tech-video.yml';           // same workflow — minutes=1 switches it to short scripts
@@ -155,10 +162,80 @@ async function notify(title, body) {
   } catch { /* best-effort */ }
 }
 
+// ---------- SHORT_SOURCE=diagram: native vertical Short from a diagram episode
+const DIAGRAM_DIR = 'tech-render';
+function norm(t) { return String(t || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+
+async function mainDiagram(isTest, topicArg) {
+  const shorts = loadJson(SHORTS_FILE, { uploads: [] });
+  const publishedIds = shorts.uploads.map(u => String(u.artifactId));
+  const longUploads = loadJson(PUBLISHED_FILE, { uploads: [] }).uploads;
+  // explicit topic: that diagram upload (even if it already has a Short); else the newest without one
+  const src = topicArg
+    ? longUploads.filter(u => u.style === 'diagram' && u.spec && [u.topic, u.title].some(x => norm(x) === norm(topicArg)))
+      .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0] || null
+    : pickDiagramSource(longUploads, shorts.uploads);
+  if (!src) {
+    log('GAP: ' + (topicArg ? 'no diagram upload titled "' + topicArg + '"' : 'every diagram long upload already has its Short') + '.');
+    notify('How Dev Works - GAP', 'Shorts run (diagram source) skipped: nothing new to cut a short from.');
+    return;
+  }
+  const specPath = path.join(DIAGRAM_DIR, src.spec);
+  if (!fs.existsSync(specPath)) throw new Error('diagram spec missing: ' + specPath);
+  const spec = loadJson(specPath, null);
+  if (!spec?.id) throw new Error('unreadable diagram spec: ' + specPath);
+  const artifactId = 'diagram:' + spec.id;
+  if (publishedIds.includes(artifactId) && !topicArg) { log('Short for ' + spec.id + ' already published — done.'); return; }
+  const topic = src.topic || src.title || spec.title;
+  log('Diagram source: "' + topic + '" (' + src.spec + ', long ' + (src.videoId || '?') + ')');
+
+  // make-short: TTS + master via make.mjs --audio-only (no cache on a fresh runner), slice,
+  // DiagramShort render, mux → tech-render/out/<id>-short.mp4 + <id>-short.json
+  const r = spawnSync('node', ['make-short.mjs', src.spec, '--render'], {
+    cwd: DIAGRAM_DIR, stdio: 'inherit', timeout: 60 * 60 * 1000, killSignal: 'SIGKILL',
+    env: { ...process.env, CONCURRENCY: process.env.CONCURRENCY || '3' },
+  });
+  if (r.error || r.status !== 0) throw new Error('make-short failed (exit ' + r.status + ')' + (r.error ? ': ' + r.error.message : ''));
+  const info = loadJson(path.join(DIAGRAM_DIR, 'out', spec.id + '-short.json'), null);
+  const videoFile = info?.file ? path.join(DIAGRAM_DIR, info.file) : null;
+  if (!videoFile || !fs.existsSync(videoFile)) throw new Error('make-short produced no video');
+  const dur = durationSec(videoFile);
+  log('Short ready: ' + dur + 's, ' + Math.round(fs.statSync(videoFile).size / 1048576) + ' MB · chapter "' + info.chapter?.label + '" · ' + (info.lufs ?? '?') + ' LUFS');
+  if (dur < MIN_DUR || dur > MAX_DUR) {
+    log('GAP: short is ' + dur + 's (window ' + MIN_DUR + '-' + MAX_DUR + 's). NOT publishing.');
+    notify('How Dev Works - GAP', 'Diagram short "' + topic + '" came out ' + dur + 's — outside Shorts window, not published.');
+    return;
+  }
+  if (isTest) { log('TEST mode — diagram short rendered + guarded, upload skipped (' + videoFile + ').'); return; }
+
+  let meta = null;
+  try {
+    meta = await research(topic);
+    log('research: phrase="' + meta.searchPhrase + '" · ' + meta.tags.length + ' tags');
+  } catch (e) {
+    log('WARN research failed (using topic as-is): ' + String(e.message || e).slice(0, 100));
+  }
+  // the Short's own title names its chapter (the long video already has the topic's title)
+  const { videoId, title: usedTitle } = await uploadYouTube(videoFile, topic, { ...(meta || {}), title: info.title || topic, tags: meta?.tags });
+  log('SHORT LIVE: https://youtube.com/shorts/' + videoId);
+
+  shorts.uploads.push({
+    date: new Date().toISOString().slice(0, 10),
+    title: usedTitle, topic, videoId, searchPhrase: meta?.searchPhrase || '',
+    artifactId, source: 'diagram', spec: src.spec, longVideoId: src.videoId || '',
+    chapter: info.chapter?.label || '', durationS: dur,
+  });
+  saveJson(SHORTS_FILE, shorts);
+  notify('How Dev Works - SHORT live', topic + ' (' + (info.chapter?.label || 'diagram') + ')\nhttps://youtube.com/shorts/' + videoId);
+}
+
 async function main() {
   const isTest = arg('test') === true || arg('test') === 'true';
   const tArg = arg('topic', '');
   const topicArg = typeof tArg === 'string' && tArg.trim() ? tArg.trim() : (process.env.INPUT_TOPIC || '').trim();
+  const source = (process.env.SHORT_SOURCE || 'quarry').trim().toLowerCase();
+  if (source === 'diagram') return mainDiagram(isTest, topicArg);
+  if (source !== 'quarry' && source !== '') log('WARN unknown SHORT_SOURCE "' + source + '" — using quarry');
 
   const shorts = loadJson(SHORTS_FILE, { uploads: [] });
   const publishedIds = shorts.uploads.map(u => String(u.artifactId));

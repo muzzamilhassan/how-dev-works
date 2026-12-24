@@ -1,7 +1,19 @@
 {
-  "updated": "2026-12-24T19:29:24.827Z",
+  "updated": "2026-12-24T20:49:48.274Z",
   "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
+    {
+      "file": "specs/2026-12-24-how-hash-indexes-work.json",
+      "topic": "How Hash Indexes Work",
+      "status": "done",
+      "longform": true,
+      "generated": "2026-12-24T20:49:48.274Z",
+      "claimedAt": "2026-12-24T20:49:48.283Z",
+      "rendered": {
+        "at": "2026-12-24T20:58:50.843Z",
+        "dur": 425
+      }
+    },
     {
       "file": "specs/2026-12-24-how-database-backups-work.json",
       "topic": "How Database Backups Work",

@@ -9,7 +9,8 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import https from 'https';
 import { UNIVERSE_PROMPT } from './universe.mjs';
-import { parseCheckErrors, buildRepairPrompt, applyRepair, splitGlobal, wordsNeeded, buildExtendPrompt, applyExtend, MAX_EXTEND_SEC } from './repair-spec.mjs';
+import { parseCheckErrors, buildRepairPrompt, applyRepair, autoRepair, splitGlobal, wordsNeeded, buildExtendPrompt, applyExtend, MAX_EXTEND_SEC } from './repair-spec.mjs';
+import { layoutSpec } from './layout.mjs';
 import { buildOutlineMessages, buildChapterMessages, validateOutline, validateChapter, mergeChapters, chaptersForErrors } from './chapter-spec.mjs';
 
 const arg = (name, def) => {
@@ -55,21 +56,27 @@ Return ONLY valid MINIFIED JSON: one line, no indentation or line breaks (no mar
  "voice": "en-US-GuyNeural", "rate": "+6%",
  "accentPerBeat": ["cyan|amber|green|violet|red|orange|pink", ...one per beat],
  "scenes": true,
- "chapters": [{ "beat": 0, "label": "THE PROBLEM" } ],
+ "chapters": [{ "beat": 0, "label": "THE PROBLEM", "layout": <optional { "dir": "TB" }> } ],
  "statuses": [{ "panel": "<panel id>", "beat": <int>, "atWord": <int, optional>, "t": "201 CREATED", "tone": "ok|err|warn|info" } ],
  "hook": { "beat": 0, "text": "<SQL or command line, <=44 chars>" },
  "badges": [{ "t": "01 · WORD", "beat": 1, "color": "cyan" } ], "badgeFadeBeat": <beat>,
  "headlines": [{ "beat": <int>, "parts": [{ "t": "plain " }, { "t": "TINTED", "tint": true }] } ],
  "panels": [{ "id": "kebab-id", "title": "UPPER TITLE", "sub": "mono detail", "badge": "01",
-              "x": 0, "y": 0, "w": 240, "h": 100, "beat": <int>, "atWord": <int, optional>, "icon": "server|database|user|phone|cache|queue|lock|cloud|globe|cpu|file|key|bell|card (optional)", "color": "cyan", "keep": false },
+              "beat": <int>, "atWord": <int, optional>, "icon": "server|database|user|phone|cache|queue|lock|cloud|globe|cpu|file|key|bell|card (optional)", "color": "cyan", "keep": false },
             { "id": "kebab-id", "kind": "terminal|browser|phone", "title": "window title", "url": "browser only",
-              "lines": ["$ real command", "real output"], "typeBeats": 1, "x": 0, "y": 0, "w": 420, "h": 170, "beat": <int>, "atWord": <int, optional> } ],
- "edges": [{ "id": "e-id", "path": "M x y L x y", "beat": <int>, "atWord": <int, optional>, "color": "green",
-             "label": "<=10 chars", "lx": 0, "ly": 0, "dash": false, "pulse": true, "keep": false,
+              "lines": ["$ real command", "real output"], "typeBeats": 1, "beat": <int>, "atWord": <int, optional> },
+            { "id": "kebab-id", "kind": "code", "lang": "sql|ts|python|go|bash|yaml", "title": "file name", "lines": ["real code"], "beat": <int>,
+              "steps": [{ "beat": <int>, "atWord": <int, optional>, "focus": [2, "4-5"], "lines": ["optional: edited code"], "note": "<=24 chars" }] },
+            {"id":"kebab-id","kind":"table","title":"orders","columns":["id","user_id"],"rows":[["7","42"]],"beat":<int>,"steps":[{"beat":<int>,"atWord":<opt>,"scan":true,"highlight":{"rows":[0],"cols":[1],"cells":[[0,1]]},"tone":"ok","note":"1 row matches"}]},
+            {...,"kind":"array","cells":[3,8,42],"steps":[{"beat":<int>,"pointers":[{"at":0,"label":"lo"}],"highlight":[1],"swap":[0,2]}]},
+            {...,"kind":"tree","root":"r","nodes":[{"id":"r","keys":[30,60],"children":["a","b","c"]},...],"steps":[{"beat":<int>,"path":["r","b"],"found":42}]},
+            {...,"kind":"bars","unit":"ms","log":false,"bars":[{"label":"seq scan","value":1200,"color":"red"},...],"steps":[{"beat":<int>,"highlight":[0]}]} ],
+ "edges": [{ "id": "e-id", "from": "<panel id>", "to": "<panel id>", "beat": <int>, "atWord": <int, optional>, "color": "green",
+             "label": "<=10 chars", "dash": false, "pulse": true, "keep": false,
              "flow": <optional, only where something moves: { "dots": 2, "beat": <int>, "until": <int>, "reverse": false }> } ],
- "counters": [{ "id": "kebab-id", "x": 1440, "y": 600, "beat": <int>, "atWord": <int, optional>, "from": 0, "to": 12480,
+ "counters": [{ "id": "kebab-id", "beat": <int>, "atWord": <int, optional>, "from": 0, "to": 12480,
                 "suffix": "/min", "label": "<=24 chars", "color": "amber", "durationMs": 1200 } ],
- "compares": [{ "id": "kebab-id", "beat": <int>, "atWord": <int, optional>, "x": 0, "y": 0, "w": 900,
+ "compares": [{ "id": "kebab-id", "beat": <int>, "atWord": <int, optional>,
                 "left": { "title": "OPTION A", "rows": ["<=40 chars", ...] }, "right": { "title": "OPTION B", "rows": ["same count as left"] },
                 "rowBeats": [<int per row, optional>] } ],
  "takeaways": [{ "t": "<=55 chars", "color": "green" } ],
@@ -91,13 +98,13 @@ HOUSE LAW (from channel research — never violate):
 - badges: 3-6 job chips, all at beat 1, words like "01 · POOL". badgeFadeBeat = the beat the first diagram panel appears.
 - hook.text: a short real SQL/command that IS the topic (e.g. "SELECT * FROM users WHERE id = 42;").
 - panels: scenes:true → 2-6 per chapter (up to 40 total); scenes:false → 6-22 total. Canvas is 1920x1080.
-  Cards 320-520 wide, 120-180 tall; the title is one line of 30px bold text: w >= 52 + 23 * title chars (+ 32 + 11 * badge chars with a badge).
-  LAYOUT LAW: left third = the outside world/client/table; center-right = the mechanism built chapter by chapter;
-  chips/facts go far right (x 1400-1840 is valid space — use it). Boxes start at y >= 140 (the headline lives
-  above) and end by y=920 (captions live below).
-  FILL THE FRAME (checked on each scene's busiest beat): the boxes on screen together cover >= 12% of the
-  1920x940 canvas (about four 440x140 cards; hook and recap scenes >= 6%), and they reach both outer quarters
-  (something starts left of x 480 AND something ends right of x 1440) — or form one compact group centred on x 960.
+  AUTO-LAYOUT: write NO x, y, w, h, path, lx or ly. A layout engine places and sizes every card, window, compare
+  and counter, and draws every edge, from the panels and the edges you name: flow runs left → right along the
+  edges (the outside world/client first, the mechanism after it); a chapter that reads top-down (a stack, a tree,
+  layers) sets "layout": {"dir": "TB"}. So the picture is WHAT CONNECTS TO WHAT: draw the edges that carry the
+  story, so every scene is one connected flow (a box with no edge just sits beside the box shown before it).
+  FILL THE FRAME (checked on each scene's busiest beat): 3-6 boxes on screen together (hook and recap 1-3);
+  a middle scene with only 1-2 boxes is too empty.
   Panels pop on the beat where narration names them — panel.beat must match the sentence that introduces it.
   PACING LAW (scenes:true, checked): EVERY chapter — problem, why-it-matters and recap included — opens with a
   panel or compare within its first 3 beats; the canvas is never empty while the narrator talks. Something new
@@ -116,25 +123,30 @@ HOUSE LAW (from channel research — never violate):
   color), other lines are output. browser: "url" in the address bar, title = page heading, lines = page/JSON
   body. phone: title = app screen name, lines = list rows / notifications.
   lines: 1-12, each <= 60 chars, SHORT and REAL (real flags, real status codes, real numbers; no lorem ipsum).
-  Size so the lines fit (the checker errors with the size needed): terminal h >= 61 + 25*lines,
-  browser h >= 103 + 25*lines, phone h >= 115 + 36*lines; w >= 45 + 9.6*longest line (terminal/browser),
-  w >= 70 + 9*longest line (phone). Typical: terminal/browser 380-620 wide, phone 260-320 wide x 380-560 tall.
-  A status may sit on a window (it pins to the window's top-right corner).
+  The window is sized to its lines. A status may sit on a window (it pins to the window's top-right corner).
+- code panel (kind "code", <= 1 per chapter) when the narration walks through a query/function/config: 1-18 short real
+  lines <= 64 chars; one step per beat that explains a part (focus = its line numbers, the rest dims; "lines" = edited code).
+  Sized to its code automatically.
 - icon (cards only, optional): a small line icon before the sub line, naming WHAT the box is: server, database,
   user, phone, cache, queue, lock, cloud, globe, cpu, file, key, bell, card (payment card). Give most cards one;
-  only from this list. (Old "db": true still means icon "database".) The sub line is 22px mono and the icon takes 36px of it:
-  card w >= 89 + 14 * sub chars with an icon (51 + 14 * chars without), or the sub shrinks and wraps.
+  only from this list. (Old "db": true still means icon "database".) Card title <= 24 chars, sub <= 32 chars.
+- data panels ("kind" table|array|tree|bars, 0-2 per chapter) draw the data itself: table = rows, a scan, a query
+  result; array = sequential slots (a page's sorted keys, binary search); tree = B-tree/index lookup; bars = numbers
+  compared (latency; "log": true if 100x+ apart). "steps" (in order, while on screen) animate it on the beats that
+  say it: table "scan" sweeps rows, "highlight" rows/cols/cells; array "pointers" glide, "highlight", "swap"; tree
+  "path" (parent→child ids) lights node by node, "found" = a key of its last node; bars "highlight". Any step: "note"
+  (<=22 chars), "tone". Max: table 5x8, cells 14 chars; array 16 cells, tree 15 nodes x 4 keys (6 chars), 4 levels;
+  bars 8. Sized to their data automatically.
 - compares (0-2 per episode): an "X vs Y" chapter gets ONE comparison: two side-by-side columns, left.title vs
   right.title, whose rows reveal in pairs (row i of both sides together) — at rowBeats[i] if given (one beat per
   pair, non-decreasing, while the compare is on screen), else staggered right after it pops. 1-6 rows per side,
   BOTH sides the same count, each row <= 40 chars and parallel (row i left answers row i right: "1 round trip" vs
-  "3 round trips"). titles <= 28 chars. Height is automatic: 69 + 40*rows; w >= 56 + 2*(52 + 9*longest row).
-  Typical: x 460-560, y 300-380, w 820-1000. Lifetime/keep/until work like panels; give it its own scene space
-  (no panels under it).
-- edges: 4-40 (scenes:true: only between panels on screen together). Paths are absolute SVG: "M x y L x y" or "M x y C x1 y1 x2 y2 x y".
+  "3 round trips"). titles <= 28 chars. Lifetime/keep/until work like panels; give it its own scene (at most a
+  counter beside it, no panels).
+- edges: 4-40, {"from": panel id, "to": panel id} — both panels on screen for the edge's WHOLE time (edge beat >=
+  both panels' beats; scenes:true: same chapter, or a keep panel). from = where the arrow starts (the sender).
   Draw structure edges in the beat the structure appears; the ONE edge being discussed gets "pulse": true on its own beat.
-  Every edge with a label needs lx,ly near its midpoint, in free space: the chip (~40 tall, 25 + 12*chars wide,
-  centred on lx,ly) must not cover a panel the edge does not connect. Return/ack edges may curve over the top (control points y≈200-260).
+  "label" (<= 10 chars) names what travels; "dash": true for an optional/async/return path.
 - edges[].flow (data flow): when the narration describes a request, query, row, message or job MOVING along an edge
   ("the request travels to the gateway", "the row comes back", "the job drops into the queue"), give that edge
   "flow": glowing dots run along its path from flow.beat (default: the edge's beat) until flow.until starts
@@ -147,25 +159,23 @@ HOUSE LAW (from channel research — never violate):
   introduces leaves the screen when the next chapter starts, so each chapter gets a fresh, uncluttered canvas
   and may REUSE the same screen area as earlier chapters. SPINE: mark 1-3 spine panels (the client, the
   database, the table the story returns to) "keep": true, ended by "until" when the story leaves them, so every
-  scene shows a familiar spine panel next to its new pieces; lay later scenes out around them. Use 2-6 panels per chapter (cards 320-520 wide). Set scenes false ONLY for a single-map overview episode where the whole map is the point.
+  scene shows a familiar spine panel next to its new pieces (it keeps its place; later scenes are laid out around it). Use 2-6 panels per chapter. Set scenes false ONLY for a single-map overview episode where the whole map is the point.
   A status can only sit on a panel that is still on screen.
 - chapters: 3-8 entries, one per chapter of the arc, beats strictly increasing, first at beat 0 or 1, usually on the
   same beats as the headlines. label: 1-3 words, <= 22 chars (e.g. "THE PROBLEM", "THE INDEX", "THE PROOF", "RECAP").
 - statuses: 3-12 total. Whenever a request/edge lands on a panel, pin the RESULT on that panel in the beat the
   narration states it: "201 CREATED", "200 OK", "CACHE HIT", "CACHE MISS", "VALID", "403 DENIED", "QUEUED", "2 ms".
   <= 18 chars. tone: ok = success, err = error/denied, warn = slow/caution/4xx, info = neutral. A later status on the
-  same panel replaces the earlier one (MISS → HIT). status.beat must be >= that panel's beat. The pill (~38 tall,
-  22 + 14*chars wide) sits over the panel's top-right corner: keep that corner clear of other boxes.
+  same panel replaces the earlier one (MISS → HIT). status.beat must be >= that panel's beat. The pill sits over
+  the panel's top-right corner.
 - counters: whenever the narration SAYS a number (a count, latency, size, price, percentage), roll it in as an
   odometer counter on the beat that says it, atWord = the index of the number word. from = the natural start (0, or
   the "before" value: "from 850 ms down to 2" → from 850, to 2), to = the spoken value. Plain numbers only
   (1000000000, not "1B"; up to 2 decimals, never negative). Units go in "suffix" (<= 8 chars: " ms", "%", "/s") or
   "prefix" (<= 4 chars: "$"); "label" (<= 24 chars) says what is counted. durationMs = roll length (default 1200).
-  x,y = TOP-LEFT like panels. Size: 97 tall (75 without label), about 43 + 26.4 × (digits + commas + prefix +
-  suffix chars) wide — 1,000,000,000 is ~386 wide. Keep it on canvas, off the panels, above y=920; the right side
-  (x 1400-1700) is the usual spot. 1-2 per chapter. Same lifetime rules as panels (scene / until / keep).
-  ids unique across panels, edges and counters.
-- ids: unique across panels and edges. Colors only: cyan amber green violet red orange pink.`;
+  Placed automatically (right side). 1-2 per chapter. Same lifetime rules as panels (scene / until / keep).
+- ids: unique across panels, edges, counters and compares. Colors only: cyan amber green violet red orange pink.
+- Coordinates are an escape hatch only: an element WITH x/y (an edge with a "path") is left exactly where it is.`;
 
 const FEWSHOT = `
 EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
@@ -174,17 +184,17 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
  "hook":{"beat":0,"text":"SELECT * FROM users WHERE id = 42;"},
  "badges":[{"t":"01 · SCAN","beat":1,"color":"red"},{"t":"02 · TREE","beat":1,"color":"cyan"},{"t":"03 · ROOT","beat":1,"color":"amber"},{"t":"04 · LEAF","beat":1,"color":"amber"},{"t":"05 · ROW","beat":1,"color":"green"}],"badgeFadeBeat":2,
  "scenes":true,
- "chapters":[{"beat":0,"label":"THE PROBLEM"},{"beat":3,"label":"THE TREE"},{"beat":7,"label":"RECAP"}],
+ "chapters":[{"beat":0,"label":"THE PROBLEM"},{"beat":3,"label":"THE TREE","layout":{"dir":"TB"}},{"beat":7,"label":"RECAP"}],
  "statuses":[{"panel":"heap","beat":1,"t":"1B ROWS SCANNED","tone":"warn"},{"panel":"leaf2","beat":5,"t":"ROW 42 FOUND","tone":"ok"}],
  "headlines":[{"beat":0,"parts":[{"t":"Find "},{"t":"one row","tint":true},{"t":" in a billion."}]},{"beat":3,"parts":[{"t":"Start at the "},{"t":"root.","tint":true}]}],
- "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","x":110,"y":420,"w":380,"h":140,"beat":1,"atWord":8,"icon":"database","color":"red"},
-           {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","x":1130,"y":260,"w":340,"h":130,"beat":2,"icon":"file","color":"cyan","keep":true},
-           {"id":"psql","kind":"terminal","title":"psql — shop","lines":["$ EXPLAIN SELECT * FROM users","    WHERE id = 42;","Seq Scan on users","  rows=1000000000 cost=0..2.1M"],"x":560,"y":420,"w":440,"h":170,"beat":1,"color":"red"},
-           {"id":"leaf2","title":"LEAF β","sub":"rows 17–77","x":1070,"y":630,"w":320,"h":120,"beat":2,"db":true,"color":"cyan","keep":true}],
- "edges":[{"id":"scan","path":"M 300 560 C 320 640 180 640 195 562","beat":1,"atWord":5,"color":"red","dash":true,"label":"scan all","lx":245,"ly":700},
-          {"id":"q1","path":"M 1290 330 C 1360 380 1395 400 1400 450","beat":3,"color":"amber","pulse":true,"label":"42 > 35 →","lx":1495,"ly":402,"flow":{"dots":2,"until":5}}],
- "counters":[{"id":"rows","x":1440,"y":180,"beat":0,"atWord":10,"from":0,"to":1000000000,"label":"rows in users","color":"red"}],
- "compares":[{"id":"scan-vs-tree","beat":6,"x":510,"y":330,"w":900,"left":{"title":"FULL SCAN","rows":["reads every page","1,000,000,000 rows","minutes"],"color":"red"},"right":{"title":"B-TREE","rows":["reads 4 pages","1 row","under 1 ms"],"color":"green"}}],
+ "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","beat":1,"atWord":8,"icon":"database","color":"red"},
+           {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","beat":2,"icon":"file","color":"cyan","keep":true},
+           {"id":"psql","kind":"terminal","title":"psql — shop","lines":["$ EXPLAIN SELECT * FROM users","    WHERE id = 42;","Seq Scan on users","  rows=1000000000 cost=0..2.1M"],"beat":1,"color":"red"},
+           {"id":"leaf2","title":"LEAF β","sub":"rows 17–77","beat":2,"db":true,"color":"cyan","keep":true}],
+ "edges":[{"id":"scan","from":"psql","to":"heap","beat":1,"atWord":5,"color":"red","dash":true,"label":"scan all"},
+          {"id":"q1","from":"root","to":"leaf2","beat":3,"color":"amber","pulse":true,"label":"42 > 35","flow":{"dots":2,"until":5}}],
+ "counters":[{"id":"rows","beat":0,"atWord":10,"from":0,"to":1000000000,"label":"rows in users","color":"red"}],
+ "compares":[{"id":"scan-vs-tree","beat":6,"left":{"title":"FULL SCAN","rows":["reads every page","1,000,000,000 rows","minutes"],"color":"red"},"right":{"title":"B-TREE","rows":["reads 4 pages","1 row","under 1 ms"],"color":"green"}}],
  "takeaways":[{"t":"every page ≈ 500 sorted keys","color":"green"},{"t":"depth ≈ log₅₀₀(N) → 3–4 hops","color":"amber"},{"t":"one lookup, always fast","color":"cyan"}],
  "takeawaysBeat":7,"outro":"a billion rows, four hops",
  "beats":[{"i":0,"text":"You ask for one user, by id. Somewhere inside a billion rows."},{"i":1,"text":"Without an index, the database scans the whole table. Row, by row, by row."}]}`;
@@ -410,7 +420,9 @@ function prepare(cand) {
   cand.voice = cand.voice || 'en-US-GuyNeural';
   cand.rate = cand.rate || '+6%';
   if (waveNote) cand.waveNote = waveNote;
-  return cand;
+  // auto-layout: panels/compares/counters without x,y get placed and sized, from/to edges get
+  // their path and label spot (layout.mjs); elements with explicit coordinates stay as written
+  return layoutSpec(cand);
 }
 
 // check → (extend | targeted repair) → check …  Returns { spec } when it passes, else
@@ -444,13 +456,25 @@ async function settle(cand) {
         console.error('[write-spec] extend reply unusable: ' + String(e.message).slice(0, 160));
       }
     }
+    // auto-laid items: position/size/timing errors are fixed here and the layout re-run — no
+    // model call (the model would only guess numbers the layout overwrites)
+    let rest = targeted;
     if (targeted.size) {
-      const keys = [...targeted.keys()];
+      const a = autoRepair(cand, targeted);
+      if (a.fixed.length) {
+        console.error(`[write-spec] auto-layout repair: ${a.fixed.join(', ')} (no model call)`);
+        cand = layoutSpec(a.spec);
+      }
+      rest = a.targeted;
+    }
+    if (rest.size) {
+      const keys = [...rest.keys()];
       process.stdout.write(`[write-spec] targeted repair ${round + 1}/${REPAIR_ROUNDS}: ${keys.join(', ')}\n`);
       try {
-        const r = applyRepair(cand, keys, parseJSONLoose(await callLLM(buildRepairPrompt(cand, targeted))));
+        const r = applyRepair(cand, keys, parseJSONLoose(await callLLM(buildRepairPrompt(cand, rest))));
         console.error(`[write-spec] repair: fixed ${r.applied.length}, dropped ${r.dropped.length}${r.dropped.length ? ' (' + r.dropped.join(', ') + ')' : ''}, ignored ${r.ignored.length}`);
-        cand = r.spec;
+        // a repaired item without coordinates is placed by the layout like any other
+        cand = layoutSpec(r.spec);
       } catch (e) {
         // counts as a round; the check above reruns on the unchanged items
         console.error('[write-spec] repair reply unusable: ' + String(e.message).slice(0, 160));
