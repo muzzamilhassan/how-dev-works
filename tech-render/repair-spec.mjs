@@ -46,18 +46,90 @@ function itemAt(spec, key) {
   return { coll, i: Number(i), item: (spec[coll] || [])[Number(i)] };
 }
 
+// an item as its author wrote it: the fields auto-layout filled in (listed in its "auto" array,
+// see layout.mjs) are left out, so the model never sees — or copies back — numbers the layout owns
+export function stripAuto(item) {
+  if (!item || typeof item !== 'object' || !Array.isArray(item.auto)) return item;
+  const out = { ...item };
+  for (const f of item.auto) delete out[f];
+  delete out.auto;
+  return out;
+}
+const isAutoPlaced = (item) => Array.isArray(item?.auto) && (item.auto.includes('x') || item.auto.includes('path'));
+
+// Errors on auto-laid items that need no model: the layout owns their numbers, so asking the
+// model for coordinates is pointless (the next layout run overwrites them). Fixed in place:
+//   - a box (panel / compare / counter) placed by the layout with a position or size error:
+//     its author-given w/h go too, so the layout sizes it to its text
+//   - a from/to edge whose panels are not both on screen for its whole time: its beat moves to
+//     when both are there and its until to when the first leaves (atWord dropped on a move)
+//   - a from/to edge with no path (layout was skipped): the layout draws it
+//   - an auto-placed label chip that still covers a box: the label is dropped, the arrow stays
+// Returns { spec: patched copy, fixed: [keys], targeted: Map of what is left for the model }.
+// Never removes items, so the indices in the remaining keys stay valid.
+const POSITION_ERR = /(headline band|caption band|overflows|outside 0–|implausible|needs [wh] ≥|widen w|x\+w|y\+h)/;
+const EDGE_TIME_ERR = /(touches no panel that is on screen|must both be on screen|is not on its (from|to) panel)/;
+export function autoRepair(spec, targeted) {
+  const out = JSON.parse(JSON.stringify(spec));
+  const fixed = [];
+  const rest = new Map();
+  const panelById = new Map((out.panels || []).filter((p) => p && typeof p === 'object').map((p) => [p.id, p]));
+  const nBeats = (out.beats || []).length;
+  for (const [key, msgs] of targeted) {
+    const { coll, item } = itemAt(out, key);
+    let ok = false;
+    if (item && typeof item === 'object') {
+      if (['panels', 'compares', 'counters'].includes(coll) && isAutoPlaced(item) && msgs.every((m) => POSITION_ERR.test(m))) {
+        for (const f of ['x', 'y', 'w', 'h']) delete item[f];
+        delete item.auto;
+        ok = true;
+      } else if (coll === 'edges' && typeof item.from === 'string' && typeof item.to === 'string' && panelById.has(item.from) && panelById.has(item.to)) {
+        const a = panelById.get(item.from), b = panelById.get(item.to);
+        if (msgs.every((m) => /no path/.test(m))) ok = true;
+        else if (msgs.every((m) => EDGE_TIME_ERR.test(m) || /no path/.test(m)) && Number.isInteger(a.beat) && Number.isInteger(b.beat) && Number.isInteger(item.beat)) {
+          const lo = Math.max(a.beat, b.beat);
+          const hi = Math.min(lifetime(out, a)[1], lifetime(out, b)[1]);
+          if (lo < hi) {
+            if (item.beat < lo) { item.beat = lo; delete item.atWord; }
+            if (item.beat >= hi) { item.beat = lo; delete item.atWord; }
+            if (lifetime(out, item)[1] > hi && hi <= nBeats) item.until = hi;
+            if (item.flow && typeof item.flow === 'object') {
+              const [f0, f1] = lifetime(out, item);
+              if (item.flow.beat !== undefined && (item.flow.beat < f0 || item.flow.beat >= f1)) delete item.flow.beat;
+              const fb = item.flow.beat ?? item.beat;
+              if (item.flow.until !== undefined && (item.flow.until <= fb || item.flow.until > f1)) delete item.flow.until;
+            }
+            if (isAutoPlaced(item)) { for (const f of item.auto) delete item[f]; delete item.auto; }
+            ok = true;
+          }
+        } else if (isAutoPlaced(item) && msgs.every((m) => /: label ".*" \(chip .* covers/.test(m))) {
+          delete item.label;
+          delete item.lx;
+          delete item.ly;
+          item.auto = item.auto.filter((f) => f !== 'lx' && f !== 'ly');
+          ok = true;
+        }
+      }
+    }
+    if (ok) fixed.push(key);
+    else rest.set(key, msgs);
+  }
+  return { spec: out, fixed, targeted: rest };
+}
+
 export function buildRepairPrompt(spec, targeted) {
   const nBeats = (spec.beats || []).length;
   const items = {};
   const errs = [];
   for (const [key, msgs] of targeted) {
-    items[key] = itemAt(spec, key).item ?? null;
+    items[key] = stripAuto(itemAt(spec, key).item ?? null);
     for (const m of msgs) errs.push('- ' + m);
   }
   const panels = (spec.panels || []).map((p) => {
     const [from, to] = lifetime(spec, p);
-    return `${p.id}: x=${p.x} y=${p.y} w=${p.w} h=${p.h} on screen beats ${from}-${to - 1}${p.keep ? ' (keep)' : ''}${p.until !== undefined ? ' (until ' + p.until + ')' : ''}`;
+    return `${p.id}: x=${p.x} y=${p.y} w=${p.w} h=${p.h} on screen beats ${from}-${to - 1}${p.keep ? ' (keep)' : ''}${p.until !== undefined ? ' (until ' + p.until + ')' : ''}${isAutoPlaced(p) ? ' (auto-laid)' : ''}`;
   });
+  const autoItems = [...targeted.keys()].some((k) => { const it = itemAt(spec, k).item; return isAutoPlaced(it) || typeof it?.from === 'string'; });
   const words = (spec.beats || []).map((b) => String(b?.text || '').split(/\s+/).filter(Boolean).length);
   const droppable = [...targeted.keys()].filter((k) => DROPPABLE.has(itemAt(spec, k).coll));
   const system = 'You repair single items of a diagram-video spec (JSON). Reply with ONE JSON object only, no prose.';
@@ -75,6 +147,7 @@ export function buildRepairPrompt(spec, targeted) {
       + '- Boxes (panels, compares, counters) start at y >= 140 (headline above), end by y+h <= 940 (captions below) and x+w <= 1920. When an error names a size or position, use it.\n'
       + '- A label chip is centred on lx,ly: move it into free space beside its arrow, off every other box.\n'
       + '- beats[i] text is spoken by a voice that reads every symbol: say code, paths, URLs and snake_case names in plain words. Reply {"i":<i>,"text":"..."}, keeping the words before any atWord-named word in place.\n'
+      + (autoItems ? '- Items without x/y, and edges with "from"/"to", are placed by auto-layout: never add x, y, w, h, path, lx or ly to them — fix their text, timing (beat/until) or from/to; the layout redraws them.\n' : '')
       + '- Keep ids, colors and wording unless an error is about them.',
     'REPLY FORMAT: {"<item key>": <fixed item JSON>, ...} with exactly these keys: ' + [...targeted.keys()].join(', ')
       + (droppable.length ? `. Only if an item truly cannot be fixed, you may give null for these (drops it): ${droppable.join(', ')}.` : '.'),

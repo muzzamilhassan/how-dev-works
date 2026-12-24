@@ -220,8 +220,28 @@ for (let i = 0; i < rects.length; i++)
   }
 
 // edges: path shape, bounds of labels
+// from/to edges (auto-layout, layout.mjs): name the two panels; layout draws the path and puts
+// the label. Both must be panels, on screen together for the edge's whole time (error in scene
+// mode, like the endpoint rule below). Without a path the renderer has nothing to draw — the spec
+// skipped layout (write-spec runs it; or node layout.mjs <spec> --write).
+const panelIds = new Set((spec.panels || []).map((p) => p?.id));
+const linked = (e) => typeof e?.from === 'string' && typeof e?.to === 'string' && panelIds.has(e.from) && panelIds.has(e.to);
+(spec.edges || []).forEach((e, i) => {
+  if (!e || (e.from === undefined && e.to === undefined)) return;
+  const w = `edges[${i}](${e.id})`;
+  for (const k of ['from', 'to'])
+    if (typeof e[k] !== 'string' || !panelIds.has(e[k])) errors.push(`${w}: ${k} ${JSON.stringify(e[k])} is not a panel id`);
+  if (!linked(e) || !Number.isInteger(e.beat)) return;
+  const [e0, e1] = lifetime(e);
+  const off = [e.from, e.to].filter((id, j, a) => a.indexOf(id) === j).map((id) => spec.panels.find((p) => p.id === id))
+    .filter((p) => Number.isInteger(p.beat) && !(lifetime(p)[0] <= e0 && lifetime(p)[1] >= e1))
+    .map((p) => `"${p.id}" is on screen beats ${lifetime(p)[0]}–${lifetime(p)[1] - 1}`);
+  if (off.length) (spec.scenes ? errors : warns).push(`${w}: from/to panels must both be on screen for the whole edge (beats ${e0}–${e1 - 1}): ${off.join(', ')} — move the edge's beat/until inside that time`);
+  if (typeof e.path !== 'string') errors.push(`${w}: no path — from/to edges get theirs from auto-layout (layout.mjs; write-spec runs it before this check)`);
+});
 (spec.edges || []).forEach((e, i) => {
   const w = `edges[${i}](${e.id})`;
+  if (linked(e) && typeof e.path !== 'string') { checkBeat(w, e.beat); checkLife(w, e); checkAtWord(w, e); useColor(w, e.color); return; } // reported above
   if (typeof e.path !== 'string' || !e.path.trim().startsWith('M ')) errors.push(`${w}: path must start "M x y ..."`);
   if (e.id && ids.has(e.id) && spec.panels.some((p) => p.id === e.id)) warns.push(`${w}: edge id collides with panel id`);
   checkBeat(w, e.beat);
@@ -248,6 +268,15 @@ const nearRect = (x, y, p) => {
   if (nums.length < 4 || !Number.isInteger(e.beat)) return; // shape errors reported above
   const [eFrom, eTo] = lifetime(e);
   const ends = [['start', nums[0], nums[1]], ['end', nums[nums.length - 2], nums[nums.length - 1]]];
+  if (linked(e)) {
+    // from/to edges: each end on its own panel (their time together is checked above)
+    for (const [which, x, y] of ends) {
+      const p = spec.panels.find((q) => q.id === (which === 'start' ? e.from : e.to));
+      if ([p.x, p.y, p.w, p.h].every((v) => typeof v === 'number') && !nearRect(x, y, p))
+        (spec.scenes ? errors : warns).push(`edges[${i}](${e.id}): ${which} point (${x},${y}) is not on its ${which === 'start' ? 'from' : 'to'} panel "${p.id}"`);
+    }
+    return;
+  }
   for (const [which, x, y] of ends) {
     const ok = (spec.panels || []).some((p) => {
       const [pFrom, pTo] = lifetime(p);
@@ -369,6 +398,9 @@ if (spec.chapters !== undefined) {
       const w = `chapters[${i}]`;
       checkBeat(w, c.beat);
       if (typeof c.label !== 'string' || !c.label.trim() || c.label.length > 22) errors.push(`${w}.label: 1–22 chars`);
+      // auto-layout direction for this scene (layout.mjs): "layout": {"dir": "LR"|"TB"|"RL"|"BT"}
+      if (c.layout !== undefined && !(c.layout && typeof c.layout === 'object' && ['LR', 'TB', 'RL', 'BT'].includes(String(c.layout.dir).toUpperCase())))
+        errors.push(`${w}.layout: must be {"dir": "LR"} or {"dir": "TB"} (also RL / BT)`);
       if (i > 0 && c.beat <= spec.chapters[i - 1].beat) errors.push(`${w}: beat ${c.beat} must be after chapters[${i - 1}] (beat ${spec.chapters[i - 1].beat})`);
     });
     if (spec.chapters[0].beat > 2) warns.push(`chapters[0] starts at beat ${spec.chapters[0].beat} — pill is hidden until then`);
@@ -593,6 +625,7 @@ const boxes = [
     const nums = String(e.path || '').match(/-?\d+(\.\d+)?/g)?.map(Number) || [];
     const ends = nums.length >= 4 ? [[nums[0], nums[1]], [nums[nums.length - 2], nums[nums.length - 1]]] : [];
     const attached = new Set(rects.filter((p) => isNum(p.x) && ends.some(([x, y]) => nearRect(x, y, p))).map((p) => p.id));
+    if (linked(e)) { attached.add(e.from); attached.add(e.to); }
     const hit = listHits(chip, (b) => b.what === 'panel' && attached.has(b.id));
     if (hit.length) vis.push(`edges[${i}](${e.id}): label "${e.label}" (chip ${cw}x${C.h} centred on ${e.lx},${e.ly}) covers ${hit.join(', ')} while both are on screen — move lx/ly into free space beside the arrow`);
   });
