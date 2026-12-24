@@ -124,3 +124,90 @@ test('buildTimeline: startMs = lead + cumulative (ms + gap); totalMs ends after 
   assert.deepEqual(beats[0].words, dur[0].words);
   assert.equal(A.buildTimeline({ ...s, leadMs: 0 }, dur).beats[0].startMs, 0);
 });
+
+// ---------- music beds
+const S = await import(pathToFileURL(path.join(ROOT, 'tech-render', 'make-sfx.mjs')).href);
+
+test('bed library: 5-8 beds, all loops whole seconds, every one seamless by construction', () => {
+  assert.ok(S.BED_NAMES.length >= 5 && S.BED_NAMES.length <= 8, `${S.BED_NAMES.length} beds`);
+  for (const name of S.BED_NAMES) {
+    const def = S.BEDS[name];
+    assert.ok(Number.isInteger(def.loop) && def.loop >= 16, `${name}: loop ${def.loop}`);
+    // sample t and t + loop must be the same signal (snapped frequencies, periodic envelopes)
+    for (const t of [0, 0.37, 5.5, def.loop / 2 + 0.01, def.loop - 0.004]) {
+      const [l0, r0] = S.bedSample(def, t);
+      const [l1, r1] = S.bedSample(def, t + def.loop);
+      assert.ok(Math.abs(l0 - l1) < 1e-6 && Math.abs(r0 - r1) < 1e-6, `${name} not periodic at t=${t}`);
+    }
+    // …and continuous across the seam: the step from the last sample into sample 0 is no
+    // bigger than a normal sample-to-sample step
+    const dt = 1 / S.BED_SR;
+    const [a] = S.bedSample(def, def.loop - dt);
+    const [b] = S.bedSample(def, 0);
+    const [c] = S.bedSample(def, dt);
+    assert.ok(Math.abs(b - a) < 4 * Math.abs(c - b) + 1e-3, `${name}: seam jump ${Math.abs(b - a)}`);
+  }
+});
+
+test('synthBed: deterministic, peak-normalised to -1 dBFS, stereo of loop*sr samples', () => {
+  const def = { ...S.BEDS.drift, loop: 2 }; // short loop keeps the test fast
+  const x = S.synthBed(def, 8000);
+  const y = S.synthBed(def, 8000);
+  assert.equal(x.L.length, 16000);
+  assert.deepEqual(x.L, y.L);
+  let peak = 0;
+  for (let i = 0; i < x.L.length; i++) peak = Math.max(peak, Math.abs(x.L[i]), Math.abs(x.R[i]));
+  assert.ok(Math.abs(peak - 10 ** (-1 / 20)) < 1e-4, `peak ${peak}`);
+  const wav = S.wavBuffer(x);
+  assert.equal(wav.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(wav.length, 44 + 16000 * 4);
+});
+
+test('pickBeds: deterministic per id, two different beds, spread across the library', () => {
+  const names = S.BED_NAMES;
+  assert.deepEqual(A.pickBeds('ep-1', names), A.pickBeds('ep-1', names));
+  const seen = new Set();
+  for (let k = 0; k < 200; k++) {
+    const [a, b] = A.pickBeds(`2026-12-${k}-topic`, names);
+    assert.notEqual(a, b);
+    assert.ok(names.includes(a) && names.includes(b));
+    seen.add(a);
+  }
+  assert.equal(seen.size, names.length); // every bed gets used by some episode
+  assert.deepEqual(A.pickBeds('x', ['solo']), ['solo', 'solo']);
+  assert.equal(A.hash32('abc'), 0x1a47e90b); // FNV-1a reference value
+});
+
+test('bedPlan: one bed without chapters; alternates at chapter starts ≥ minSegS apart', () => {
+  const beats = Array.from({ length: 10 }, (_, i) => ({ startMs: i * 10000, ms: 9000 }));
+  const [a, b] = A.pickBeds('plan-test', S.BED_NAMES);
+  assert.deepEqual(A.bedPlan({ id: 'plan-test' }, beats, 100, S.BED_NAMES), [{ bed: a, startS: 0, endS: 100 }]);
+  const spec = { id: 'plan-test', chapters: [{ beat: 0 }, { beat: 3 }, { beat: 4 }, { beat: 6 }, { beat: 9 }] };
+  // beat 4 (40 s) is only 10 s after the switch at 30 s; beat 9 (90 s) leaves < 20 s → both kept as is
+  assert.deepEqual(A.bedPlan(spec, beats, 100, S.BED_NAMES), [
+    { bed: a, startS: 0, endS: 30 },
+    { bed: b, startS: 30, endS: 60 },
+    { bed: a, startS: 60, endS: 100 },
+  ]);
+});
+
+test('mixGraph: one looped input per segment, equal-power crossfades that line up', () => {
+  const music = [
+    { file: 'out/beds/a.wav', startS: 0, endS: 30, gainDb: 1 },
+    { file: 'out/beds/b.wav', startS: 30, endS: 60, gainDb: -0.5 },
+  ];
+  const ins = A.mixInputs({ narration: 'n.wav', music, kinds: ['pop'] });
+  assert.deepEqual(ins, ['-i', 'n.wav', '-stream_loop', '-1', '-i', 'out/beds/a.wav',
+    '-stream_loop', '-1', '-i', 'out/beds/b.wav', '-i', 'sfx/pop.flac']);
+  const { graph } = A.mixGraph({ durS: 60, music, events: [{ ms: 1000, kind: 'pop' }] });
+  const x = A.LEVELS.bedXfadeS;
+  const lead = A.LEVELS.bedXfadeLeadS;
+  // segment 0 fades out over [30 - lead, 30 - lead + x]; segment 1 fades in over the same span
+  assert.match(graph, new RegExp(`\\[1:a\\][^;]*atrim=0:${(30 - lead + x).toFixed(3)},[^;]*volume=1\\.00dB,afade=t=out:st=${(30 - lead).toFixed(3)}:d=${x}:curve=qsin\\[m0\\]`));
+  assert.match(graph, new RegExp(`\\[2:a\\][^;]*volume=-0\\.50dB,afade=t=in:st=0:d=${x}:curve=qsin,adelay=${(30 - lead) * 1000}\\|${(30 - lead) * 1000}\\[m1\\]`));
+  assert.match(graph, /\[m0\]\[m1\]amix=inputs=2:normalize=0:duration=longest,atrim=0:60\.000/);
+  assert.match(graph, /\[bed\]\[key\]sidechaincompress=/); // still ducked under the voice
+  assert.match(graph, /\[3:a\][^;]*volume=-20dB,asplit=1\[pop0\]/); // SFX inputs follow the beds
+  assert.throws(() => A.mixGraph({ durS: 10, music: [], events: [] }), /segment list/);
+  assert.doesNotMatch(A.mixGraph({ durS: 10, music: false, events: [] }).graph, /sidechain/);
+});

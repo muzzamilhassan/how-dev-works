@@ -5,7 +5,8 @@
 //   mixGraph({ ... })                    → ffmpeg filtergraph: voice + ducked bed + SFX → [out]
 //   ffmpegGraph(pre, graphFile, post)    → run ffmpeg with a filtergraph FILE (old + ffmpeg 8 flags)
 //
-// Assets come from make-sfx.mjs (sfx/*.flac, synthesized, committed).
+// Assets come from make-sfx.mjs: SFX = sfx/*.flac (synthesized, committed); music beds =
+// BEDS, synthesized to out/beds/*.wav on first use (bedPlan() below picks them).
 // Levels follow docs/research/2026-09-28-storytelling-retention-research.md (bed ducked under
 // the voice, SFX at 10-20% of voice level), kept on the quiet side because the reference
 // channel is voice-only (docs/research/2026-12-22-cloudxberry-deep-audit.md §6).
@@ -76,6 +77,11 @@ export function buildTimeline(spec, dur) {
 // real edge-tts render (README "Music bed + SFX" has the numbers)
 export const LEVELS = {
   bed: -20, // pad gain before ducking (≈ -32 dB RMS unducked, ≈ 18 dB under the voice while it speaks)
+  // every bed is brought to the original pad's loudness first (make.mjs measures each bed
+  // wav; gain = bedRefLufs - measured), so `bed` means the same level whichever bed plays
+  bedRefLufs: -11,
+  bedXfadeS: 3.0, // equal-power crossfade between beds at a chapter boundary …
+  bedXfadeLeadS: 2.0, // … starting this long before the chapter's first beat (in its pause)
   duck: { threshold: 0.02, ratio: 5, attack: 25, release: 450 }, // extra dip while the voice speaks
   fadeInS: 2.0,
   fadeOutS: 3.0,
@@ -236,13 +242,51 @@ function thin(events, durMs) {
   return kept;
 }
 
+// ---------- music bed plan: which bed plays when.
+// One bed per episode, picked by a hash of spec.id (stable across re-renders, varied across
+// episodes); with chapters, the bed alternates with a second one at each chapter start, so
+// a new section also SOUNDS new. Chapters closer than minSegS to the previous switch keep
+// the current bed (no flip-flopping on short chapters).
+export const BED_PLAN = { minSegS: 20 };
+
+export function hash32(str) {
+  let h = 0x811c9dc5; // FNV-1a
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 0x01000193) >>> 0;
+  return h >>> 0;
+}
+
+export function pickBeds(id, names) {
+  const n = names.length;
+  if (!n) throw new Error('pickBeds: empty bed library');
+  const h = hash32(String(id ?? ''));
+  const a = h % n;
+  const b = n > 1 ? (a + 1 + ((h >>> 8) % (n - 1))) % n : a;
+  return [names[a], names[b]];
+}
+
+// → [{ bed, startS, endS }] covering [0, durS], switching at chapter starts
+export function bedPlan(spec, beats, durS, names, opts = BED_PLAN) {
+  const [a, b] = pickBeds(spec.id, names);
+  const cuts = [];
+  const chapterBeats = [...new Set((spec.chapters ?? []).map((c) => c.beat))].sort((x, y) => x - y);
+  for (const cb of chapterBeats) {
+    if (cb <= 0 || cb >= beats.length) continue;
+    const t = (beats[cb]?.startMs ?? 0) / 1000;
+    const prev = cuts.length ? cuts[cuts.length - 1] : 0;
+    if (t - prev >= opts.minSegS && durS - t >= opts.minSegS) cuts.push(t);
+  }
+  const edges = [0, ...cuts, durS];
+  return edges.slice(1).map((endS, k) => ({ bed: a === b || k % 2 === 0 ? a : b, startS: edges[k], endS }));
+}
+
 // ---------- the mix graph. Inputs (in this order, built by mixInputs):
-//   0 narration wav · [1 pad (looped)] · one input per SFX kind used
+//   0 narration wav · one looped bed input per music segment · one input per SFX kind used
+// music = false | [{ file, startS, endS, gainDb }] (bedPlan segments + their wav + level trim)
 // Output label [out]: stereo 44.1 kHz, exactly durS long (the video's length).
 // (relative paths: make.mjs runs from tech-render/, and absolute ones could carry spaces)
 export function mixInputs({ narration, music, kinds }) {
   const args = ['-i', narration];
-  if (music) args.push('-stream_loop', '-1', '-i', 'sfx/pad.flac');
+  for (const seg of music || []) args.push('-stream_loop', '-1', '-i', seg.file);
   for (const k of kinds) args.push('-i', `sfx/${k}.flac`);
   return args;
 }
@@ -265,15 +309,35 @@ export function mixGraph({ durS, music, events }) {
   g.push(`[0:a]${fmtMono},apad,atrim=0:${dv}${music ? ',asplit=2[voice][key]' : '[voice]'}`);
   let idx = 1;
   if (music) {
+    if (!Array.isArray(music) || !music.length) throw new Error('mixGraph: music must be false or a non-empty segment list');
     const fo = Math.max(0, durS - L.fadeOutS).toFixed(3);
+    const segs = music.map((seg, k) => {
+      // segment k plays [start - lead, end - lead + xf]: its fade-in overlaps the previous
+      // segment's fade-out exactly (qsin in + qsin out = equal power), centred in the pause
+      // before the chapter's first beat
+      const first = k === 0;
+      const last = k === music.length - 1;
+      const x = L.bedXfadeS;
+      const s0 = first ? 0 : Math.max(0, seg.startS - L.bedXfadeLeadS);
+      const s1 = last ? durS : Math.min(durS, seg.endS - L.bedXfadeLeadS + x);
+      const len = Math.max(0.1, s1 - s0);
+      const f = [`[${idx + k}:a]${fmt},atrim=0:${len.toFixed(3)},asetpts=PTS-STARTPTS,volume=${(seg.gainDb ?? 0).toFixed(2)}dB`];
+      if (!first) f.push(`afade=t=in:st=0:d=${x}:curve=qsin`);
+      if (!last) f.push(`afade=t=out:st=${Math.max(0, len - x).toFixed(3)}:d=${x}:curve=qsin`);
+      const ms = Math.round(s0 * 1000);
+      if (ms > 0) f.push(`adelay=${ms}|${ms}`);
+      g.push(`${f.join(',')}[m${k}]`);
+      return `[m${k}]`;
+    });
+    const sum = segs.length > 1 ? `${segs.join('')}amix=inputs=${segs.length}:normalize=0:duration=longest,` : `${segs[0]}`;
     g.push(
-      `[1:a]${fmt},atrim=0:${d},asetpts=PTS-STARTPTS,volume=${L.bed}dB,` +
+      `${sum}${segs.length > 1 ? '' : 'anull,'}atrim=0:${d},asetpts=PTS-STARTPTS,volume=${L.bed}dB,` +
         `afade=t=in:st=0:d=${L.fadeInS},afade=t=out:st=${fo}:d=${L.fadeOutS}[bed]`
     );
     const k = L.duck;
     g.push(`[bed][key]sidechaincompress=threshold=${k.threshold}:ratio=${k.ratio}:attack=${k.attack}:release=${k.release}[bedd]`);
     mixIn.push('[bedd]');
-    idx = 2;
+    idx += music.length;
   }
   const kinds = SFX_KINDS.filter((k) => events.some((e) => e.kind === k));
   for (const k of kinds) {

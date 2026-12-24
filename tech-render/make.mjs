@@ -11,8 +11,9 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import {
-  audioSettings, sfxEvents, durationFrames, mixInputs, mixGraph, ffmpegGraph, masterLoudness, measureLoudness, LOUDNESS, buildTimeline,
+  audioSettings, sfxEvents, durationFrames, mixInputs, mixGraph, ffmpegGraph, masterLoudness, measureLoudness, LOUDNESS, buildTimeline, bedPlan, LEVELS,
 } from './audio.mjs';
+import { BED_NAMES, ensureBed } from './make-sfx.mjs';
 
 const specFile = process.argv[2];
 const AUDIO_ONLY = process.argv.includes('--audio-only');
@@ -106,14 +107,26 @@ if (AUDIO.music || AUDIO.sfx) {
   const fps = spec.fps || 30;
   const durS = durationFrames(spec, t, fps) / fps;
   const events = AUDIO.sfx ? sfxEvents(spec, beats, fps, t) : [];
-  const { graph, kinds } = mixGraph({ durS, music: AUDIO.music, events });
+  // music: the episode's bed(s) — hash-picked, switching at chapter starts — each one
+  // synthesized once into out/beds/ and trimmed to the reference loudness
+  let music = false;
+  if (AUDIO.music) {
+    const lufs = new Map();
+    music = bedPlan(spec, beats, durS, BED_NAMES).map((seg) => {
+      const file = ensureBed(seg.bed);
+      if (!lufs.has(file)) lufs.set(file, measureLoudness('ffmpeg', file).i ?? LEVELS.bedRefLufs);
+      return { ...seg, file, gainDb: LEVELS.bedRefLufs - lufs.get(file) };
+    });
+    console.log(`[make] music: ${music.map((m) => `${m.bed}@${m.startS.toFixed(0)}s`).join(' → ')}`);
+  }
+  const { graph, kinds } = mixGraph({ durS, music, events });
   const mfx = `out/${spec.id}-mixfx.txt`;
   fs.writeFileSync(mfx, graph);
   soundtrack = `out/${spec.id}-mix.wav`;
   const count = (k) => events.filter((e) => e.kind === k).length;
   console.log(`[make] audio: music ${AUDIO.music ? 'on' : 'off'} · sfx ${events.length} cues` +
     (events.length ? ` (${kinds.map((k) => `${count(k)} ${k}`).join(', ')})` : ''));
-  if (!ffmpegGraph(mixInputs({ narration, music: AUDIO.music, kinds }), mfx, ['-map', '[out]', '-ar', '44100', soundtrack])) {
+  if (!ffmpegGraph(mixInputs({ narration, music, kinds }), mfx, ['-map', '[out]', '-ar', '44100', soundtrack])) {
     console.error('[make] FAILED: music/SFX mix');
     process.exit(1);
   }

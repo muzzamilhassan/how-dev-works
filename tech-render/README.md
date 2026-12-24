@@ -52,8 +52,31 @@ Both off → the narration wav is muxed exactly as before (same files, same comm
   lavfi `aevalsrc` + a seeded `anoisesrc`; no samples, no licences). Committed, so a
   render never regenerates them; re-run the script only to change a sound. `pop`
   (element appears), `whoosh` (chapter change), `tick` (typing reaches a new line),
-  `chime` (status badge / outro), `pad` (24 s stereo loop, seamless by construction —
-  every frequency is a whole number of cycles per loop).
+  `chime` (status badge / outro).
+- **Music beds** — `BEDS` in `make-sfx.mjs`: 7 calm loops, all procedurally synthesized
+  in plain JS (licence-clean), seamless by construction (every frequency a whole number
+  of cycles per loop, every envelope periodic), content mostly under ~600 Hz:
+
+  | bed | key / progression | loop | texture |
+  |---|---|---|---|
+  | `drift` | Dmaj9 ⇄ Bm9 | 24 s | the original pad (same math) |
+  | `harbor` | Cmaj9 – Am9 – Fmaj9 – G6/9 | 32 s | slow walk, no rhythm |
+  | `lantern` | Am9 – Fmaj7 – Cmaj7 – Em7 | 32 s | soft eighth-note arpeggio (60 bpm feel) |
+  | `orbit` | Ebmaj9 ⇄ Abmaj7 (lydian) | 24 s | wide detune, slow upper-partial swell |
+  | `circuit` | Gm9 – Ebmaj7 – Bbmaj7 – Fsus2 | 32 s | root heartbeat at 75 bpm |
+  | `dawn` | Fadd9 – Dm7 – Bbmaj7 – Csus4 | 32 s | sparse pentatonic bells |
+  | `still` | D open fifths, F#4 ⇄ B3 colour | 24 s | minimal drone |
+
+  Not committed: `ensureBed()` synthesizes a bed into `out/beds/<name>-<hash>.wav` the
+  first time a render needs it (~1–2.5 s; the hash covers the definition, so an edit never
+  reuses a stale wav). `node make-sfx.mjs --beds` writes all of them to listen to.
+  **Which bed** — `bedPlan()` in `audio.mjs`: an FNV-1a hash of `spec.id` picks bed A and a
+  different bed B (stable across re-renders, spread across episodes); with chapters the bed
+  alternates A/B at each chapter start (skipped when < 20 s from the previous switch or
+  the end), with a 3 s equal-power (`qsin`) crossfade starting 2 s before the chapter's
+  first beat — i.e. inside the 800 ms chapter pause and the whoosh. Each bed is trimmed
+  to the old pad's loudness (`LEVELS.bedRefLufs`, measured with loudnorm at mix time), so
+  `LEVELS.bed` means the same level whichever bed plays; ducking is unchanged.
 - **When** — `sfxEvents()` mirrors the composition's timing rules (beat start,
   `atWord`, `STAGGER_FRAMES`, status landing, window typing span, takeaways, outro,
   chapter starts; without chapters, a headline swap that changes the accent colour).
