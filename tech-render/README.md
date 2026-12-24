@@ -53,6 +53,19 @@ Both off → the narration wav is muxed exactly as before (same files, same comm
   filters only (`sidechaincompress`, `amix`, `adelay`, `afade`, `pan`, `alimiter`) —
   works on the runner's apt ffmpeg; the `-filter_complex_script` → `-/filter_complex`
   (ffmpeg 8+) fallback applies to this pass too.
+- **Loudness master** (`masterLoudness()` in `audio.mjs`) — the soundtrack (mix, or the
+  bare narration when both layers are off) is mastered to **-14 LUFS integrated, -1 dBTP**
+  with a two-pass `loudnorm` before the mux (YouTube turns loud uploads down but never
+  quiet ones up; -17 LUFS played ~3 LU quieter than its neighbours). Pass 1 measures;
+  if the static gain would push true peaks past -1 dBTP, a `volume` + `alimiter` at
+  -2 dBFS runs first (delay-compensated) and is measured again, so pass 2 stays
+  **linear** (one static gain, no loudnorm dynamic-mode pumping); output 48 kHz. The log
+  prints input → output LUFS/dBTP/LRA, then the final mp4's loudness after AAC.
+  `LOUDNORM=off` skips it. The Urdu lane uses the same function on its rendered mp4s.
+  Measured on the 6-beat fixture (real edge-tts, bed + SFX on): mix -16.5 LUFS /
+  -1.8 dBTP → master -14.0 LUFS / -1.8 dBTP (linear).
+- **Audio only** — `node make.mjs specs/<id>.json --audio-only` runs TTS + premix + mix +
+  master and stops at `out/<id>-master.wav` (no Remotion render) — for tuning the mix.
 
 ## Spec format (see check-spec.mjs for the enforced rules)
 

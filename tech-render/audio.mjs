@@ -9,6 +9,7 @@
 // Levels follow docs/research/2026-09-28-storytelling-retention-research.md (bed ducked under
 // the voice, SFX at 10-20% of voice level), kept on the quiet side because the reference
 // channel is voice-only (docs/research/2026-12-22-cloudxberry-deep-audit.md §6).
+import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
@@ -249,6 +250,107 @@ export function mixGraph({ durS, music, events }) {
       `alimiter=limit=${L.limit}:level=0:attack=${LIM_S * 1000},atrim=start=${LIM_S},asetpts=PTS-STARTPTS,atrim=0:${d}[out]`
   );
   return { graph: g.join(';\n'), kinds };
+}
+
+// ---------- loudness mastering: two-pass EBU R128 loudnorm to the YouTube reference.
+// YouTube only turns loud uploads DOWN (never quiet ones up), so a -17 LUFS mix plays ~3 LU
+// quieter than everything around it. -14 LUFS / -1 dBTP is the usual target (a convention,
+// not a published YouTube rule — research_notes voice_audio_captions.md §e).
+//   pass 1  measure            loudnorm=…:print_format=json → input_i/tp/lra/thresh
+//   (pre)   only when the gain would push true peaks over the ceiling: volume + alimiter
+//           into a temp wav, measured again — so pass 2 can stay LINEAR (one static gain,
+//           no loudnorm "dynamic mode" pumping on speech)
+//   pass 2  apply              loudnorm=…:measured_*=…:linear=true, resampled to 48 kHz
+// Also used by the Urdu lane (urdu-render/build-episode.mjs) on its rendered mp4s.
+export const LOUDNESS = { I: -14, TP: -1, LRA: 11 };
+const PRELIMIT_MARGIN_DB = 1.0; // sample-peak ceiling sits this far under TP (inter-sample overs)
+const SILENT_LUFS = -60; // quieter than this = nothing to normalise (silent / broken input)
+
+const num = (x) => {
+  const v = parseFloat(x);
+  return Number.isFinite(v) ? v : null;
+};
+
+// loudnorm's JSON block is the LAST {...} in ffmpeg's stderr
+export function parseLoudnorm(stderr) {
+  const m = /\{[^{}]*"input_i"[^{}]*\}/g;
+  const all = String(stderr).match(m);
+  if (!all) throw new Error('loudnorm: no measurement JSON in ffmpeg output');
+  const j = JSON.parse(all[all.length - 1]);
+  return {
+    i: num(j.input_i), tp: num(j.input_tp), lra: num(j.input_lra), thresh: num(j.input_thresh),
+    outI: num(j.output_i), outTp: num(j.output_tp), offset: num(j.target_offset),
+    type: j.normalization_type ?? null,
+  };
+}
+
+const targetArgs = (t) => `I=${t.I}:TP=${t.TP}:LRA=${t.LRA}`;
+export const loudnormMeasureFilter = (t = LOUDNESS) => `loudnorm=${targetArgs(t)}:print_format=json`;
+
+export function loudnormApplyFilter(m, t = LOUDNESS) {
+  const f = (v) => Number(v).toFixed(2);
+  return `loudnorm=${targetArgs(t)}:measured_I=${f(m.i)}:measured_TP=${f(m.tp)}:` +
+    `measured_LRA=${f(m.lra)}:measured_thresh=${f(m.thresh)}:offset=${f(m.offset ?? 0)}:linear=true:print_format=json`;
+}
+
+// what to do with a measured input: the static gain to the target, and whether that gain
+// would push true peaks over TP (→ peak-limit first so pass 2 stays linear)
+export function loudnessPlan(m, t = LOUDNESS) {
+  if (m.i === null || m.i < SILENT_LUFS) return { skip: true, gainDb: 0, prelimit: false };
+  const gainDb = t.I - m.i;
+  const prelimit = m.tp === null || m.tp + gainDb > t.TP;
+  const ceilingDb = t.TP - PRELIMIT_MARGIN_DB;
+  return { skip: false, gainDb, prelimit, ceilingDb, ceiling: Math.pow(10, ceilingDb / 20) };
+}
+
+// volume + lookahead limiter, delay-compensated the same way as mixGraph (pad 5 ms, cut 5 ms)
+export function prelimitFilter(plan) {
+  return `volume=${plan.gainDb.toFixed(2)}dB,apad=pad_dur=0.005,` +
+    `alimiter=limit=${plan.ceiling.toFixed(4)}:level=0:attack=5:release=60,atrim=start=0.005,asetpts=PTS-STARTPTS`;
+}
+
+// run ffmpeg (no shell: the graphs are plain argv here) and return stderr
+function ffRun(ffmpeg, args) {
+  const r = spawnSync(ffmpeg, ['-hide_banner', '-nostats', '-y', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) throw new Error(`ffmpeg failed (${r.status}): ${args.join(' ')}\n${(r.stderr || r.error || '').toString().slice(-1500)}`);
+  return r.stderr;
+}
+
+export const measureLoudness = (ffmpeg, input, t = LOUDNESS) =>
+  parseLoudnorm(ffRun(ffmpeg, ['-i', input, '-map', '0:a:0', '-af', loudnormMeasureFilter(t), '-f', 'null', '-']));
+
+// input: wav or mp4 (first audio stream). video:true → copy the input's video stream and
+// encode AAC (an mp4 output); otherwise a 48 kHz 16-bit wav. Returns { before, after, plan }.
+export function masterLoudness({ input, output, ffmpeg = 'ffmpeg', video = false, target = LOUDNESS, tmp, log = console.log }) {
+  const before = measureLoudness(ffmpeg, input, target);
+  const plan = loudnessPlan(before, target);
+  const enc = video
+    ? ['-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart']
+    : ['-c:a', 'pcm_s16le'];
+  if (plan.skip) {
+    log(`[loudness] input ${before.i} LUFS — silent, left as is`);
+    ffRun(ffmpeg, ['-i', input, ...(video ? ['-map', '0:v:0', '-map', '0:a:0', '-c', 'copy'] : ['-map', '0:a:0', '-c:a', 'pcm_s16le']), output]);
+    return { before, after: before, plan };
+  }
+  let src = input;
+  let m = before;
+  const tmpWav = tmp || `${output}.prelimit.wav`;
+  if (plan.prelimit) {
+    ffRun(ffmpeg, ['-i', input, '-map', '0:a:0', '-af', prelimitFilter(plan), '-c:a', 'pcm_f32le', tmpWav]);
+    src = tmpWav;
+    m = measureLoudness(ffmpeg, tmpWav, target);
+  }
+  // video comes from the ORIGINAL input (stream 0), audio from src (stream 1 when prelimited)
+  const ins = video && src !== input ? ['-i', input, '-i', src] : ['-i', src];
+  const aIdx = ins.length / 2 - 1;
+  const p2 = parseLoudnorm(ffRun(ffmpeg, [...ins, ...(video ? ['-map', '0:v:0'] : []), '-map', `${aIdx}:a:0`, '-af', loudnormApplyFilter(m, target),
+    '-ar', '48000', ...enc, output]));
+  if (src !== input) fs.rmSync(src, { force: true });
+  const after = measureLoudness(ffmpeg, output, target);
+  log(`[loudness] in ${before.i} LUFS / ${before.tp} dBTP / LRA ${before.lra} → out ${after.i} LUFS / ` +
+    `${after.tp} dBTP / LRA ${after.lra} (target ${target.I} LUFS, ${target.TP} dBTP; ` +
+    `${plan.prelimit ? `peak-limited at ${plan.ceilingDb} dBFS first, ` : ''}${p2.type ?? '?'} pass 2)`);
+  return { before, after, plan, pass2: p2 };
 }
 
 // ---------- ffmpeg with a filtergraph FILE (never argv: on Windows shell:true would parse "|").

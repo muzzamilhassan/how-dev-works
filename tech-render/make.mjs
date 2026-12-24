@@ -1,6 +1,8 @@
 // tech-render make — one command per episode:
 //   node make.mjs specs/<id>.json            → TTS + timeline + shape-check → props.json
 //   node make.mjs specs/<id>.json --render   → + muted Remotion render + ffmpeg premix/mux → out/<id>.mp4
+//   node make.mjs specs/<id>.json --audio-only → TTS + premix + music/SFX + loudness master
+//                                                → out/<id>-master.wav (no video; for tuning the mix)
 //
 // Why muted render + manual mux: Remotion's audio mixer needs more RAM than a busy
 // dev machine (or a shared runner) can spare; silent jpeg render at low concurrency
@@ -8,12 +10,15 @@
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { audioSettings, sfxEvents, durationFrames, mixInputs, mixGraph, ffmpegGraph } from './audio.mjs';
+import {
+  audioSettings, sfxEvents, durationFrames, mixInputs, mixGraph, ffmpegGraph, masterLoudness, measureLoudness, LOUDNESS,
+} from './audio.mjs';
 
 const specFile = process.argv[2];
-const RENDER = process.argv.includes('--render');
+const AUDIO_ONLY = process.argv.includes('--audio-only');
+const RENDER = process.argv.includes('--render') || AUDIO_ONLY;
 if (!specFile || !fs.existsSync(specFile)) {
-  console.error('usage: node make.mjs specs/<id>.json [--render]');
+  console.error('usage: node make.mjs specs/<id>.json [--render | --audio-only]');
   process.exit(1);
 }
 const spec = JSON.parse(fs.readFileSync(specFile, 'utf8'));
@@ -62,7 +67,8 @@ if (!RENDER) {
 const port = 4700 + Math.floor(Math.random() * 90);
 const conc = process.env.CONCURRENCY || '1';
 const silent = `out/${spec.id}-silent.mp4`;
-run('npx', [
+fs.mkdirSync('out', { recursive: true });
+if (!AUDIO_ONLY) run('npx', [
   'remotion', 'render', 'remotion/index.ts', 'DiagramExplainer', silent,
   '--props=props.json', `--port=${port}`, `--concurrency=${conc}`, '--image-format=jpeg', '--muted',
 ]);
@@ -113,8 +119,25 @@ if (AUDIO.music || AUDIO.sfx) {
     process.exit(1);
   }
 }
+// 8. loudness master: two-pass loudnorm to -14 LUFS / -1 dBTP (audio.mjs masterLoudness) —
+// YouTube turns loud uploads down but never quiet ones up. LOUDNORM=off skips it.
+if (process.env.LOUDNORM !== 'off') {
+  const master = `out/${spec.id}-master.wav`;
+  masterLoudness({ input: soundtrack, output: master, log: (m) => console.log(`[make] ${m}`) });
+  soundtrack = master;
+}
+if (AUDIO_ONLY) {
+  console.log(`[make] DONE (audio only) ${soundtrack}`);
+  process.exit(0);
+}
 const final = `out/${spec.id}.mp4`;
 run('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', soundtrack,
-  '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', final]);
+  '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', final]);
+try {
+  const m = measureLoudness('ffmpeg', final);
+  console.log(`[make] final mp4 audio: ${m.i} LUFS, ${m.tp} dBTP, LRA ${m.lra} (target ${LOUDNESS.I} LUFS)`);
+} catch (e) {
+  console.log(`[make] (could not measure final loudness: ${e.message.split('\n')[0]})`);
+}
 const durOut = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', final], { encoding: 'utf8' });
 console.log(`[make] DONE ${final} (${(parseFloat(durOut.stdout) || 0).toFixed(1)}s)`);
