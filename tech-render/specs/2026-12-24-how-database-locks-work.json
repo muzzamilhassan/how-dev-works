@@ -1,0 +1,1286 @@
+{
+  "id": "2026-12-24-how-database-locks-work",
+  "title": "How Database Locks Work – Internals Explained",
+  "longform": true,
+  "voice": "en-US-GuyNeural",
+  "rate": "+6%",
+  "scenes": true,
+  "accentPerBeat": [
+    "cyan",
+    "cyan",
+    "cyan",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber"
+  ],
+  "chapters": [
+    {
+      "beat": 0,
+      "label": "THE HOOK"
+    },
+    {
+      "beat": 3,
+      "label": "THE PROBLEM"
+    },
+    {
+      "beat": 15,
+      "label": "LOCK TYPES"
+    },
+    {
+      "beat": 28,
+      "label": "ACQUISITION"
+    },
+    {
+      "beat": 43,
+      "label": "DEADLOCK DETECTION"
+    },
+    {
+      "beat": 57,
+      "label": "THE PROOF"
+    },
+    {
+      "beat": 67,
+      "label": "WHY CARE"
+    },
+    {
+      "beat": 80,
+      "label": "RECAP"
+    }
+  ],
+  "headlines": [
+    {
+      "beat": 0,
+      "parts": [
+        {
+          "t": "SELECT * FROM orders "
+        },
+        {
+          "t": "FOR UPDATE",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 3,
+      "parts": [
+        {
+          "t": "When "
+        },
+        {
+          "t": "Locks",
+          "tint": true
+        },
+        {
+          "t": " block"
+        }
+      ]
+    },
+    {
+      "beat": 15,
+      "parts": [
+        {
+          "t": "Shared vs "
+        },
+        {
+          "t": "Exclusive",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 28,
+      "parts": [
+        {
+          "t": "How "
+        },
+        {
+          "t": "Locks",
+          "tint": true
+        },
+        {
+          "t": " are granted"
+        }
+      ]
+    },
+    {
+      "beat": 43,
+      "parts": [
+        {
+          "t": "Detecting "
+        },
+        {
+          "t": "Deadlocks",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 57,
+      "parts": [
+        {
+          "t": "One "
+        },
+        {
+          "t": "Lock",
+          "tint": true
+        },
+        {
+          "t": " per row"
+        }
+      ]
+    },
+    {
+      "beat": 67,
+      "parts": [
+        {
+          "t": "Impact on "
+        },
+        {
+          "t": "Latency",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 80,
+      "parts": [
+        {
+          "t": "Locks "
+        },
+        {
+          "t": "Summary",
+          "tint": true
+        }
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "i": 0,
+      "text": "SELECT * FROM orders WHERE id = 4096 FOR UPDATE;"
+    },
+    {
+      "i": 1,
+      "text": "That single statement asks the database to lock the row exclusively."
+    },
+    {
+      "i": 2,
+      "text": "If another transaction tries to modify the same order, it must wait."
+    },
+    {
+      "i": 3,
+      "text": "Transaction A holds an exclusive lock on order #4096."
+    },
+    {
+      "i": 4,
+      "text": "Transaction B arrives and requests a lock on the same row."
+    },
+    {
+      "i": 5,
+      "text": "Both clients appear on the left side, pointing at the order record."
+    },
+    {
+      "i": 6,
+      "text": "The lock manager sees the conflict and queues Transaction B."
+    },
+    {
+      "i": 7,
+      "text": "An edge from Client B to the Order panel shows a pending request."
+    },
+    {
+      "i": 8,
+      "text": "Because the lock is held, the request cannot proceed immediately."
+    },
+    {
+      "i": 9,
+      "text": "Client B's panel displays a waiting spinner to indicate blockage."
+    },
+    {
+      "i": 10,
+      "text": "Meanwhile, Transaction A continues its work, holding the lock longer."
+    },
+    {
+      "i": 11,
+      "text": "If A takes too long, B's query latency grows dramatically."
+    },
+    {
+      "i": 12,
+      "text": "High contention forces the database to serialize access, reducing throughput."
+    },
+    {
+      "i": 13,
+      "text": "Stalled queries also increase connection pool usage, risking exhaustion."
+    },
+    {
+      "i": 14,
+      "text": "Thus lock contention directly hurts performance and can stall many queries."
+    },
+    {
+      "i": 15,
+      "text": "Now we examine the two basic lock modes used by databases."
+    },
+    {
+      "i": 16,
+      "text": "Each lock protects a specific row, like order #4096."
+    },
+    {
+      "i": 17,
+      "text": "A shared lock allows many readers to read the same row concurrently."
+    },
+    {
+      "i": 18,
+      "text": "Readers acquire shared locks without blocking each other, improving read throughput."
+    },
+    {
+      "i": 19,
+      "text": "An exclusive lock grants a single writer sole access to the row."
+    },
+    {
+      "i": 20,
+      "text": "The exclusive lock points to the row it protects."
+    },
+    {
+      "i": 21,
+      "text": "Shared locks also point to the same row, indicating read intent."
+    },
+    {
+      "i": 22,
+      "text": "Compatibility rules decide whether two lock requests can coexist."
+    },
+    {
+      "i": 23,
+      "text": "Multiple shared locks are compatible, so they can be granted together."
+    },
+    {
+      "i": 24,
+      "text": "An exclusive lock is incompatible with any other lock, shared or exclusive."
+    },
+    {
+      "i": 25,
+      "text": "If a shared lock exists, an exclusive request must wait."
+    },
+    {
+      "i": 26,
+      "text": "Conversely, a shared request must wait if an exclusive lock is held."
+    },
+    {
+      "i": 27,
+      "text": "These rules ensure data consistency while allowing maximum read concurrency."
+    },
+    {
+      "i": 28,
+      "text": "The lock manager receives each lock request and places it in a FIFO queue."
+    },
+    {
+      "i": 29,
+      "text": "Requests are ordered by arrival time, ensuring fairness across transactions."
+    },
+    {
+      "i": 30,
+      "text": "When the front of the queue holds an exclusive request, the manager locks the target row."
+    },
+    {
+      "i": 31,
+      "text": "No other lock can be granted until this exclusive lock is released."
+    },
+    {
+      "i": 32,
+      "text": "A client issues SELECT … FOR UPDATE, which translates to an exclusive lock request."
+    },
+    {
+      "i": 33,
+      "text": "The request travels from the client to the lock manager and joins the queue."
+    },
+    {
+      "i": 34,
+      "text": "The manager then forwards the grant to the row, allowing the transaction to proceed."
+    },
+    {
+      "i": 35,
+      "text": "While the exclusive lock is held, any incoming shared requests remain queued."
+    },
+    {
+      "i": 36,
+      "text": "A second client issues a plain SELECT, which creates a shared lock request."
+    },
+    {
+      "i": 37,
+      "text": "The shared request arrives at the lock manager and is placed behind the exclusive lock."
+    },
+    {
+      "i": 38,
+      "text": "The request flows along an edge into the lock manager’s FIFO queue."
+    },
+    {
+      "i": 39,
+      "text": "Only when the exclusive lock is released can the manager consider the next queued request."
+    },
+    {
+      "i": 40,
+      "text": "Once granted, the row panel displays a LOCK GRANTED status."
+    },
+    {
+      "i": 41,
+      "text": "The exclusive lock is held for the transaction’s duration, then automatically released."
+    },
+    {
+      "i": 42,
+      "text": "After release, the manager grants the pending shared lock, updating the row status to SHARED GRANTED."
+    },
+    {
+      "i": 43,
+      "text": "But ordered queues cannot prevent circular dependency when two transactions lock resources in reverse order."
+    },
+    {
+      "i": 44,
+      "text": "Transaction Noor holds order 4096 and requests exclusive lock on restaurant r_7."
+    },
+    {
+      "i": 45,
+      "text": "Simultaneously, Transaction Sam holds restaurant r_7 and requests exclusive lock on order 4096."
+    },
+    {
+      "i": 46,
+      "text": "Neither transaction can proceed because each waits for a resource the other already holds."
+    },
+    {
+      "i": 47,
+      "text": "The database engine constructs a directed wait-for graph in memory to trace these dependencies."
+    },
+    {
+      "i": 48,
+      "text": "Nodes represent active transactions while edges point from the waiting transaction to the lock owner."
+    },
+    {
+      "i": 49,
+      "text": "Every edge in the graph signifies an unsatisfied lock request blocking execution."
+    },
+    {
+      "i": 50,
+      "text": "At scheduled intervals, a background deadlock detector runs Tarjan's cycle-finding algorithm over the graph."
+    },
+    {
+      "i": 51,
+      "text": "Traversal follows the directed edges from Noor to Sam and back to Noor again."
+    },
+    {
+      "i": 52,
+      "text": "When a traversal visits an ancestor node, the detector confirms a closed cycle."
+    },
+    {
+      "i": 53,
+      "text": "Without intervention, this cycle remains frozen forever, blocking connections and saturating thread pools."
+    },
+    {
+      "i": 54,
+      "text": "The detector selects one transaction as the victim based on rollback cost or query age."
+    },
+    {
+      "i": 55,
+      "text": "Byteburger aborts Noor's transaction, rolling back modifications and releasing all held locks immediately."
+    },
+    {
+      "i": 56,
+      "text": "Sam's transaction acquires the released lock on order 4096, finishing payment without hitting deadlock timeouts."
+    },
+    {
+      "i": 57,
+      "text": "Now we prove that a row can hold only one exclusive lock."
+    },
+    {
+      "i": 58,
+      "text": "When Sam's payment transaction grabs the lock, the row shows one holder."
+    },
+    {
+      "i": 59,
+      "text": "The lock manager increments the exclusive‑lock counter from zero to one."
+    },
+    {
+      "i": 60,
+      "text": "Any other transaction requesting an exclusive lock must now wait."
+    },
+    {
+      "i": 61,
+      "text": "Thus the row panel displays one exclusive lock as its status."
+    },
+    {
+      "i": 62,
+      "text": "Sam completes his update and releases the lock, returning to zero."
+    },
+    {
+      "i": 63,
+      "text": "Immediately the counter drops back to zero, showing no exclusive holders."
+    },
+    {
+      "i": 64,
+      "text": "Now a second transaction, Tx B, attempts to lock the same row."
+    },
+    {
+      "i": 65,
+      "text": "Tx B's request queues behind Sam, waiting for the exclusive lock to free."
+    },
+    {
+      "i": 66,
+      "text": "When the lock finally releases, Tx B acquires it, confirming only one holder at any moment."
+    },
+    {
+      "i": 67,
+      "text": "At baseline load, row lock acquisition completes in mere microseconds inside memory."
+    },
+    {
+      "i": 68,
+      "text": "Noor submits her order and her checkout finishes in under forty milliseconds."
+    },
+    {
+      "i": 69,
+      "text": "But during Friday night peak, thousands of transactions compete for identical rows."
+    },
+    {
+      "i": 70,
+      "text": "Each waiting transaction holds an open connection while queued behind exclusive locks."
+    },
+    {
+      "i": 71,
+      "text": "Connection pools exhaust rapidly as queued workers sit idle waiting on row locks."
+    },
+    {
+      "i": 72,
+      "text": "Latency spikes exponentially rather than linearly once queue depth exceeds pool capacity."
+    },
+    {
+      "i": 73,
+      "text": "Median response time degrades from thirty milliseconds to over two thousand milliseconds."
+    },
+    {
+      "i": 74,
+      "text": "Priya observes connection pool starvation across the entire Byteburger checkout cluster."
+    },
+    {
+      "i": 75,
+      "text": "Upstream HTTP gateways hit timeouts, triggering cascading retries from mobile clients."
+    },
+    {
+      "i": 76,
+      "text": "Every retry injects another lock acquisition request into an already congested queue."
+    },
+    {
+      "i": 77,
+      "text": "Keeping transactions small and ordering row updates consistently prevents this catastrophic collapse."
+    },
+    {
+      "i": 78,
+      "text": "Fine-grained row locks protect data integrity, but poor transaction boundaries destroy latency."
+    },
+    {
+      "i": 79,
+      "text": "Understanding lock mechanics ensures high throughput even during Byteburger's heaviest traffic spikes."
+    },
+    {
+      "i": 80,
+      "text": "Let's recap the lock fundamentals for Byteburger."
+    },
+    {
+      "i": 81,
+      "text": "Shared locks let many readers coexist, while exclusive locks block all others."
+    },
+    {
+      "i": 82,
+      "text": "The lock manager queues requests and grants them in arrival order."
+    },
+    {
+      "i": 83,
+      "text": "If a request must wait, it joins the wait‑for graph."
+    },
+    {
+      "i": 84,
+      "text": "Cycles in that graph indicate deadlocks, which the engine breaks by aborting a victim."
+    },
+    {
+      "i": 85,
+      "text": "Avoiding lock contention keeps query latency low, preserving a smooth user experience."
+    }
+  ],
+  "panels": [
+    {
+      "id": "c1-term-1",
+      "kind": "terminal",
+      "title": "zsh — api",
+      "lines": [
+        "$ SELECT * FROM orders WHERE id = 4096 FOR UPDATE;",
+        "BEGIN"
+      ],
+      "typeBeats": 1,
+      "x": 800,
+      "y": 200,
+      "w": 580,
+      "h": 120,
+      "beat": 0,
+      "atWord": 0
+    },
+    {
+      "id": "c2-client-a",
+      "title": "CLIENT A",
+      "sub": "Transaction A",
+      "badge": "01",
+      "x": 80,
+      "y": 80,
+      "w": 280,
+      "h": 100,
+      "beat": 3,
+      "atWord": 0,
+      "icon": "user",
+      "color": "red"
+    },
+    {
+      "id": "c2-client-b",
+      "title": "CLIENT B",
+      "sub": "Transaction B",
+      "badge": "01",
+      "x": 80,
+      "y": 240,
+      "w": 280,
+      "h": 100,
+      "beat": 4,
+      "atWord": 0,
+      "icon": "user",
+      "color": "red"
+    },
+    {
+      "id": "c2-order-row",
+      "title": "ORDER #4096",
+      "sub": "row in orders table",
+      "badge": "01",
+      "x": 800,
+      "y": 180,
+      "w": 300,
+      "h": 110,
+      "beat": 5,
+      "atWord": 10,
+      "icon": "database",
+      "color": "red"
+    },
+    {
+      "id": "c3-row",
+      "title": "ROW #4096",
+      "sub": "order row",
+      "icon": "database",
+      "x": 120,
+      "y": 180,
+      "w": 300,
+      "h": 100,
+      "beat": 16,
+      "atWord": 4,
+      "color": "cyan"
+    },
+    {
+      "id": "c3-shared-lock",
+      "title": "SHARED LOCK",
+      "sub": "read lock",
+      "icon": "lock",
+      "x": 900,
+      "y": 150,
+      "w": 300,
+      "h": 100,
+      "beat": 17,
+      "atWord": 1,
+      "color": "green"
+    },
+    {
+      "id": "c3-exclusive-lock",
+      "title": "EXCLUSIVE LOCK",
+      "sub": "write lock",
+      "icon": "lock",
+      "x": 900,
+      "y": 300,
+      "w": 300,
+      "h": 100,
+      "beat": 19,
+      "atWord": 1,
+      "color": "amber"
+    },
+    {
+      "id": "c4-lock-mgr",
+      "title": "LOCK MANAGER",
+      "sub": "FIFO queue",
+      "badge": "01",
+      "x": 200,
+      "y": 200,
+      "w": 300,
+      "h": 100,
+      "beat": 28,
+      "atWord": 1,
+      "icon": "server",
+      "color": "cyan"
+    },
+    {
+      "id": "c4-row-panel",
+      "title": "DATA ROW",
+      "sub": "row id 4096",
+      "badge": "02",
+      "x": 800,
+      "y": 200,
+      "w": 300,
+      "h": 100,
+      "beat": 30,
+      "atWord": 15,
+      "icon": "database",
+      "color": "cyan"
+    },
+    {
+      "id": "c4-req-term",
+      "kind": "terminal",
+      "title": "SQL",
+      "lines": [
+        "$ SELECT * FROM orders WHERE id = 4096 FOR UPDATE;",
+        "Lock request queued"
+      ],
+      "typeBeats": 1,
+      "x": 200,
+      "y": 500,
+      "w": 525,
+      "h": 170,
+      "beat": 32,
+      "atWord": 3
+    },
+    {
+      "id": "c4-shared-term",
+      "kind": "terminal",
+      "title": "SQL",
+      "lines": [
+        "$ SELECT * FROM orders WHERE id = 4096;",
+        "Shared lock request queued"
+      ],
+      "typeBeats": 1,
+      "x": 200,
+      "y": 700,
+      "w": 420,
+      "h": 170,
+      "beat": 36,
+      "atWord": 5
+    },
+    {
+      "id": "c5-txn-a",
+      "title": "TXN NOOR",
+      "sub": "holds order #4096",
+      "badge": "01",
+      "x": 240,
+      "y": 220,
+      "w": 280,
+      "h": 100,
+      "beat": 44,
+      "atWord": 1,
+      "icon": "user",
+      "color": "cyan"
+    },
+    {
+      "id": "c5-txn-b",
+      "title": "TXN SAM",
+      "sub": "holds restaurant r_7",
+      "badge": "02",
+      "x": 920,
+      "y": 220,
+      "w": 280,
+      "h": 100,
+      "beat": 45,
+      "atWord": 2,
+      "icon": "user",
+      "color": "amber"
+    },
+    {
+      "id": "c5-wait-graph",
+      "title": "WAIT-FOR GRAPH",
+      "sub": "cycle detection engine",
+      "badge": "03",
+      "x": 580,
+      "y": 560,
+      "w": 300,
+      "h": 105,
+      "beat": 47,
+      "atWord": 6,
+      "icon": "cpu",
+      "color": "violet"
+    },
+    {
+      "id": "c5-detector-log",
+      "kind": "terminal",
+      "title": "deadlock-detector — zsh",
+      "lines": [
+        "$ psql -c 'SHOW deadlock_timeout;'",
+        "deadlock_timeout = 1000ms",
+        "ERROR: deadlock detected",
+        "DETAIL: Process 4102 waits for lock"
+      ],
+      "typeBeats": 2,
+      "x": 1340,
+      "y": 200,
+      "w": 480,
+      "h": 180,
+      "beat": 50,
+      "atWord": 5
+    },
+    {
+      "id": "c6-proof-panel",
+      "title": "PROOF",
+      "sub": "demonstration",
+      "x": 120,
+      "y": 50,
+      "w": 260,
+      "h": 100,
+      "beat": 57,
+      "atWord": 2,
+      "icon": "card",
+      "color": "violet"
+    },
+    {
+      "id": "c6-row-panel",
+      "title": "ORDER 4096",
+      "sub": "row data",
+      "x": 120,
+      "y": 200,
+      "w": 300,
+      "h": 120,
+      "beat": 58,
+      "atWord": 8,
+      "icon": "database",
+      "color": "cyan"
+    },
+    {
+      "id": "c6-txb-panel",
+      "title": "TX B",
+      "sub": "waiting for lock",
+      "x": 900,
+      "y": 200,
+      "w": 300,
+      "h": 120,
+      "beat": 65,
+      "atWord": 0,
+      "icon": "key",
+      "color": "amber"
+    },
+    {
+      "id": "c7-lock-mgr",
+      "title": "LOCK MANAGER",
+      "sub": "in-memory hash table",
+      "badge": "01",
+      "x": 560,
+      "y": 220,
+      "w": 280,
+      "h": 100,
+      "beat": 67,
+      "atWord": 4,
+      "icon": "cpu",
+      "color": "orange"
+    },
+    {
+      "id": "c7-phone-noor",
+      "kind": "phone",
+      "title": "Byteburger App",
+      "lines": [
+        "Order #4096",
+        "Processing checkout",
+        "Total: $24.50"
+      ],
+      "x": 120,
+      "y": 220,
+      "w": 290,
+      "h": 390,
+      "beat": 68,
+      "atWord": 0
+    },
+    {
+      "id": "c7-conn-pool",
+      "title": "CONNECTION POOL",
+      "sub": "max_connections = 200",
+      "badge": "02",
+      "x": 560,
+      "y": 420,
+      "w": 280,
+      "h": 100,
+      "beat": 71,
+      "atWord": 0,
+      "icon": "server",
+      "color": "amber"
+    },
+    {
+      "id": "c7-term-priya",
+      "kind": "terminal",
+      "title": "zsh — pgbouncer",
+      "lines": [
+        "$ pgbouncer-cli show pools",
+        "active_clients: 200 (max 200)",
+        "waiting_clients: 1420",
+        "pool_mode: transaction"
+      ],
+      "x": 960,
+      "y": 220,
+      "w": 420,
+      "h": 215,
+      "beat": 74,
+      "atWord": 0
+    },
+    {
+      "id": "c8-recap-panel",
+      "title": "RECAP",
+      "sub": "• Shared vs exclusive\n• Queue‑based acquisition\n• Deadlock detection & timeout",
+      "x": 300,
+      "y": 200,
+      "w": 340,
+      "h": 120,
+      "beat": 80,
+      "atWord": 1,
+      "color": "green"
+    }
+  ],
+  "edges": [
+    {
+      "id": "c2-e-b2order",
+      "path": "M 360 290 L 800 230",
+      "beat": 7,
+      "atWord": 3,
+      "color": "red",
+      "label": "pending",
+      "lx": 580,
+      "ly": 260,
+      "dash": false,
+      "pulse": true
+    },
+    {
+      "id": "c3-e-excl-row",
+      "path": "M 1050 350 L 270 230",
+      "beat": 20,
+      "atWord": 1,
+      "color": "green",
+      "label": "write",
+      "lx": 800,
+      "ly": 340,
+      "pulse": false
+    },
+    {
+      "id": "c3-e-shared-row",
+      "path": "M 1050 200 L 270 230",
+      "beat": 21,
+      "atWord": 0,
+      "color": "green",
+      "label": "read",
+      "lx": 800,
+      "ly": 210,
+      "pulse": false
+    },
+    {
+      "id": "c3-e-conflict",
+      "path": "M 1050 200 C 1100 250 1100 300 1050 350",
+      "beat": 24,
+      "atWord": 1,
+      "color": "red",
+      "label": "conflict",
+      "lx": 1080,
+      "ly": 275,
+      "pulse": true
+    },
+    {
+      "id": "c4-e-mgr-row",
+      "path": "M 500 250 L 800 250",
+      "beat": 34,
+      "atWord": 5,
+      "color": "green",
+      "label": "grant",
+      "lx": 650,
+      "ly": 240,
+      "dash": false,
+      "pulse": true
+    },
+    {
+      "id": "c4-e-shared-mgr",
+      "path": "M 410 785 L 500 250",
+      "beat": 38,
+      "atWord": 4,
+      "color": "green",
+      "label": "queue",
+      "lx": 460,
+      "ly": 520,
+      "dash": false,
+      "pulse": true
+    },
+    {
+      "id": "c5-e-wait-sam",
+      "path": "M 520 250 L 920 250",
+      "beat": 48,
+      "atWord": 5,
+      "color": "amber",
+      "label": "WAITS FOR",
+      "lx": 720,
+      "ly": 235,
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 48,
+        "until": 50,
+        "reverse": false
+      }
+    },
+    {
+      "id": "c5-e-wait-noor",
+      "path": "M 920 290 L 520 290",
+      "beat": 48,
+      "atWord": 5,
+      "color": "amber",
+      "label": "WAITS FOR",
+      "lx": 720,
+      "ly": 305,
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 48,
+        "until": 50,
+        "reverse": false
+      }
+    },
+    {
+      "id": "c5-e-inspect-a",
+      "path": "M 670 560 L 450 320",
+      "beat": 50,
+      "atWord": 6,
+      "color": "cyan",
+      "label": "CHECKS",
+      "lx": 550,
+      "ly": 430
+    },
+    {
+      "id": "c5-e-inspect-b",
+      "path": "M 790 560 L 1010 320",
+      "beat": 50,
+      "atWord": 6,
+      "color": "cyan",
+      "label": "CHECKS",
+      "lx": 910,
+      "ly": 430
+    },
+    {
+      "id": "c6-e1",
+      "path": "M 900 260 L 420 260",
+      "beat": 65,
+      "atWord": 2,
+      "color": "green",
+      "flow": {
+        "dots": 2,
+        "beat": 65,
+        "until": 66,
+        "reverse": false
+      }
+    },
+    {
+      "id": "c7-e-order",
+      "path": "M 410 320 L 560 270",
+      "beat": 68,
+      "atWord": 1,
+      "color": "green",
+      "label": "order",
+      "lx": 485,
+      "ly": 285,
+      "dash": false,
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 68,
+        "until": 69,
+        "reverse": false
+      }
+    },
+    {
+      "id": "c7-e-blocked",
+      "path": "M 700 420 L 700 320",
+      "beat": 71,
+      "atWord": 9,
+      "color": "orange",
+      "label": "blocked",
+      "lx": 720,
+      "ly": 370,
+      "dash": false,
+      "pulse": true
+    },
+    {
+      "id": "c7-e-queue",
+      "path": "M 840 270 L 960 270",
+      "beat": 74,
+      "atWord": 2,
+      "color": "orange",
+      "label": "queue",
+      "lx": 900,
+      "ly": 250,
+      "dash": false,
+      "pulse": true
+    },
+    {
+      "id": "c7-e-retry",
+      "path": "M 410 440 L 560 470",
+      "beat": 76,
+      "atWord": 1,
+      "color": "red",
+      "label": "retry",
+      "lx": 485,
+      "ly": 440,
+      "dash": false,
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 76,
+        "until": 77,
+        "reverse": false
+      }
+    }
+  ],
+  "statuses": [
+    {
+      "panel": "c2-client-b",
+      "beat": 9,
+      "atWord": 5,
+      "t": "WAITING",
+      "tone": "warn"
+    },
+    {
+      "panel": "c4-row-panel",
+      "beat": 40,
+      "atWord": 7,
+      "t": "LOCK GRANTED",
+      "tone": "ok"
+    },
+    {
+      "panel": "c4-row-panel",
+      "beat": 42,
+      "atWord": 14,
+      "t": "SHARED GRANTED",
+      "tone": "ok"
+    },
+    {
+      "panel": "c5-txn-a",
+      "beat": 46,
+      "atWord": 0,
+      "t": "BLOCKED",
+      "tone": "warn"
+    },
+    {
+      "panel": "c5-wait-graph",
+      "beat": 52,
+      "atWord": 12,
+      "t": "CYCLE FOUND",
+      "tone": "err"
+    },
+    {
+      "panel": "c5-txn-a",
+      "beat": 55,
+      "atWord": 1,
+      "t": "ABORTED",
+      "tone": "err"
+    },
+    {
+      "panel": "c5-txn-b",
+      "beat": 56,
+      "atWord": 2,
+      "t": "ACQUIRED",
+      "tone": "ok"
+    },
+    {
+      "panel": "c6-row-panel",
+      "beat": 61,
+      "atWord": 5,
+      "t": "1 EXCL LOCK",
+      "tone": "ok"
+    },
+    {
+      "panel": "c6-row-panel",
+      "beat": 63,
+      "atWord": 6,
+      "t": "0 EXCL LOCK",
+      "tone": "info"
+    },
+    {
+      "panel": "c7-phone-noor",
+      "beat": 68,
+      "atWord": 6,
+      "t": "38 ms",
+      "tone": "ok"
+    },
+    {
+      "panel": "c7-conn-pool",
+      "beat": 71,
+      "atWord": 2,
+      "t": "EXHAUSTED",
+      "tone": "err"
+    },
+    {
+      "panel": "c7-phone-noor",
+      "beat": 75,
+      "atWord": 4,
+      "t": "504 TIMEOUT",
+      "tone": "err"
+    }
+  ],
+  "counters": [
+    {
+      "id": "c5-c-timeout",
+      "x": 1380,
+      "y": 440,
+      "beat": 50,
+      "atWord": 2,
+      "from": 0,
+      "to": 1000,
+      "suffix": " ms",
+      "label": "DEADLOCK TIMEOUT",
+      "color": "amber",
+      "durationMs": 800
+    },
+    {
+      "id": "c6-excl-counter-up",
+      "x": 1450,
+      "y": 600,
+      "beat": 59,
+      "atWord": 10,
+      "from": 0,
+      "to": 1,
+      "label": "Exclusive locks",
+      "color": "amber"
+    },
+    {
+      "id": "c6-excl-counter-down",
+      "x": 1450,
+      "y": 660,
+      "beat": 63,
+      "atWord": 6,
+      "from": 1,
+      "to": 0,
+      "label": "Exclusive locks",
+      "color": "amber"
+    },
+    {
+      "id": "c7-lat-spike",
+      "x": 1440,
+      "y": 480,
+      "beat": 73,
+      "atWord": 9,
+      "from": 30,
+      "to": 2450,
+      "suffix": " ms",
+      "label": "P99 LATENCY",
+      "color": "orange",
+      "durationMs": 1200
+    }
+  ],
+  "hook": {
+    "beat": 0,
+    "text": "SELECT * FROM orders FOR UPDATE;"
+  },
+  "badges": [
+    {
+      "t": "01 · DB ENGINE",
+      "beat": 1,
+      "color": "red"
+    },
+    {
+      "t": "02 · BACKEND",
+      "beat": 1,
+      "color": "amber"
+    },
+    {
+      "t": "03 · DEVOPS",
+      "beat": 1,
+      "color": "violet"
+    }
+  ],
+  "badgeFadeBeat": 3,
+  "takeaways": [
+    {
+      "t": "Shared locks let reads coexist, exclusive locks serialize writes.",
+      "color": "green"
+    },
+    {
+      "t": "Lock manager queues requests and detects cycles to avoid deadlocks.",
+      "color": "amber"
+    },
+    {
+      "t": "Contention spikes latency; proper indexing reduces lock duration.",
+      "color": "cyan"
+    }
+  ],
+  "takeawaysBeat": 85,
+  "outro": "Master locks, master performance."
+}

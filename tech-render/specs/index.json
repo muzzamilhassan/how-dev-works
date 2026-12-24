@@ -1,7 +1,19 @@
 {
-  "updated": "2026-12-24T17:22:25.870Z",
+  "updated": "2026-12-24T17:57:42.598Z",
   "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
+    {
+      "file": "specs/2026-12-24-how-database-locks-work.json",
+      "topic": "How Database Locks Work",
+      "status": "done",
+      "longform": true,
+      "generated": "2026-12-24T17:57:42.598Z",
+      "claimedAt": "2026-12-24T17:57:42.605Z",
+      "rendered": {
+        "at": "2026-12-24T18:08:28.911Z",
+        "dur": 382
+      }
+    },
     {
       "file": "specs/2026-12-24-how-ssh-actually-works.json",
       "topic": "How SSH Actually Works",
