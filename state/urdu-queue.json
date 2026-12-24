@@ -10,6 +10,7 @@
     "episodes/gold.json"
   ],
   "done": [
-    "episodes/salt.json"
+    "episodes/salt.json",
+    "episodes/tea.json"
   ]
 }
