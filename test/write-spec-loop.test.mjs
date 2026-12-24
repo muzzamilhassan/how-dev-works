@@ -8,11 +8,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { ROOT, tmpDir, readJson, writeJson, clone } from './helpers.mjs';
+import { ROOT, tmpDir, readJson, writeJson, clone, asLayoutV2 } from './helpers.mjs';
 
 const RENDER = path.join(ROOT, 'tech-render');
 const MOCK = pathToFileURL(path.join(ROOT, 'test', 'fixtures', 'mock-groq.mjs')).href;
-const SPEC = readJson(path.join(RENDER, 'specs', '2026-12-24-why-is-my-query-slow.json'));
+// write-spec stamps layoutVersion 2 → feed it the episode brought up to the v2 layout rules
+const SPEC = asLayoutV2(readJson(path.join(RENDER, 'specs', '2026-12-24-why-is-my-query-slow.json')));
 const dirs = [];
 after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
 
@@ -58,6 +59,24 @@ test('item errors are fixed by a targeted repair request, not a full resend', ()
   assert.equal(idx.specs[0].status, 'new');
   assert.deepEqual(readJson(path.join(work, 'specs', 't.json')).edges[0], SPEC.edges[0]);
   assert.equal(readJson(path.join(work, 'specs', 't.json')).id, 't', 'the id always matches the file name (it names the video file)');
+  assert.equal(readJson(path.join(work, 'specs', 't.json')).layoutVersion, 2, 'every written spec is held to the layout v2 rules');
+});
+
+test('layout v2: a too-narrow card title and code in the narration are fixed by one targeted repair', () => {
+  // the hand-written episode as a model might write it today: old card widths, "pg_trgm" spoken
+  const legacy = readJson(path.join(RENDER, 'specs', '2026-12-24-why-is-my-query-slow.json'));
+  const fix = Object.fromEntries([...SPEC.panels.map((p, i) => ['panels[' + i + ']', p]), ...SPEC.beats.map((b, i) => ['beats[' + i + ']', b])]);
+  const { work, run, out, requests } = setup([JSON.stringify(legacy), fix]);
+  assert.equal(run.status, 0, out);
+  assert.match(out, /title "[^"]+" needs ~\d+px at 30px/);
+  assert.match(out, /targeted repair 1\/3: panels\[\d+\].*beats\[61\]/);
+  assert.match(out, /repair: fixed \d+, dropped 0, ignored 0/);
+  assert.equal(requests.length, 2, 'no rewrite: these are item errors');
+  assert.match(requests[0].messages[0].content, /FILL THE FRAME/);
+  assert.match(requests[0].messages[0].content, /NO CODE IN NARRATION/);
+  const saved = readJson(path.join(work, 'specs', 't.json'));
+  assert.equal(saved.layoutVersion, 2);
+  assert.equal(saved.beats[61].text, SPEC.beats[61].text);
 });
 
 test('a whole-spec error (too short) triggers a fresh rewrite carrying the reason, no old JSON', () => {

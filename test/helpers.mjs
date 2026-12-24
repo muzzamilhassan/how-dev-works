@@ -21,3 +21,29 @@ export function tmpDir(prefix = 'hdw-test-') {
 export const readJson = (f) => JSON.parse(fs.readFileSync(f, 'utf8'));
 export const writeJson = (f, d) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(d, null, 2)); };
 export const clone = (o) => JSON.parse(JSON.stringify(o));
+
+// The hand-written query-slow episode predates "layoutVersion": 2 (its cards were sized for the
+// old 19px titles, one beat says "pg_trgm"). write-spec stamps layoutVersion 2 on every spec it
+// writes, so the tests that feed this episode through write-spec use it brought up to the v2
+// rules the way a repair would: each card widened to the width check-spec asks for, snake_case
+// said with a hyphen (same word count, so every atWord still points at the same word).
+export function asLayoutV2(spec) {
+  const s = clone(spec);
+  s.layoutVersion = 2;
+  const render = path.join(ROOT, 'tech-render');
+  const dir = tmpDir('hdw-v2-');
+  try {
+    const file = path.join(dir, 'spec.json');
+    writeJson(file, s);
+    const r = runNode(path.join(render, 'check-spec.mjs'), [file], { cwd: render });
+    for (const line of r.stderr.split(/\r?\n/)) {
+      const t = line.match(/ERROR: panels\[(\d+)\]\([^)]*\): title .* widen w to ≥ (\d+)/);
+      if (t) { s.panels[Number(t[1])].w = Number(t[2]); continue; }
+      const b = line.match(/ERROR: beats\[(\d+)\]\.text: reads a snake_case identifier/);
+      if (b) s.beats[Number(b[1])].text = s.beats[Number(b[1])].text.replace(/([A-Za-z0-9])_(?=[A-Za-z0-9])/g, '$1-');
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+  return s;
+}

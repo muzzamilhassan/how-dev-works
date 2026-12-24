@@ -83,15 +83,21 @@ HOUSE LAW (from channel research — never violate):
 - Niche: database / SQL internals, evergreen. No framework versions, no news, no hype words.
 - Hook formats that work: "X vs Y", "N laws/rules of X", "How X works internally", a concrete number ("one row in a billion").
 - beats[]: ONE idea per beat, 6-20 spoken words each, direct sentences, NO em-dashes, NO "imagine", NO "let's dive in". ${BEAT_TARGET} beats total → target duration ${DUR_TARGET}.
+  NO CODE IN NARRATION (checked): the voice reads every symbol, so no SQL statements, "$ " commands, URLs, paths,
+  snake_case names or ; {} == -> :: in beats[] — code goes on screen (hook, terminal), the voice says it in words.
 - Chapter arc: hook (beat 0) → the pain/problem → mechanism built piece by piece → the number/proof → why it matters → takeaways (last beat).
 - accentPerBeat: chapter = color. Change color only when the chapter changes. Use red only for the "wrong way / pain" chapter.
 - headlines: only at chapter starts (max 8); ONE keyword tinted per headline; headline text <= 48 chars total.
 - badges: 3-6 job chips, all at beat 1, words like "01 · POOL". badgeFadeBeat = the beat the first diagram panel appears.
 - hook.text: a short real SQL/command that IS the topic (e.g. "SELECT * FROM users WHERE id = 42;").
 - panels: scenes:true → 2-6 per chapter (up to 40 total); scenes:false → 6-22 total. Canvas is 1920x1080.
-  Panels 200-340 wide, 90-115 tall.
+  Cards 320-520 wide, 120-180 tall; the title is one line of 30px bold text: w >= 40 + 21 * title chars.
   LAYOUT LAW: left third = the outside world/client/table; center-right = the mechanism built chapter by chapter;
-  chips/facts go far right (x 1580-1820). NOTHING below y=920 (captions live there).
+  chips/facts go far right (x 1400-1840 is valid space — use it). Boxes start at y >= 140 (the headline lives
+  above) and end by y=920 (captions live below).
+  FILL THE FRAME (checked on each scene's busiest beat): the boxes on screen together cover >= 12% of the
+  1920x940 canvas (about four 440x140 cards; hook and recap scenes >= 6%), and they reach both outer quarters
+  (something starts left of x 480 AND something ends right of x 1440) — or form one compact group centred on x 960.
   Panels pop on the beat where narration names them — panel.beat must match the sentence that introduces it.
   PACING LAW (scenes:true, checked): EVERY chapter — problem, why-it-matters and recap included — opens with a
   panel or compare within its first 3 beats; the canvas is never empty while the narrator talks. Something new
@@ -127,7 +133,8 @@ HOUSE LAW (from channel research — never violate):
   (no panels under it).
 - edges: 4-40 (scenes:true: only between panels on screen together). Paths are absolute SVG: "M x y L x y" or "M x y C x1 y1 x2 y2 x y".
   Draw structure edges in the beat the structure appears; the ONE edge being discussed gets "pulse": true on its own beat.
-  Every edge with a label needs lx,ly near its midpoint. Return/ack edges may curve over the top (control points y≈200-260).
+  Every edge with a label needs lx,ly near its midpoint, in free space: the chip (~40 tall, 25 + 12*chars wide,
+  centred on lx,ly) must not cover a panel the edge does not connect. Return/ack edges may curve over the top (control points y≈200-260).
 - edges[].flow (data flow): when the narration describes a request, query, row, message or job MOVING along an edge
   ("the request travels to the gateway", "the row comes back", "the job drops into the queue"), give that edge
   "flow": glowing dots run along its path from flow.beat (default: the edge's beat) until flow.until starts
@@ -138,16 +145,17 @@ HOUSE LAW (from channel research — never violate):
 - outro: <= 55 chars, the payoff.
 - scenes: true (default) = ONE IDEA ON SCREEN AT A TIME. Every chapter is its own scene: whatever a chapter
   introduces leaves the screen when the next chapter starts, so each chapter gets a fresh, uncluttered canvas
-  and may REUSE the same screen area as earlier chapters. Mark only the 1-3 spine panels (and the edges between
-  them) that the story needs in every chapter with "keep": true. Use 2-6 panels per chapter, larger
-  (260-340 wide). Set scenes false ONLY for a single-map overview episode where the whole map is the point.
+  and may REUSE the same screen area as earlier chapters. SPINE: mark 1-3 spine panels (the client, the
+  database, the table the story returns to) "keep": true, ended by "until" when the story leaves them, so every
+  scene shows a familiar spine panel next to its new pieces; lay later scenes out around them. Use 2-6 panels per chapter (cards 320-520 wide). Set scenes false ONLY for a single-map overview episode where the whole map is the point.
   A status can only sit on a panel that is still on screen.
 - chapters: 3-8 entries, one per chapter of the arc, beats strictly increasing, first at beat 0 or 1, usually on the
   same beats as the headlines. label: 1-3 words, <= 22 chars (e.g. "THE PROBLEM", "THE INDEX", "THE PROOF", "RECAP").
 - statuses: 3-12 total. Whenever a request/edge lands on a panel, pin the RESULT on that panel in the beat the
   narration states it: "201 CREATED", "200 OK", "CACHE HIT", "CACHE MISS", "VALID", "403 DENIED", "QUEUED", "2 ms".
   <= 18 chars. tone: ok = success, err = error/denied, warn = slow/caution/4xx, info = neutral. A later status on the
-  same panel replaces the earlier one (MISS → HIT). status.beat must be >= that panel's beat.
+  same panel replaces the earlier one (MISS → HIT). status.beat must be >= that panel's beat. The pill (~38 tall,
+  22 + 14*chars wide) sits over the panel's top-right corner: keep that corner clear of other boxes.
 - counters: whenever the narration SAYS a number (a count, latency, size, price, percentage), roll it in as an
   odometer counter on the beat that says it, atWord = the index of the number word. from = the natural start (0, or
   the "before" value: "from 850 ms down to 2" → from 850, to 2), to = the spoken value. Plain numbers only
@@ -169,13 +177,13 @@ EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
  "chapters":[{"beat":0,"label":"THE PROBLEM"},{"beat":3,"label":"THE TREE"},{"beat":7,"label":"RECAP"}],
  "statuses":[{"panel":"heap","beat":1,"t":"1B ROWS SCANNED","tone":"warn"},{"panel":"leaf2","beat":5,"t":"ROW 42 FOUND","tone":"ok"}],
  "headlines":[{"beat":0,"parts":[{"t":"Find "},{"t":"one row","tint":true},{"t":" in a billion."}]},{"beat":3,"parts":[{"t":"Start at the "},{"t":"root.","tint":true}]}],
- "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","x":110,"y":450,"w":270,"h":110,"beat":1,"atWord":8,"icon":"database","color":"red"},
-           {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","x":1130,"y":260,"w":250,"h":100,"beat":2,"icon":"file","color":"cyan","keep":true},
-           {"id":"psql","kind":"terminal","title":"psql — shop","lines":["$ EXPLAIN SELECT * FROM users","    WHERE id = 42;","Seq Scan on users","  rows=1000000000 cost=0..2.1M"],"x":450,"y":420,"w":420,"h":170,"beat":1,"color":"red"},
-           {"id":"leaf2","title":"LEAF β","sub":"rows 17–77","x":1070,"y":630,"w":200,"h":95,"beat":2,"db":true,"color":"cyan","keep":true}],
+ "panels":[{"id":"heap","title":"TABLE HEAP","sub":"1,000,000,000 rows","x":110,"y":420,"w":380,"h":140,"beat":1,"atWord":8,"icon":"database","color":"red"},
+           {"id":"root","badge":"01","title":"ROOT PAGE","sub":"17 · 35 · 78","x":1130,"y":260,"w":340,"h":130,"beat":2,"icon":"file","color":"cyan","keep":true},
+           {"id":"psql","kind":"terminal","title":"psql — shop","lines":["$ EXPLAIN SELECT * FROM users","    WHERE id = 42;","Seq Scan on users","  rows=1000000000 cost=0..2.1M"],"x":560,"y":420,"w":440,"h":170,"beat":1,"color":"red"},
+           {"id":"leaf2","title":"LEAF β","sub":"rows 17–77","x":1070,"y":630,"w":320,"h":120,"beat":2,"db":true,"color":"cyan","keep":true}],
  "edges":[{"id":"scan","path":"M 300 560 C 320 640 180 640 195 562","beat":1,"atWord":5,"color":"red","dash":true,"label":"scan all","lx":245,"ly":700},
           {"id":"q1","path":"M 1290 330 C 1360 380 1395 400 1400 450","beat":3,"color":"amber","pulse":true,"label":"42 > 35 →","lx":1495,"ly":402,"flow":{"dots":2,"until":5}}],
- "counters":[{"id":"rows","x":60,"y":320,"beat":0,"atWord":10,"from":0,"to":1000000000,"label":"rows in users","color":"red"}],
+ "counters":[{"id":"rows","x":1440,"y":180,"beat":0,"atWord":10,"from":0,"to":1000000000,"label":"rows in users","color":"red"}],
  "compares":[{"id":"scan-vs-tree","beat":6,"x":510,"y":330,"w":900,"left":{"title":"FULL SCAN","rows":["reads every page","1,000,000,000 rows","minutes"],"color":"red"},"right":{"title":"B-TREE","rows":["reads 4 pages","1 row","under 1 ms"],"color":"green"}}],
  "takeaways":[{"t":"every page ≈ 500 sorted keys","color":"green"},{"t":"depth ≈ log₅₀₀(N) → 3–4 hops","color":"amber"},{"t":"one lookup, always fast","color":"cyan"}],
  "takeawaysBeat":7,"outro":"a billion rows, four hops",
@@ -392,6 +400,9 @@ let lessons = '';
 function prepare(cand) {
   // the id names the rendered video file — never trust the model's (it wrote "2026-12-08-how-ssh-works")
   cand.id = specId;
+  // the visual-quality rules (coverage, balance, headline band, title fit, collisions, no code in
+  // the narration) are errors from layoutVersion 2 on; older specs only get warnings (check-spec.mjs)
+  cand.layoutVersion = 2;
   cand.voice = cand.voice || 'en-US-GuyNeural';
   cand.rate = cand.rate || '+6%';
   if (waveNote) cand.waveNote = waveNote;
@@ -488,7 +499,7 @@ async function chapterMode(prevLessons) {
     }
     for (const k of redo) {
       process.stdout.write(`[write-spec] rewriting chapter ${k + 1} "${outline.chapters[k].label}" (pacing/scene)\n`);
-      const why = (r.global || []).filter((m) => /^(scene "|pacing:)/.test(m)).map((m) => '- ' + m).join('\n').slice(0, 800);
+      const why = (r.global || []).filter((m) => /^(scene "|pacing:)/.test(m) && chaptersForErrors(r.cand, [m]).includes(k)).map((m) => '- ' + m).join('\n').slice(0, 800);
       chapters[k] = await writeChapter(outline, k, k ? chapters[k - 1].beats.at(-1) : '', why);
     }
   }

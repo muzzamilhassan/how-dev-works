@@ -5,7 +5,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, runNode, tmpDir, readJson, writeJson, clone } from './helpers.mjs';
+import { ROOT, runNode, tmpDir, readJson, writeJson, clone, asLayoutV2 } from './helpers.mjs';
 import { parseCheckErrors, buildRepairPrompt, applyRepair, lifetime, splitGlobal, wordsNeeded, applyExtend } from '../tech-render/repair-spec.mjs';
 
 const RENDER = path.join(ROOT, 'tech-render');
@@ -91,6 +91,41 @@ test('a missing key or a non-object value leaves the item as it was', () => {
   const r = applyRepair(s, ['edges[0]', 'statuses[0]'], { 'statuses[0]': 'fixed!' });
   assert.deepEqual(r.ignored, ['edges[0]', 'statuses[0]']);
   assert.deepEqual(r.spec.edges[0], s.edges[0]);
+});
+
+test('layout v2: title-fit and narration errors are item repairs; fixing those items makes the spec pass', () => {
+  // the hand-written spec under the v2 rules: cards sized for the old 19px titles, one beat says "pg_trgm"
+  const s = clone(SPEC);
+  s.layoutVersion = 2;
+  const r = check(s);
+  assert.equal(r.code, 1, r.out);
+  const { targeted, global } = parseCheckErrors(r.out);
+  assert.deepEqual(global, [], 'no whole-spec error: its scenes already fill and balance the frame');
+  const keys = [...targeted.keys()];
+  assert.ok(keys.includes('beats[61]'), keys.join(', '));
+  assert.ok(keys.filter((k) => k.startsWith('panels[')).length >= 5, keys.join(', '));
+  assert.ok(keys.every((k) => /^(panels|beats)\[/.test(k)), keys.join(', '));
+  assert.match(targeted.get('beats[61]')[0], /snake_case identifier aloud \("pg_trgm"\)/);
+  const prompt = buildRepairPrompt(s, targeted)[1].content;
+  assert.match(prompt, /start at y >= 140/);
+  assert.match(prompt, /reads every symbol/);
+  const v2 = asLayoutV2(SPEC);
+  const fixed = applyRepair(s, keys, Object.fromEntries(keys.map((k) => { const [, c, i] = k.match(/^(\w+)\[(\d+)\]$/); return [k, v2[c][Number(i)]]; })));
+  assert.equal(check(fixed.spec).code, 0);
+});
+
+test('layout v2: scene coverage and balance errors are whole-spec (rewrite), not item repairs', () => {
+  const { targeted, global } = parseCheckErrors([
+    '[check] ERROR: scene "THE INDEX" (beats 23–39): content covers only 5.8% of the 1920x940 canvas even at its busiest beat (beat 30) — needs ≥ 12%. Use bigger cards',
+    '[check] ERROR: scene "THE INDEX" (beats 23–39): content is lopsided at its busiest beat (beat 30): it spans x 140–1400, leaving the right quarter of the frame empty.',
+    '[check] ERROR: edges[2](e-q): label "scan" (chip 73x40 centred on 960,590) covers panel cache while both are on screen — move lx/ly',
+    '[check] ERROR: statuses[1]: pill "ROW WRITTEN" (174x38, over the top-right corner of db) covers panel queue while both are on screen',
+    '[check] ERROR: counters[0](orders): y=60 is in the headline band — content boxes start at y ≥ 140',
+    '[check] ERROR: compares[0](scan-vs-tree): y=90 is in the headline band — content boxes start at y ≥ 140',
+  ].join('\n'));
+  assert.deepEqual([...targeted.keys()], ['edges[2]', 'statuses[1]', 'counters[0]', 'compares[0]']);
+  assert.equal(global.length, 2);
+  assert.equal(splitGlobal(global).shortfall, null);
 });
 
 test('splitGlobal pulls out the length shortfall; wordsNeeded matches check-spec\'s speech rate', () => {
