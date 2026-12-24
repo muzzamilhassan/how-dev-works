@@ -3,6 +3,7 @@
 //   --layout-stats prints the per-scene coverage / balance numbers the layout rules measure
 import fs from 'fs';
 import { BANNED_EXAMPLE_TERMS } from './universe.mjs';
+import { checkCodePanel } from './checks/code.mjs'; // kind "code" (code walkthrough)
 
 // ===== TYPE METRICS: the renderer's own measurement module ===================================
 // Card, status-pill and edge-chip sizes come from src/textFit.ts — the same functions
@@ -107,7 +108,7 @@ if (spec.takeawaysBeat) checkBeat('takeawaysBeat', spec.takeawaysBeat);
 // windowNeeds() mirrors the GEOMETRY CONTRACT in src/DiagramExplainer.tsx (TERM/BROW/PHONE,
 // WIN_BORDER, MONO_ADV) — keep in step. Lines that would not fit are an error with the size
 // needed, never a silent clip. Sans width (titles in browser/phone) is a safe overestimate.
-const KINDS = ['card', 'terminal', 'browser', 'phone'];
+const KINDS = ['card', 'terminal', 'browser', 'phone', 'code'];
 const MAX_LINES = 12;
 const MAX_LINE_CHARS = 60;
 const MONO_ADV = 0.6;
@@ -136,6 +137,7 @@ const windowNeeds = (p) => {
   };
 };
 const checkWindow = (w, p) => {
+  if (p.kind === 'code') { const r = checkCodePanel(w, p, { lifetime, beatWordCount }); errors.push(...r.errors); warns.push(...r.warns); return; }
   if (p.kind !== undefined && !KINDS.includes(p.kind)) {
     errors.push(`${w}: kind "${p.kind}" not in ${KINDS.join('/')}`);
     return;

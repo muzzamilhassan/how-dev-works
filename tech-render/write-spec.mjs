@@ -64,7 +64,9 @@ Return ONLY valid MINIFIED JSON: one line, no indentation or line breaks (no mar
  "panels": [{ "id": "kebab-id", "title": "UPPER TITLE", "sub": "mono detail", "badge": "01",
               "beat": <int>, "atWord": <int, optional>, "icon": "server|database|user|phone|cache|queue|lock|cloud|globe|cpu|file|key|bell|card (optional)", "color": "cyan", "keep": false },
             { "id": "kebab-id", "kind": "terminal|browser|phone", "title": "window title", "url": "browser only",
-              "lines": ["$ real command", "real output"], "typeBeats": 1, "beat": <int>, "atWord": <int, optional> } ],
+              "lines": ["$ real command", "real output"], "typeBeats": 1, "beat": <int>, "atWord": <int, optional> },
+            { "id": "kebab-id", "kind": "code", "lang": "sql|ts|python|go|bash|yaml", "title": "file name", "lines": ["real code"], "beat": <int>,
+              "steps": [{ "beat": <int>, "atWord": <int, optional>, "focus": [2, "4-5"], "lines": ["optional: edited code"], "note": "<=24 chars" }] } ],
  "edges": [{ "id": "e-id", "from": "<panel id>", "to": "<panel id>", "beat": <int>, "atWord": <int, optional>, "color": "green",
              "label": "<=10 chars", "dash": false, "pulse": true, "keep": false,
              "flow": <optional, only where something moves: { "dots": 2, "beat": <int>, "until": <int>, "reverse": false }> } ],
@@ -118,6 +120,9 @@ HOUSE LAW (from channel research — never violate):
   body. phone: title = app screen name, lines = list rows / notifications.
   lines: 1-12, each <= 60 chars, SHORT and REAL (real flags, real status codes, real numbers; no lorem ipsum).
   The window is sized to its lines. A status may sit on a window (it pins to the window's top-right corner).
+- code panel (kind "code", <= 1 per chapter) when the narration walks through a query/function/config: 1-18 short real
+  lines <= 64 chars; one step per beat that explains a part (focus = its line numbers, the rest dims; "lines" = edited code).
+  Sized to its code automatically.
 - icon (cards only, optional): a small line icon before the sub line, naming WHAT the box is: server, database,
   user, phone, cache, queue, lock, cloud, globe, cpu, file, key, bell, card (payment card). Give most cards one;
   only from this list. (Old "db": true still means icon "database".) Card title <= 24 chars, sub <= 32 chars.

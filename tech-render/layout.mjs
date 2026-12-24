@@ -25,6 +25,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { CARD, CHIP, STATUS, sansBoldWidth, monoWidth, statusSize, chipWidth } from './src/textFit.ts';
+import { codeNeeds } from './src/codeLayout.ts';
 
 const W = 1920;
 const H = 1080;
@@ -120,6 +121,12 @@ function panelSize(p) {
     const w = hasW ? p.w : clamp(ceilTo(need.w + 12), 320, 1000);
     const h = hasH ? p.h : Math.max(120, ceilTo(need.h + 30));
     return { w, h, maxW: hasW ? w : Math.max(w, CAP.cardW), maxH: hasH ? h : Math.max(h, CAP.cardH), fill: [!hasW && 'w', !hasH && 'h'].filter(Boolean) };
+  }
+  // code panels: the size codeLayout (shared by renderer + checker) needs for every step's lines/notes
+  if (kind === 'code') {
+    const need = codeNeeds(p);
+    const w = hasW ? p.w : ceilTo(need.w + 12), h = hasH ? p.h : ceilTo(need.h + 4);
+    return { w, h, maxW: w, maxH: h, fill: [!hasW && 'w', !hasH && 'h'].filter(Boolean) };
   }
   if (WINDOW_KINDS.includes(kind) || Array.isArray(p.lines)) {
     const need = windowNeeds(p);

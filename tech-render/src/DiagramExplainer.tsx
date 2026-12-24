@@ -13,6 +13,8 @@ import {
 import { MONO, SANS } from "./fonts";
 import { CAPTION, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSize } from "./textFit";
 import { planStage, union, type Box, type Cam, type SafeArea, type StageEl, type StagePlan } from "./stage";
+import { CodeBlock } from "./elements/CodeBlock"; // panel kind "code"
+import { asCodePanel, codeFocusBeats } from "./codeLayout";
 const STILL_CAM: Cam = { tx: 0, ty: 0, s: 1 };
 
 // Spec-driven diagram explainer — the whole video comes from props.spec
@@ -768,6 +770,23 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           const panelScale = (isWin ? 0.96 + 0.04 * s : 0.97 + 0.03 * s) * (0.96 + 0.04 * alive) * act.scale;
           const rise = isWin ? 0 : (1 - s) * ENTER_RISE;
           const dim = dimOf(`p:${p.id}`, p.title);
+          const code = asCodePanel(p); // code walkthrough window (src/elements/CodeBlock.tsx)
+          if (code)
+            return (
+              <CodeBlock
+                key={p.id}
+                p={code}
+                frame={frame}
+                popF={appearF(p)}
+                startF={startF}
+                wordF={wordF}
+                transform={`translate(${sceneShift(p, appearF(p)).toFixed(2)}px, ${rise.toFixed(2)}px) scale(${panelScale})`}
+                opacity={Math.min(1, s) * alive}
+                flash={flash}
+                accent={c}
+                dim={dim}
+              />
+            );
           if (p.kind && p.kind !== "card")
             return (
               <WindowPanel
@@ -1157,6 +1176,7 @@ export const buildStage = (spec: Spec, beats: Beat[], fps: number): StagePlan =>
       focus: [
         ...(p.kind && p.kind !== "card" ? range(p.beat, Math.floor(p.typeBeats ?? 1)) : [p.beat]),
         ...sts.map((s) => s.beat),
+        ...codeFocusBeats(p), // code panel steps
       ],
       major: true,
     });
