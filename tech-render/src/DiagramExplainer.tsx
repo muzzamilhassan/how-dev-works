@@ -1040,21 +1040,6 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         })()}
       </div>
 
-      {/* footer */}
-      <div
-        style={{
-          position: "absolute",
-          left: 48,
-          bottom: 24,
-          fontFamily: MONO,
-          fontSize: 14,
-          color: FAINT,
-          letterSpacing: 1,
-        }}
-      >
-        how dev works · diagram lab
-      </div>
-
       {/* narration audio, one clip per beat at its exact start */}
       {beats.map((b) => (
         <Sequence key={b.i} from={startF(b.i)}>
