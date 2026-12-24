@@ -31,6 +31,47 @@ export function audioSettings(spec) {
   return { music: a.music ?? def, sfx: a.sfx ?? def };
 }
 
+// ---------- narration pacing: the silence after each beat.
+// A fixed gap between independently synthesized sentences sounds metronomic; a narrator
+// breathes longer before a new section and lets a question or a number land. Rules, in
+// priority order, for the gap AFTER beat i (all derived from the spec — no new fields):
+//   next beat starts a chapter (spec.chapters[].beat)          → chapterMs
+//   next beat is an element's end beat (`until`) → exit fade    → exitMs (EXIT_FRAMES must fit)
+//   beat ends with "?"  /  beat reveals a counter or compare    → landMs
+//   otherwise                                                   → spec.gapMs ?? normalMs
+// spec.gapMs still sets the normal gap; the longer rules never go below it. The last beat
+// keeps the normal gap (tailMs covers the ending). make.mjs → buildTimeline() → props.json
+// beats[].startMs, which captions, animation and the SFX timeline all read.
+export const PACING = { normalMs: 300, exitMs: 400, landMs: 500, chapterMs: 800 };
+
+export function beatGapMs(spec, i, P = PACING) {
+  const normal = spec.gapMs ?? P.normalMs;
+  const n = spec.beats?.length ?? 0;
+  if (i >= n - 1) return normal;
+  const next = i + 1;
+  if ((spec.chapters ?? []).some((c) => c.beat === next && next > 0)) return Math.max(normal, P.chapterMs);
+  const exits = ['panels', 'edges', 'statuses', 'counters', 'compares']
+    .some((k) => (spec[k] ?? []).some((el) => el.until === next));
+  if (exits) return Math.max(normal, P.exitMs);
+  const text = String(spec.beats[i]?.text ?? '').trim();
+  const asks = /\?["'\u201D\u2019)\]]*$/.test(text);
+  const reveals = [...(spec.counters ?? []), ...(spec.compares ?? [])].some((el) => el.beat === i);
+  if (asks || reveals) return Math.max(normal, P.landMs);
+  return normal;
+}
+
+// absolute narration timeline from the TTS durations [{i, ms, words}]:
+// lead, then each beat followed by its gap. Returns { beats:[{i,startMs,ms,words}], totalMs }
+export function buildTimeline(spec, dur) {
+  let t = spec.leadMs ?? 300;
+  const beats = dur.map((b) => {
+    const o = { i: b.i, startMs: t, ms: b.ms, words: b.words };
+    t += b.ms + beatGapMs(spec, b.i);
+    return o;
+  });
+  return { beats, totalMs: t };
+}
+
 // ---------- mix levels (dB applied to the -1 dBFS-peak assets) — tuned by measurement on a
 // real edge-tts render (README "Music bed + SFX" has the numbers)
 export const LEVELS = {

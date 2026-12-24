@@ -79,3 +79,48 @@ test('prelimitFilter: gain, then a delay-compensated limiter at the ceiling', ()
   assert.match(f, /^volume=3\.00dB,apad=pad_dur=0\.005,alimiter=limit=0\.7943:level=0:/);
   assert.match(f, /atrim=start=0\.005,asetpts=PTS-STARTPTS$/);
 });
+
+// ---------- pacing
+const paceSpec = () => ({
+  beats: [
+    { text: 'A request leaves the browser.' },
+    { text: 'What does the server check first?' },
+    { text: 'It counts the rows.' },
+    { text: 'Then the panel goes away.' },
+    { text: 'A new chapter starts here.' },
+    { text: 'And it ends.' },
+  ],
+  chapters: [{ beat: 0, label: 'ONE' }, { beat: 4, label: 'TWO' }],
+  counters: [{ id: 'c', beat: 2 }],
+  panels: [{ id: 'p', beat: 0, until: 4 }, { id: 'q', beat: 1, until: 3 }],
+});
+
+test('beatGapMs: chapter > exit > question/reveal > normal', () => {
+  const s = paceSpec();
+  assert.deepEqual(s.beats.map((_, i) => A.beatGapMs(s, i)), [300, 500, 400, 800, 300, 300]);
+  // beat 2 reveals a counter AND precedes an exit: the exit (400) wins only because the
+  // rule order says so — both are longer than normal
+  assert.equal(A.PACING.normalMs, 300);
+});
+
+test('beatGapMs: a reveal or a question alone lands for landMs; quotes after "?" count', () => {
+  const s = { beats: [{ text: 'He asked, "why?"' }, { text: 'Look.' }, { text: 'Done.' }], compares: [{ beat: 1 }] };
+  assert.deepEqual([0, 1, 2].map((i) => A.beatGapMs(s, i)), [500, 500, 300]);
+});
+
+test('beatGapMs: spec.gapMs sets the normal gap and never shortens the long rules', () => {
+  const s = { ...paceSpec(), gapMs: 450 };
+  assert.deepEqual(s.beats.map((_, i) => A.beatGapMs(s, i)), [450, 500, 450, 800, 450, 450]);
+  const wide = { ...paceSpec(), gapMs: 1000 };
+  assert.ok(wide.beats.every((_, i) => A.beatGapMs(wide, i) === 1000));
+});
+
+test('buildTimeline: startMs = lead + cumulative (ms + gap); totalMs ends after the last gap', () => {
+  const s = paceSpec();
+  const dur = s.beats.map((_, i) => ({ i, ms: 1000, words: [{ w: 'x', s: 0, d: 100 }] }));
+  const { beats, totalMs } = A.buildTimeline(s, dur);
+  assert.deepEqual(beats.map((b) => b.startMs), [300, 1600, 3100, 4500, 6300, 7600]);
+  assert.equal(totalMs, 7600 + 1000 + 300);
+  assert.deepEqual(beats[0].words, dur[0].words);
+  assert.equal(A.buildTimeline({ ...s, leadMs: 0 }, dur).beats[0].startMs, 0);
+});

@@ -18,6 +18,24 @@ Render flags that matter (env): `CONCURRENCY` (default 1 — raise on a runner
 with free RAM), plus the Robustness Law baked in: **muted jpeg render +
 ffmpeg premix/mux** — the audio mix never runs inside the browser.
 
+## Narration pacing (`beatGapMs()` in `audio.mjs`)
+
+The silence after each beat is no longer a fixed 350 ms: a narrator breathes longer
+before a new section and lets a question or a number land. Derived from the spec (no
+new fields), first match wins:
+
+| after beat *i* … | gap |
+|---|---|
+| beat *i+1* starts a chapter (`chapters[].beat`) | 800 ms |
+| beat *i+1* is an element's `until` (exit fade must fit — EXIT_FRAMES = 10) | 400 ms |
+| beat *i* ends with `?`, or reveals a counter / compare | 500 ms |
+| otherwise | `spec.gapMs` ?? 300 ms |
+
+`spec.gapMs` still sets the normal gap (the long rules never go below it). Captions,
+animation, SFX and the narration premix all read the same `beats[].startMs` from
+`buildTimeline()`, so they stay in sync. Episode length barely moves (SSH spec: 30.9 s of
+gaps vs 31.5 s fixed). make.mjs logs the gap histogram.
+
 ## Music bed + SFX (`audio.mjs`, `make-sfx.mjs`, `sfx/`)
 
 After the narration premix, `make.mjs` can lay a quiet ambient bed and a few cue

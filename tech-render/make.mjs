@@ -11,7 +11,7 @@ import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import {
-  audioSettings, sfxEvents, durationFrames, mixInputs, mixGraph, ffmpegGraph, masterLoudness, measureLoudness, LOUDNESS,
+  audioSettings, sfxEvents, durationFrames, mixInputs, mixGraph, ffmpegGraph, masterLoudness, measureLoudness, LOUDNESS, buildTimeline,
 } from './audio.mjs';
 
 const specFile = process.argv[2];
@@ -44,16 +44,15 @@ run('python', ['tts/tts.py', 'public/tts'], {
   env: { ...process.env, TTS_VOICE: spec.voice || 'en-US-GuyNeural', TTS_RATE: spec.rate || '+6%' },
 });
 
-// 3. absolute timeline: lead + cumsum(ms + gap)
+// 3. absolute timeline: lead + cumsum(ms + gap) — the gap after each beat follows the
+// pacing rules in audio.mjs beatGapMs() (longer before a chapter, after a question/reveal).
+// Captions, animation, SFX and the narration premix all read these startMs.
 const dur = JSON.parse(fs.readFileSync('public/tts/tts-durations.json', 'utf8'));
-let t = spec.leadMs ?? 300;
-const beats = dur.map((b) => {
-  const o = { i: b.i, startMs: t, ms: b.ms, words: b.words };
-  t += b.ms + (spec.gapMs ?? 350);
-  return o;
-});
+const { beats, totalMs: t } = buildTimeline(spec, dur);
 fs.writeFileSync('props.json', JSON.stringify({ spec, beats, totalMs: t, fps: spec.fps || 30 }, null, 2));
-console.log(`[make] props.json: ${beats.length} beats, total ${(t / 1000).toFixed(1)}s`);
+const gaps = beats.slice(1).map((b, k) => b.startMs - beats[k].startMs - beats[k].ms);
+const hist = [...new Set(gaps)].sort((a, b) => a - b).map((g) => `${gaps.filter((x) => x === g).length}×${g}`).join(' ');
+console.log(`[make] props.json: ${beats.length} beats, total ${(t / 1000).toFixed(1)}s (gaps ms: ${hist || '-'})`);
 
 // 4. shape-check — bad spec never reaches the renderer
 run('node', ['check-spec.mjs', specFile]);
