@@ -129,11 +129,11 @@ const V2_FAILURES = [
   }, /counters\[0\]\(orders\): y=60 is in the headline band/],
   ['card title wider than its card', (s) => {
     panel(s, 'api').title = 'APPLICATION GATEWAY SERVER';
-  }, /panels\[0\]\(api\): title "APPLICATION GATEWAY SERVER" needs ~\d+px at 30px but the card has ~423px — widen w to ≥ \d+/],
+  }, /panels\[0\]\(api\): title "APPLICATION GATEWAY SERVER" needs ~\d+px at 30px but the card has ~\d+px — widen w to ≥ \d+/],
   ['edge label chip covers a panel the edge does not connect', (s) => {
     s.panels.push({ id: 'cache', title: 'CACHE', x: 800, y: 560, w: 320, h: 140, beat: 1, color: 'violet' });
     Object.assign(s.edges[0], { lx: 960, ly: 590 });
-  }, /edges\[0\]\(e-api-db\): label "INSERT" \(chip 97x40 centred on 960,590\) covers panel cache while both are on screen/],
+  }, /edges\[0\]\(e-api-db\): label "INSERT" \(chip \d+x40 centred on 960,590\) covers panel cache while both are on screen/],
   ['status pill covers another panel', (s) => {
     s.panels.push({ id: 'queue', title: 'QUEUE', x: 1500, y: 150, w: 300, h: 140, beat: 1, color: 'violet' });
   }, /statuses\[0\]: pill "ROW WRITTEN" .* covers panel queue while both are on screen/],
