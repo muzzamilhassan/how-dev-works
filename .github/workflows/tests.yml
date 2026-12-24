@@ -3,6 +3,8 @@ name: Tests
 # node:test suite (npm test): editorial gate, topic-bank rules, Urdu episode validator +
 # queue picker, diagram spec checker. No secrets, no network beyond npm.
 # The dashboard job type-checks + builds frontend/ (its prebuild snapshots state/).
+# The renderer job type-checks tech-render (tsc --noEmit) and renders ONE still frame of
+# the fixture spec through the real Remotion component (no TTS), failing on a blank frame.
 # Bot state commits carry [skip ci] and never trigger this.
 
 on:
@@ -11,10 +13,15 @@ on:
       - "*.mjs"
       - "tools/**"
       - "test/**"
-      - "urdu-render/**/*.mjs"
-      - "urdu-render/episodes/**"
+      - "urdu-render/**"
       - "tech-render/*.mjs"
       - "tech-render/specs/**"
+      - "tech-render/src/**"
+      - "tech-render/remotion/**"
+      - "tech-render/scripts/**"
+      - "tech-render/public/**"
+      - "tech-render/tsconfig.json"
+      - "tech-render/package*.json"
       - "state/urdu-queue.json"
       - "package*.json"
       - "frontend/**"
@@ -24,10 +31,15 @@ on:
       - "*.mjs"
       - "tools/**"
       - "test/**"
-      - "urdu-render/**/*.mjs"
-      - "urdu-render/episodes/**"
+      - "urdu-render/**"
       - "tech-render/*.mjs"
       - "tech-render/specs/**"
+      - "tech-render/src/**"
+      - "tech-render/remotion/**"
+      - "tech-render/scripts/**"
+      - "tech-render/public/**"
+      - "tech-render/tsconfig.json"
+      - "tech-render/package*.json"
       - "state/urdu-queue.json"
       - "package*.json"
       - "frontend/**"
@@ -45,9 +57,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -65,9 +77,9 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -78,3 +90,47 @@ jobs:
 
       - name: 🏗️ Build dashboard (snapshot + tsc + vite)
         run: npm run build
+
+  renderer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: tech-render
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tech-render/package-lock.json
+
+      - name: 📦 Install (tech-render)
+        run: npm ci --no-audit --no-fund
+
+      - name: 🔤 Type-check (tsc --noEmit)
+        run: npx tsc --noEmit
+
+      # Remotion keeps its Chrome Headless Shell in node_modules/.remotion; npm ci wipes
+      # node_modules, so restore it AFTER the install (keyed on the lockfile = Remotion version)
+      - name: 🗄️ Cache Chrome Headless Shell
+        uses: actions/cache@v6
+        with:
+          path: tech-render/node_modules/.remotion
+          key: remotion-browser-${{ runner.os }}-${{ hashFiles('tech-render/package-lock.json') }}
+
+      - name: 🌐 Ensure browser
+        run: npx remotion browser ensure
+
+      - name: 🖼️ Smoke render (one still of the fixture spec, fails if blank)
+        run: node scripts/smoke-still.mjs ../test/fixtures/spec-scene.json --out=out/smoke/still.png
+
+      - name: 📎 Keep the smoke still
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-still
+          path: tech-render/out/smoke/still.png
+          retention-days: 7
+          if-no-files-found: ignore

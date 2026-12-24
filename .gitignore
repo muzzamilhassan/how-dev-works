@@ -6,3 +6,5 @@ inbox/
 thumbnail-lab/
 .music-cache/
 urdu-render/public/clips/
+__pycache__/
+*.pyc

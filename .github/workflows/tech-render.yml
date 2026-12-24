@@ -21,10 +21,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: ⚙️ Setup Node.js 20
-        uses: actions/setup-node@v4
+      - name: ⚙️ Setup Node.js 22
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -32,7 +32,7 @@ jobs:
         run: |
           cd tech-render
           npm ci --no-audit --no-fund
-          pip install edge-tts
+          pip install edge-tts==7.4.2
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
       - name: 🎬 Render (muted jpeg + premix/mux — the robust path)
@@ -44,7 +44,7 @@ jobs:
           node make.mjs "$IN_SPEC" --render
 
       - name: 📦 Upload video artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: diagram-video
           path: tech-render/out/*.mp4

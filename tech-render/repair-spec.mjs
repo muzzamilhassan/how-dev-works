@@ -71,7 +71,10 @@ export function buildRepairPrompt(spec, targeted) {
     'RULES:\n'
       + '- An element shows for beats [beat, end): end = its "until" if set; else, when scenes=true and it has no "keep", the next chapter start; else the last beat.\n'
       + '- Edge "path" is an SVG path "M x y ...": its first point and its last point must each be within 24px of a panel box that is on screen for the edge\'s WHOLE time. Move the points onto the right panels\' edges, and/or set the edge\'s beat/until so it lives inside both panels\' time.\n'
-      + '- A status\'s beat must be while its panel is on screen.\n'
+      + '- A status\'s beat must be while its panel is on screen. Its pill sits over the panel\'s top-right corner.\n'
+      + '- Boxes (panels, compares, counters) start at y >= 140 (headline above), end by y+h <= 940 (captions below) and x+w <= 1920. When an error names a size or position, use it.\n'
+      + '- A label chip is centred on lx,ly: move it into free space beside its arrow, off every other box.\n'
+      + '- beats[i] text is spoken by a voice that reads every symbol: say code, paths, URLs and snake_case names in plain words. Reply {"i":<i>,"text":"..."}, keeping the words before any atWord-named word in place.\n'
       + '- Keep ids, colors and wording unless an error is about them.',
     'REPLY FORMAT: {"<item key>": <fixed item JSON>, ...} with exactly these keys: ' + [...targeted.keys()].join(', ')
       + (droppable.length ? `. Only if an item truly cannot be fixed, you may give null for these (drops it): ${droppable.join(', ')}.` : '.'),

@@ -5,8 +5,9 @@
 //   node publish-diagram.mjs --test                → render + validate ONLY (no upload)
 //
 // Renders IN THIS REPO (no cross-repo dispatch): spec → TTS → muted render → premix/mux
-// → upload → thumbnail → state. LAW kept: longform:false specs never upload (the
-// channel's 300s minimum stands; demo-length specs run the chain in test mode).
+// → description (chapters) + SRT + episode-still thumbnail (tools/episode-assets.mjs, built in
+// test mode too) → upload → captions → thumbnail → state. LAW kept: longform:false specs never
+// upload (the channel's 300s minimum stands; demo-length specs run the chain in test mode).
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
@@ -14,6 +15,7 @@ import { google } from 'googleapis';
 import { research } from './tools/yt-research.mjs';
 import { pickable } from './tools/editorial.mjs';
 import { alreadyUploaded } from './tools/bank-rules.mjs';
+import { buildEpisodeAssets } from './tools/episode-assets.mjs';
 
 const INDEX_FILE = 'tech-render/specs/index.json';
 const IDEAS_FILE = 'tech-render/specs/topic-ideas.json';
@@ -64,6 +66,7 @@ function nextSlotUTC(taken = new Set()) {
   }
   return new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString();
 }
+// last-resort description, only when the episode description builder failed
 function buildDescription(topic, phrase) {
   return (phrase || topic) + ' — explained in one calm, visual deep-dive. No hype, no fluff: just the machine, opened up.\n\n'
     + 'WHAT YOU GET\n• One system explained end to end — what really happens, step by step\n'
@@ -72,7 +75,12 @@ function buildDescription(topic, phrase) {
     + 'New deep-dive every week. Subscribe and finally see the whole machine.\n\n'
     + '📧 Business: muzzamilhassandev@gmail.com\n';
 }
-async function uploadYouTube(videoFile, topic, bankTags, meta, taken) {
+// upload tags: research tags, else the bank's, else generic (also feed the description's hashtag)
+function uploadTags(meta, bankTags) {
+  return (meta?.tags?.length ? meta.tags : (bankTags && bankTags.length ? bankTags : ['programming', 'software engineering', 'explained', 'how it works'])).slice(0, 15);
+}
+
+async function uploadYouTube(videoFile, topic, bankTags, meta, taken, description) {
   const clientId = (process.env.YOUTUBE_CLIENT_ID || '').trim();
   const clientSecret = (process.env.YOUTUBE_CLIENT_SECRET || '').trim();
   const refresh = (process.env.TECH_YT_REFRESH_TOKEN || '').trim();
@@ -82,11 +90,11 @@ async function uploadYouTube(videoFile, topic, bankTags, meta, taken) {
   const youtube = google.youtube({ version: 'v3', auth: oauth });
   const publishAt = nextSlotUTC(taken);
   const title = (meta?.title || topic).slice(0, 100);
-  const tags = (meta?.tags?.length ? meta.tags : (bankTags && bankTags.length ? bankTags : ['programming', 'software engineering', 'explained', 'how it works'])).slice(0, 15);
+  const tags = uploadTags(meta, bankTags);
   const res = await youtube.videos.insert({
     part: ['snippet', 'status'],
     requestBody: {
-      snippet: { title, description: buildDescription(topic, meta?.searchPhrase), tags, categoryId: '27' },
+      snippet: { title, description: description || buildDescription(topic, meta?.searchPhrase), tags, categoryId: '27' },
       status: { privacyStatus: 'private', publishAt, selfDeclaredMadeForKids: false }
     },
     media: { body: fs.createReadStream(videoFile) }
@@ -239,6 +247,8 @@ async function main() {
   }
   const longform = spec.longform === true && dur >= MIN_DURATION_SEC;
   if (!longform || forceTest) {
+    // nothing goes to YouTube, but build the upload extras so a test run shows them
+    buildEpisodeAssets(spec, { title: spec.title || entry.topic, tags: [], durSec: dur, log });
     log(longform ? 'TEST mode — skipping upload. Chain OK.' :
       `Not uploading: ${dur}s < ${MIN_DURATION_SEC}s or longform:false — demo/test render (chain validated, YouTube untouched).`);
     entry.status = 'done';
@@ -271,18 +281,50 @@ async function main() {
   } catch (e) {
     log('WARN research failed (using topic as-is): ' + String(e.message || e).slice(0, 100));
   }
+  // description (chapters), caption file and episode thumbnail from the rendered episode
+  // (tech-render/out/<id>-description.txt, <id>.en.srt, <id>-thumb.png — tools/episode-assets.mjs)
+  const assets = buildEpisodeAssets(spec, { title: meta?.title || spec.title || entry.topic, tags: uploadTags(meta, matched ? matched.tags : null), durSec: dur, log });
   const { videoId, publishAt, title: usedTitle, youtube } = await uploadYouTube(videoFile, entry.topic, matched ? matched.tags : null, meta,
-    new Set(published.uploads.map((u) => u.publishAt).filter(Boolean)));
-  log('UPLOADED: https://youtube.com/watch?v=' + videoId + ' (goes public ' + publishAt + ')');
+    new Set(published.uploads.map((u) => u.publishAt).filter(Boolean)), assets.description);
+  log('UPLOADED: https://youtube.com/watch?v=' + videoId + ' (goes public ' + publishAt + ')'
+    + (assets.description ? ' — episode description ' + assets.descFile : ' — fixed description'));
   // tells the workflow a video is on YouTube: a later failure must NOT start the fallback lane
   if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'uploaded=true\n');
+  // captions: exact narration track (captions.insert = 400 quota units). Non-fatal — the
+  // video is up; a missing track only costs YouTube's auto-captions instead of ours.
+  let captioned = false;
+  if (assets.srtFile) {
+    try {
+      await youtube.captions.insert({
+        part: ['snippet'],
+        requestBody: { snippet: { videoId, language: 'en', name: 'English', isDraft: false } },
+        media: { mimeType: 'application/octet-stream', body: fs.createReadStream(assets.srtFile) }
+      });
+      captioned = true;
+      log('Captions attached (en, "English"): ' + assets.srtFile);
+    } catch (e) {
+      const msg = String(e.message || e).slice(0, 160);
+      // captions.insert needs the youtube.force-ssl scope; a token minted with only
+      // .../auth/youtube gets 403 insufficientPermissions
+      const hint = /insufficient|permission|scope|forbidden|403/i.test(msg + ' ' + (e.code || '')) ? ' — the refresh token likely lacks the youtube.force-ssl scope (re-mint it with tools/get-refresh-token.mjs)' : '';
+      log('WARN: captions not attached: ' + msg + hint);
+      notify('How Dev Works - captions', 'Captions failed for "' + entry.topic + '": ' + msg.slice(0, 100) + hint + '\nSRT: ' + assets.srtFile);
+    }
+  }
+  let thumbKind = 'none';
   try {
-    const thumbPng = path.join('inbox', 'thumb-' + videoId + '.png');
-    const g = sh('node', [path.join('tools', 'thumbnail-factory.mjs'), '--title', (meta?.title || entry.topic), '--out', thumbPng]);
-    if (g.status !== 0) throw new Error('generator failed: ' + (g.stderr || '').slice(-140));
+    let thumbPng = assets.thumbFile;
+    if (thumbPng) thumbKind = 'episode';
+    else {
+      thumbPng = path.join('inbox', 'thumb-' + videoId + '.png');
+      const g = sh('node', [path.join('tools', 'thumbnail-factory.mjs'), '--title', (meta?.title || entry.topic), '--out', thumbPng]);
+      if (g.status !== 0) throw new Error('generator failed: ' + (g.stderr || '').slice(-140));
+      thumbKind = 'poster';
+    }
     await youtube.thumbnails.set({ videoId, media: { body: fs.createReadStream(thumbPng) } });
-    log('Thumbnail attached.');
+    log('Thumbnail attached (' + (thumbKind === 'episode' ? 'episode still' : 'stock-photo poster') + '): ' + thumbPng);
   } catch (e) {
+    thumbKind = 'none';
     log('WARN: thumbnail not attached: ' + String(e.message || e).slice(0, 140));
     notify('How Dev Works - thumbnail', 'Thumbnail failed for "' + entry.topic + '" — set it via the Set thumbnail workflow.');
   }
@@ -290,7 +332,7 @@ async function main() {
     date: new Date().toISOString().slice(0, 10),
     title: usedTitle, topic: entry.topic, videoId, publishAt, style: 'diagram',
     searchPhrase: meta?.searchPhrase || '', tags: (meta?.tags || []).slice(0, 10),
-    spec: entry.file
+    spec: entry.file, captions: captioned, thumbnail: thumbKind
   });
   saveJson(PUBLISHED_FILE, published);
   if (matched) { matched.status = 'used'; matched.videoId = videoId; saveJson(BANK_FILE, bank); }

@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install renderers (graphviz, plantuml, D2, mermaid-cli, diagrams)
         run: |
@@ -23,7 +23,7 @@ jobs:
           tar -xzf d2.tgz
           sudo mv d2-amd64-linux/bin/d2 /usr/local/bin/d2
           npm install -g @mermaid-js/mermaid-cli
-          pip install diagrams
+          pip install diagrams==0.25.1
 
       - name: Render Mermaid
         run: |
@@ -49,7 +49,7 @@ jobs:
       - name: List outputs (board naming check)
         run: ls -la diagram-lab/out/
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: diagrams
           path: diagram-lab/out/

@@ -2,6 +2,7 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
+  Easing,
   interpolate,
   Sequence,
   spring,
@@ -10,6 +11,9 @@ import {
   useVideoConfig,
 } from "remotion";
 import { MONO, SANS } from "./fonts";
+import { CAPTION, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSize } from "./textFit";
+import { planStage, union, type Box, type Cam, type SafeArea, type StageEl, type StagePlan } from "./stage";
+const STILL_CAM: Cam = { tx: 0, ty: 0, s: 1 };
 
 // Spec-driven diagram explainer — the whole video comes from props.spec
 // (see specs/*.json + check-spec.mjs). One composition renders ANY topic:
@@ -124,7 +128,10 @@ export type Spec = {
   outro?: string;
 };
 
-export type TimelineProps = { spec: Spec; beats: Beat[]; totalMs: number; fps: number };
+// still: render for a still image (episode thumbnail): no focus dimming and no camera, so every
+// element shows at full strength exactly where the spec puts it (the thumbnail crops by spec
+// coordinates)
+export type TimelineProps = { spec: Spec; beats: Beat[]; totalMs: number; fps: number; still?: boolean };
 
 // ---------- design tokens (ByteByteGo grammar: dark, one idea, accent = chapter)
 const BG = "#0a0e16";
@@ -157,6 +164,13 @@ const DARK_TEXT = "#081018";
 // exit length in frames — sized to land inside the silent gap between beats
 // (default gapMs 350 ≈ 10.5 frames at 30fps), so old items are gone as the next line starts
 const EXIT_FRAMES = 10;
+// scene push at a chapter change (scene mode): outgoing slides this far left while it fades,
+// incoming starts this far right and settles over SCENE_IN_FRAMES
+const SCENE_OUT_PX = 110;
+const SCENE_IN_PX = 140;
+const SCENE_IN_FRAMES = 16;
+// cards (and, ×0.75, counters) rise this many px into place as they fade in
+const ENTER_RISE = 18;
 // same-kind elements of one beat without atWord pop this many frames apart (array order)
 const STAGGER_FRAMES = 4;
 
@@ -184,8 +198,13 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   const { fps, durationInFrames } = useVideoConfig();
   const spec = props.spec;
   const beats = props.beats;
+  // camera + focus dimming plan: a pure function of spec + beat timings (see stage.ts)
+  const stage = React.useMemo(
+    () => (beats.length && spec ? buildStage(spec, beats, fps) : null),
+    [spec, beats, fps]
+  );
 
-  if (!beats.length || !spec) {
+  if (!beats.length || !spec || !stage) {
     return <AbsoluteFill style={{ backgroundColor: BG }} />;
   }
 
@@ -216,16 +235,39 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
     return interpolate(frame, [e - EXIT_FRAMES, e], [1, 0], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
+      easing: Easing.inOut(Easing.cubic), // no linear fade: eases off, then away
     });
   };
+  // entrances vary by kind (all fast, little or no bounce): cards rise + fade, windows grow
+  // from 0.96, counters/compares settle, statuses and chips keep the springy pop (`pop`)
+  const settle = (atFrame: number, damping = 18) =>
+    spring({ frame: frame - atFrame, fps, config: { damping, stiffness: 140, mass: 0.8 } });
 
-  // scene mode: the diagram eases in (0.96 → 1) at every chapter start
-  const sceneScale = (() => {
-    if (!spec.scenes) return 1;
-    let at = -1;
-    for (const c of spec.chapters ?? []) if (frame >= startF(c.beat)) at = startF(c.beat);
-    return at < 0 ? 1 : 0.96 + 0.04 * pop(at);
-  })();
+  // scene mode: a chapter change is a push — the outgoing scene slides left as it fades
+  // (over its EXIT_FRAMES), the incoming one slides in from the right while it pops (first
+  // SCENE_IN_FRAMES after it pops — the scene's first-beat elements from their own pop, since
+  // those are often word-timed). Per element, so `keep` spine elements stay put; the camera
+  // cuts to the new framing at the boundary, when the old scene is already gone.
+  const sceneStarts = spec.scenes ? (spec.chapters ?? []).map((c) => c.beat).filter((b) => b > 0) : [];
+  const sceneShift = (el: { beat: number; until?: number; keep?: boolean }, at: number): number => {
+    if (!sceneStarts.length) return 0;
+    let dx = 0;
+    const end = endBeat(spec, el);
+    if (end !== undefined && sceneStarts.includes(end) && end < beats.length) {
+      const e = startF(end);
+      const t = interpolate(frame, [e - EXIT_FRAMES, e], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+      dx -= SCENE_OUT_PX * t * t; // ease-in: accelerates away
+    }
+    if (!el.keep) {
+      const cb = Math.max(-1, ...sceneStarts.filter((b) => b <= el.beat));
+      if (cb > 0) {
+        const s = el.beat === cb ? Math.max(startF(cb), at) : startF(cb);
+        const t = interpolate(frame, [s, s + SCENE_IN_FRAMES], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+        dx += SCENE_IN_PX * Math.pow(1 - t, 3); // ease-out: decelerates into place
+      }
+    }
+    return dx;
+  };
 
   const badges = spec.badges ?? [];
   const panels = spec.panels ?? [];
@@ -285,6 +327,38 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
       seen.set(c.beat, n + 1);
     }
   }
+  // focus dimming (stage.ts): 0..1 per element; saying an element's name lifts its dim.
+  // The dim of a beat fades in when its focus element actually acts (a word-timed pop can be
+  // late in the beat), never while the thing being introduced is not on screen yet.
+  const actF = (key: string, b: number): number => {
+    const [kind, id] = [key.slice(0, 1), key.slice(2)];
+    if (kind === "p") {
+      const p = panels.find((x) => x.id === id);
+      if (!p) return startF(b);
+      if (p.beat === b) return appearF(p);
+      const st = (spec.statuses ?? []).find((x) => x.panel === id && x.beat === b);
+      return st ? Math.max(appearF(st), appearF(p) + 8) + 6 : startF(b);
+    }
+    if (kind === "e") {
+      const e = edges.find((x) => x.id === id);
+      return e && e.beat === b ? edgeF(e) : startF(b);
+    }
+    if (kind === "c") {
+      const c = counters.find((x) => x.id === id);
+      return c && c.beat === b ? appearF(c) : startF(b);
+    }
+    if (kind === "m") {
+      const m = (spec.compares ?? []).find((x) => x.id === id);
+      return m && m.beat === b ? appearF(m) : startF(b);
+    }
+    return startF(b);
+  };
+  const focusNow = stage.focusKeys(beatIdx);
+  const dimFadeF = focusNow.length ? Math.min(...focusNow.map((k) => actF(k, beatIdx))) : startF(beatIdx);
+  const dimOf = (key: string, label?: string): number =>
+    props.still ? 0 : stage.dimAt(key, frame, dimFadeF) * (1 - emphasis(label));
+  const cam = props.still ? STILL_CAM : stage.camAt(frame);
+
   const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
   // flow dots of an edge: start once the edge has drawn (and not before flow.beat), fade
   // out over EXIT_FRAMES before flow.until starts, and never outlive the edge (life)
@@ -344,7 +418,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 right: 0,
                 textAlign: "center",
                 fontSize: 46,
-                fontWeight: 800,
+                fontWeight: 900,
                 letterSpacing: -0.5,
                 color: TEXT,
                 opacity,
@@ -471,13 +545,13 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                         transform: `scale(${0.6 + 0.4 * s})`,
                         opacity: s,
                         fontFamily: MONO,
-                        fontSize: 17,
+                        fontSize: 22,
                         fontWeight: 700,
                         color: c,
                         border: `1.5px solid ${c}55`,
                         background: `${c}14`,
                         borderRadius: 999,
-                        padding: "7px 16px",
+                        padding: "8px 18px",
                       }}
                     >
                       {bdg.t}
@@ -544,19 +618,15 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           })()
         : null}
 
-      {/* diagram group (shrinks up when takeaways arrive) */}
+      {/* diagram group under the fit-to-content camera (stage.ts): each beat's on-screen
+          elements fill the safe area between headline and captions; it glides only when
+          that set changes (and clears the takeaway rows once they arrive) */}
       <div
         style={{
           position: "absolute",
           inset: 0,
-          transform: `translateY(${interpolate(pop(startF(shrinkBeat)), [0, 1], [0, -70], {
-            extrapolateRight: "clamp",
-          })}px) scale(${
-            interpolate(pop(startF(shrinkBeat)), [0, 1], [1, 0.88], {
-              extrapolateRight: "clamp",
-            }) * sceneScale
-          })`,
-          transformOrigin: "960px 300px",
+          transform: `translate(${cam.tx.toFixed(2)}px, ${cam.ty.toFixed(2)}px) scale(${cam.s.toFixed(4)})`,
+          transformOrigin: "0 0",
         }}
       >
         {/* edges (SVG) */}
@@ -585,21 +655,36 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             const draw = spring({ frame: t, fps, config: { damping: 16 } });
             const c = col(e.color);
             const pulse = e.pulse && beatIdx === e.beat ? 3 + 2.4 * Math.abs(Math.sin(frame / 3)) : 3;
+            const op = 0.95 * alive * (1 - EDGE_DIM * dimOf(`e:${e.id}`, e.label));
+            const dash = e.dash ? "0.045 0.03" : 1;
+            // glow = a wide faint stroke under the line (was a CSS drop-shadow filter — a
+            // per-frame blur pass that is slow on GPU-less CI runners)
             return (
-              <path
-                key={e.id}
-                d={e.path}
-                fill="none"
-                stroke={c}
-                strokeWidth={pulse}
-                strokeLinecap="round"
-                pathLength={1}
-                strokeDasharray={e.dash ? "0.045 0.03" : 1}
-                strokeDashoffset={1 - draw}
-                opacity={0.95 * alive}
-                markerEnd={`url(#arr-${e.color || "cyan"})`}
-                style={{ filter: `drop-shadow(0 0 6px ${c}66)` }}
-              />
+              <g key={e.id} transform={`translate(${sceneShift(e, edgeF(e)).toFixed(2)} 0)`}>
+                <path
+                  d={e.path}
+                  fill="none"
+                  stroke={c}
+                  strokeWidth={pulse + 7}
+                  strokeLinecap="round"
+                  pathLength={1}
+                  strokeDasharray={dash}
+                  strokeDashoffset={1 - draw}
+                  opacity={0.16 * op}
+                />
+                <path
+                  d={e.path}
+                  fill="none"
+                  stroke={c}
+                  strokeWidth={pulse}
+                  strokeLinecap="round"
+                  pathLength={1}
+                  strokeDasharray={dash}
+                  strokeDashoffset={1 - draw}
+                  opacity={op}
+                  markerEnd={`url(#arr-${e.color || "cyan"})`}
+                />
+              </g>
             );
           })}
           {/* data flow: dots riding the edges that have `flow` (over all paths, under panels) */}
@@ -608,16 +693,17 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             const st = flowState(e);
             if (st.alpha <= 0) return null;
             return (
+              <g key={e.id + "-flow"} transform={`translate(${sceneShift(e, edgeF(e)).toFixed(2)} 0)`}>
               <FlowDots
-                key={e.id + "-flow"}
                 d={e.path}
                 color={col(e.color)}
                 dots={e.flow.dots ?? 2}
                 reverse={e.flow.reverse === true}
                 age={frame - st.start}
                 cycle={Math.max(8, Math.round(FLOW_TRAVERSE_S * fps))}
-                alpha={st.alpha}
+                alpha={st.alpha * (1 - EDGE_DIM * dimOf(`e:${e.id}`, e.label))}
               />
+              </g>
             );
           })}
         </svg>
@@ -630,6 +716,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           const s = pop(edgeF(e) + 14) * alive;
           const c = col(e.color);
           const em = emphasis(e.label);
+          const ld = dimOf(`e:${e.id}`, e.label);
           // sized to its text (MONO advance × chars), centred on lx/ly
           const cw = chipWidth(e.label);
           return (
@@ -645,8 +732,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 lineHeight: `${CHIP.h - 2 * CHIP.border}px`,
                 whiteSpace: "nowrap",
                 textAlign: "center",
-                transform: `scale(${0.7 + 0.3 * s})`,
-                opacity: s,
+                transform: `translateX(${sceneShift(e, edgeF(e)).toFixed(2)}px) scale(${0.7 + 0.3 * s})`,
+                opacity: s * (1 - EDGE_DIM * ld),
                 fontFamily: MONO,
                 fontSize: CHIP.font,
                 fontWeight: 700,
@@ -668,7 +755,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           if (frame < appearF(p)) return null;
           const alive = life(p);
           if (alive <= 0) return null;
-          const s = pop(appearF(p));
+          const isWin = !!p.kind && p.kind !== "card";
+          const s = settle(appearF(p), isWin ? 22 : 18);
           // pop flash, or the emphasis pulse while the narrator says the panel's name
           const flash0 = Math.max(0, 1 - (frame - appearF(p)) / 26, 0.8 * emphasis(p.title));
           // active state: the panel being talked about breathes (see activeGlow); merged
@@ -676,7 +764,10 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           const act = activeGlow(frame, appearF(p), startF(p.beat + 1), p.beat >= lastBeat, emphasis(p.title));
           const flash = Math.max(flash0, act.glow);
           const c = col(p.color || spec.accentPerBeat?.[p.beat]);
-          const panelScale = (0.72 + 0.28 * s) * (0.9 + 0.1 * alive) * act.scale;
+          // cards rise ENTER_RISE px into place with a hint of scale; windows grow from 0.96
+          const panelScale = (isWin ? 0.96 + 0.04 * s : 0.97 + 0.03 * s) * (0.96 + 0.04 * alive) * act.scale;
+          const rise = isWin ? 0 : (1 - s) * ENTER_RISE;
+          const dim = dimOf(`p:${p.id}`, p.title);
           if (p.kind && p.kind !== "card")
             return (
               <WindowPanel
@@ -687,12 +778,16 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 fps={fps}
                 beats={beats}
                 popF={appearF(p)}
-                transform={`scale(${panelScale})`}
-                opacity={s * alive}
+                transform={`translate(${sceneShift(p, appearF(p)).toFixed(2)}px, ${rise.toFixed(2)}px) scale(${panelScale})`}
+                opacity={Math.min(1, s) * alive}
                 flash={flash}
                 accent={c}
+                dim={dim}
               />
             );
+          // text sized to fit the card (see textFit.ts) — an old spec's narrow card shrinks
+          // its rows instead of overflowing
+          const fit = fitCard({ title: p.title, sub: p.sub, badge: p.badge, icon: !!(p.icon || p.db), w: p.w, h: p.h });
           return (
             <div
               key={p.id}
@@ -702,44 +797,76 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 top: p.y,
                 width: p.w,
                 height: p.h,
-                transform: `scale(${panelScale})`,
-                opacity: s * alive,
+                boxSizing: "border-box",
+                transform: `translate(${sceneShift(p, appearF(p)).toFixed(2)}px, ${rise.toFixed(2)}px) scale(${panelScale})`,
+                opacity: Math.min(1, s) * alive,
                 background: PANEL,
-                border: `1.5px solid ${flash > 0 ? c : BORDER}`,
+                border: `${CARD.border}px solid ${flash > 0 ? c : BORDER}`,
                 borderRadius: 14,
                 boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${c}55` : "0 6px 22px #00000066",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "center",
-                paddingLeft: 22,
-                gap: 5,
+                padding: `${CARD.padY}px ${CARD.padX}px`,
+                gap: CARD.gap,
+                overflow: "hidden",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: CARD.badgeGap, minWidth: 0 }}>
                 {p.badge ? (
                   <span
                     style={{
                       fontFamily: MONO,
-                      fontSize: 13,
+                      fontSize: fit.badgeFont,
                       fontWeight: 700,
+                      lineHeight: 1.2,
                       color: c,
                       background: `${c}16`,
-                      border: `1px solid ${c}44`,
+                      border: `${CARD.badgeBorder}px solid ${c}44`,
                       borderRadius: 6,
-                      padding: "2px 7px",
+                      padding: `1px ${(CARD.badgePadX * fit.titleFont) / CARD.titleFont}px`,
+                      flexShrink: 0,
                     }}
                   >
                     {p.badge}
                   </span>
                 ) : null}
-                <span style={{ fontSize: 19, fontWeight: 800, color: TEXT, letterSpacing: 0.4 }}>{p.title}</span>
+                <span
+                  style={{
+                    fontSize: fit.titleFont,
+                    fontWeight: 700,
+                    lineHeight: CARD.titleLineH,
+                    color: TEXT,
+                    letterSpacing: (CARD.titleTrack * fit.titleFont) / CARD.titleFont,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {p.title}
+                </span>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {p.icon || p.db ? <PanelIcon name={p.icon ?? "database"} /> : null}
-                {p.sub ? (
-                  <span style={{ fontFamily: MONO, fontSize: 14, color: SUB }}>{p.sub}</span>
-                ) : null}
-              </div>
+              {p.sub || p.icon || p.db ? (
+                <div style={{ display: "flex", alignItems: "center", gap: fit.iconGap, minWidth: 0 }}>
+                  {p.icon || p.db ? <PanelIcon name={p.icon ?? "database"} size={fit.icon} /> : null}
+                  {p.sub ? (
+                    <span
+                      style={{
+                        fontFamily: MONO,
+                        fontSize: fit.subFont,
+                        fontWeight: 400,
+                        lineHeight: CARD.subLineH,
+                        color: SUB,
+                        whiteSpace: fit.subWrap ? "pre-line" : "pre",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {p.sub}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
+              <DimVeil dim={dim} />
             </div>
           );
         })}
@@ -761,26 +888,33 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             const alive = life(p); // a status lives and leaves with its panel
             if (alive <= 0) return null;
             const s = pop(at) * alive;
+            const sd = 1 - PILL_DIM * dimOf(`p:${p.id}`, p.title);
             const c = TONE[st.tone ?? "info"] ?? TONE.info;
+            const size = statusSize(st.t);
             return (
               <div
                 key={`${st.panel}@${st.beat}:${st.t}`}
                 style={{
                   position: "absolute",
-                  left: p.x + p.w + 10,
-                  top: p.y - 14,
-                  transform: `translateX(-100%) scale(${0.5 + 0.5 * s})`,
+                  left: p.x + p.w + STATUS.gapX - size.w,
+                  top: p.y - STATUS.rise,
+                  width: size.w,
+                  height: size.h,
+                  boxSizing: "border-box",
+                  lineHeight: `${size.h}px`,
+                  textAlign: "center",
+                  transform: `translateX(${sceneShift(p, appearF(p)).toFixed(2)}px) scale(${0.5 + 0.5 * s})`,
                   transformOrigin: "right center",
-                  opacity: s,
+                  opacity: s * sd,
                   fontFamily: MONO,
-                  fontSize: 14,
+                  fontSize: STATUS.font,
                   fontWeight: 700,
-                  letterSpacing: 0.6,
+                  letterSpacing: STATUS.track,
                   whiteSpace: "nowrap",
                   color: DARK_TEXT,
                   background: c,
                   borderRadius: 999,
-                  padding: "4px 11px",
+                  padding: `0 ${STATUS.padX}px`,
                   boxShadow: `0 0 16px ${c}66`,
                 }}
               >
@@ -796,7 +930,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           if (frame < at) return null;
           const alive = life(ct);
           if (alive <= 0) return null;
-          const s = pop(at);
+          const s = settle(at);
           const rollF = Math.max(1, Math.round(((ct.durationMs ?? COUNTER_ROLL_MS) / 1000) * fps));
           const r0 = at + COUNTER_ROLL_DELAY;
           const prog = interpolate(frame, [r0, r0 + rollF], [0, 1], clamp);
@@ -809,9 +943,10 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               c={ct}
               progress={1 - Math.pow(1 - prog, 3)}
               color={col(ct.color || spec.accentPerBeat?.[ct.beat])}
-              transform={`scale(${(0.72 + 0.28 * s) * (0.9 + 0.1 * alive)})`}
+              transform={`translate(${sceneShift(ct, appearF(ct)).toFixed(2)}px, ${((1 - s) * ENTER_RISE * 0.75).toFixed(2)}px) scale(${(0.94 + 0.06 * s) * (0.96 + 0.04 * alive)})`}
               opacity={s * alive}
               glow={glow}
+              dim={dimOf(`c:${ct.id}`, ct.label)}
             />
           );
         })}
@@ -837,9 +972,11 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               rowF={rowF}
               frame={frame}
               fps={fps}
-              pop={pop(at)}
+              pop={settle(at, 20)}
               alive={alive}
               emphasis={emphasis}
+              dim={dimOf(`m:${cm.id}`)}
+              shift={sceneShift(cm, appearF(cm))}
             />
           );
         })}
@@ -907,19 +1044,29 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           position: "absolute",
           left: 0,
           right: 0,
-          bottom: 52,
+          bottom: CAPTION.bottom,
           display: "flex",
           justifyContent: "center",
+          alignContent: "flex-end",
           flexWrap: "wrap",
-          gap: 7,
-          padding: "0 120px",
+          columnGap: CAPTION.gap,
+          rowGap: CAPTION.rowGap,
+          padding: `0 ${CAPTION.sidePad}px`,
         }}
       >
         {(() => {
           const b = beats[beatIdx];
           // TTS boundaries drop punctuation — show the spec text's tokens where they align
           const shown = captionWords(b.words, spec.beats?.[beatIdx]?.text);
-          return b.words.map((w, i) => {
+          // at most CAPTION.lines lines: a long beat pages, switching as its first word is said
+          const pages = captionPages(shown);
+          let page = 0;
+          for (let k = 1; k < pages.length; k++)
+            if (msNow >= b.startMs + b.words[pages[k]].s - 40) page = k;
+          const from = pages[page];
+          const to = page + 1 < pages.length ? pages[page + 1] : b.words.length;
+          return b.words.slice(from, to).map((w, j) => {
+            const i = from + j;
             const abs = b.startMs + w.s;
             const end = abs + w.d;
             const active = msNow >= abs - 40 && msNow < end + 150;
@@ -929,12 +1076,14 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 key={i}
                 style={{
                   fontFamily: MONO,
-                  fontSize: 24,
-                  fontWeight: active ? 700 : 500,
+                  fontSize: CAPTION.font,
+                  lineHeight: CAPTION.lineH,
+                  fontWeight: active ? 700 : 400,
                   color: active ? "#081018" : spoken ? TEXT : FAINT,
                   background: active ? accent : "transparent",
-                  borderRadius: 8,
-                  padding: "3px 9px",
+                  borderRadius: 10,
+                  padding: `${CAPTION.padY}px ${CAPTION.padX}px`,
+                  whiteSpace: "pre",
                 }}
               >
                 {shown[i]}
@@ -942,21 +1091,6 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             );
           });
         })()}
-      </div>
-
-      {/* footer */}
-      <div
-        style={{
-          position: "absolute",
-          left: 48,
-          bottom: 24,
-          fontFamily: MONO,
-          fontSize: 14,
-          color: FAINT,
-          letterSpacing: 1,
-        }}
-      >
-        how dev works · diagram lab
       </div>
 
       {/* narration audio, one clip per beat at its exact start */}
@@ -967,6 +1101,134 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
       ))}
     </AbsoluteFill>
   );
+};
+
+// ---------- focus dimming veil
+// Out-of-focus elements are dimmed with an opaque-colour veil (background-coloured, partly
+// transparent) laid over them — not CSS filter/opacity on the element, so cards stay opaque
+// over the grid and nothing costs a filter pass on GPU-less CI runners.
+const VEIL = 0.58; // veil alpha at full dim → content at ~42% brightness
+const EDGE_DIM = 0.6; // edges / chips / flow dots: opacity × (1 − EDGE_DIM·dim)
+const PILL_DIM = 0.55; // status pills follow their panel
+const DimVeil: React.FC<{ dim: number; radius?: number }> = ({ dim, radius }) =>
+  dim > 0.001 ? (
+    <div
+      style={{
+        position: "absolute",
+        inset: 0,
+        borderRadius: radius,
+        background: `rgba(10, 14, 22, ${(VEIL * Math.min(1, dim)).toFixed(3)})`,
+        pointerEvents: "none",
+      }}
+    />
+  ) : null;
+
+// ---------- stage plan (camera + focus dimming, see stage.ts)
+// Every diagram element as a box with its lifetime and the beats it acts on. Statuses and
+// edge labels only widen the camera box; their dim follows their panel / edge.
+const SAFE = { x0: 80, y0: 150, x1: 1840, y1: 920, minS: 1, maxS: 1.6 };
+const SAFE_HOOK_TOP = 340; // hook typewriter box sits at y 250–320
+const SAFE_BADGES_TOP = 225; // job badge strip sits at y 168–212
+const SAFE_TAKEAWAYS_BOTTOM = 650; // takeaway rows start at y 690
+const SAFE_TAKEAWAYS_MIN_S = 0.6; // a full diagram may shrink to clear the takeaways
+
+const pathBox = (d: string): Box | null => {
+  const sp = samplePath(d);
+  if (sp.len <= 0) return null;
+  const pts = Array.from({ length: 33 }, (_, i) => sp.at((sp.len * i) / 32));
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  const m = 8; // stroke + arrowhead
+  return { x0: Math.min(...xs) - m, y0: Math.min(...ys) - m, x1: Math.max(...xs) + m, y1: Math.max(...ys) + m };
+};
+
+export const buildStage = (spec: Spec, beats: Beat[], fps: number): StagePlan => {
+  const startF = (b: number) => Math.round(((beats[b]?.startMs ?? 0) / 1000) * fps);
+  const panels = spec.panels ?? [];
+  const els: StageEl[] = [];
+  const range = (a: number, n: number) => Array.from({ length: Math.max(1, n) }, (_, i) => a + i);
+  for (const p of panels) {
+    const sts = (spec.statuses ?? []).filter((s) => s.panel === p.id);
+    els.push({
+      key: `p:${p.id}`,
+      beat: p.beat,
+      end: endBeat(spec, p),
+      box: { x0: p.x, y0: p.y, x1: p.x + p.w, y1: p.y + p.h },
+      focus: [
+        ...(p.kind && p.kind !== "card" ? range(p.beat, Math.floor(p.typeBeats ?? 1)) : [p.beat]),
+        ...sts.map((s) => s.beat),
+      ],
+      major: true,
+    });
+    for (const s of sts) {
+      const size = statusSize(s.t);
+      const x1 = p.x + p.w + STATUS.gapX;
+      els.push({
+        key: `s:${p.id}@${s.beat}`,
+        beat: Math.max(p.beat, s.beat),
+        end: endBeat(spec, p),
+        box: { x0: x1 - size.w, y0: p.y - STATUS.rise, x1, y1: p.y - STATUS.rise + size.h },
+        focus: [s.beat],
+        major: false,
+      });
+    }
+  }
+  for (const e of spec.edges ?? []) {
+    const boxes: Box[] = [];
+    const pb = pathBox(e.path);
+    if (pb) boxes.push(pb);
+    if (e.label && typeof e.lx === "number" && typeof e.ly === "number") {
+      const cw = chipWidth(e.label);
+      boxes.push({ x0: e.lx - cw / 2, y0: e.ly - CHIP.h / 2, x1: e.lx + cw / 2, y1: e.ly + CHIP.h / 2 });
+    }
+    const box = union(boxes);
+    if (!box) continue;
+    const fb = e.flow?.beat ?? e.beat;
+    const fu = e.flow?.until ?? fb + 1;
+    els.push({
+      key: `e:${e.id}`,
+      beat: e.beat,
+      end: endBeat(spec, e),
+      box,
+      focus: [e.beat, ...(e.flow ? range(fb, fu - fb) : [])],
+      major: false,
+    });
+  }
+  for (const c of spec.counters ?? []) {
+    const { w, h } = counterLayout(c);
+    els.push({ key: `c:${c.id}`, beat: c.beat, end: endBeat(spec, c), box: { x0: c.x, y0: c.y, x1: c.x + w, y1: c.y + h }, focus: [c.beat], major: true });
+  }
+  for (const cm of spec.compares ?? []) {
+    els.push({
+      key: `m:${cm.id}`,
+      beat: cm.beat,
+      end: endBeat(spec, cm),
+      box: { x0: cm.x, y0: cm.y, x1: cm.x + cm.w, y1: cm.y + compareHeight(cm) },
+      focus: [cm.beat, ...(cm.rowBeats ?? [])],
+      major: true,
+    });
+  }
+  const badges = spec.badges ?? [];
+  const takeawaysAt = (spec.takeaways ?? []).length ? spec.takeawaysBeat ?? beats.length - 1 : Infinity;
+  const badgeFade = spec.badgeFadeBeat ?? panels[0]?.beat ?? beats.length;
+  const safe = (b: number): SafeArea => {
+    const s = { ...SAFE };
+    if (spec.hook && b <= spec.hook.beat) s.y0 = Math.max(s.y0, SAFE_HOOK_TOP);
+    if (badges.length && b >= badges[0].beat && b < badgeFade) s.y0 = Math.max(s.y0, SAFE_BADGES_TOP);
+    if (b >= takeawaysAt) {
+      s.y1 = SAFE_TAKEAWAYS_BOTTOM;
+      s.minS = SAFE_TAKEAWAYS_MIN_S;
+    }
+    return s;
+  };
+  return planStage({
+    els,
+    nBeats: beats.length,
+    startF,
+    sceneStarts: spec.scenes ? (spec.chapters ?? []).map((c) => c.beat) : [],
+    safe,
+    dimAllFrom: Number.isFinite(takeawaysAt) ? takeawaysAt : undefined,
+  });
 };
 
 // ---------- window panels (kind: terminal | browser | phone)
@@ -996,6 +1258,7 @@ type WindowPanelProps = {
   opacity: number;
   flash: number;
   accent: string;
+  dim: number;
 };
 
 // how many characters of `lines` are visible at `frame` — deterministic, no state
@@ -1037,6 +1300,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
   opacity,
   flash,
   accent,
+  dim,
 }) => {
   const lines = p.lines ?? [];
   let left = typedChars(lines, frame, fps, beats, p.beat, popF, p.typeBeats ?? 1);
@@ -1122,6 +1386,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
             );
           })}
         </div>
+        <DimVeil dim={dim} />
       </div>
     );
   }
@@ -1194,6 +1459,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
             ) : null
           )}
         </div>
+        <DimVeil dim={dim} />
       </div>
     );
   }
@@ -1297,6 +1563,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
           }}
         />
       </div>
+      <DimVeil dim={dim} />
     </div>
   );
 };
@@ -1428,7 +1695,8 @@ const FlowDots: React.FC<{
         return (
           <g key={k} opacity={o}>
             <circle cx={p.x} cy={p.y} r={11} fill={color} opacity={0.18} />
-            <circle cx={p.x} cy={p.y} r={5.5} fill={color} style={{ filter: `drop-shadow(0 0 6px ${color})` }} />
+            <circle cx={p.x} cy={p.y} r={7.5} fill={color} opacity={0.35} />
+            <circle cx={p.x} cy={p.y} r={5.5} fill={color} />
             <circle cx={p.x} cy={p.y} r={2.2} fill="#ffffff" opacity={0.75} />
           </g>
         );
@@ -1495,7 +1763,8 @@ const CounterChip: React.FC<{
   transform: string;
   opacity: number;
   glow: number;
-}> = ({ c, progress, color, transform, opacity, glow }) => {
+  dim: number;
+}> = ({ c, progress, color, transform, opacity, glow, dim }) => {
   const { dec, slots, label, w, h } = counterLayout(c);
   const v = progress >= 1 ? c.to : c.from + (c.to - c.from) * progress;
   const L = COUNTER.lineH;
@@ -1579,6 +1848,7 @@ const CounterChip: React.FC<{
           {label}
         </div>
       ) : null}
+      <DimVeil dim={dim} radius={12.5} />
     </div>
   );
 };
@@ -1671,10 +1941,10 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
 };
-const PanelIcon: React.FC<{ name: IconName }> = ({ name }) => (
+const PanelIcon: React.FC<{ name: IconName; size?: number }> = ({ name, size = 20 }) => (
   <svg
-    width="20"
-    height="20"
+    width={size}
+    height={size}
     viewBox="0 0 24 24"
     fill="none"
     stroke={SUB}
@@ -1690,8 +1960,10 @@ const PanelIcon: React.FC<{ name: IconName }> = ({ name }) => (
 // ---------- active state: the panel being talked about breathes
 // Active while its own beat plays (fades in after the pop, out over the last frames before
 // the next beat) or while its title is spoken. `glow` feeds the same border/shadow as the pop
-// flash (merged by max), `scale` is a ≤1.2% slow pulse — calm next to the pop spring.
+// flash (merged by max), `scale` lifts it 3% plus a ≤0.8% slow pulse — calm next to the pop
+// spring. Everything else on screen may be dimmed meanwhile (stage.ts / DimVeil).
 const BREATH_FRAMES = 72; // 2.4 s per breath at 30 fps
+const ACTIVE_LIFT = 0.03;
 const activeGlow = (
   frame: number,
   popF: number,
@@ -1709,13 +1981,9 @@ const activeGlow = (
   const act = Math.max(inBeat, spoken);
   if (act <= 0) return { glow: 0, scale: 1 };
   const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * (frame - popF)) / BREATH_FRAMES);
-  return { glow: act * (0.28 + 0.22 * breath), scale: 1 + 0.012 * act * breath };
+  // the panel being talked about stands a little forward (+3%) and breathes on top of that
+  return { glow: act * (0.28 + 0.22 * breath), scale: 1 + ACTIVE_LIFT * act + 0.008 * act * breath };
 };
-
-// ---------- edge label chips: auto width from the text (MONO advance × code points)
-const CHIP = { font: 16, padX: 10, border: 1.5, h: 34 };
-const chipWidth = (label: string): number =>
-  Math.ceil(Array.from(label).length * CHIP.font * MONO_ADV + 2 * CHIP.padX + 2 * CHIP.border + 2);
 
 // ---------- edges wait for their panels
 // Same endpoint rule as check-spec.mjs's attachment check (ATTACH_PX, nearRect): for each end
@@ -1826,6 +2094,8 @@ export type SpecCompare = {
 };
 const COMPARE = { gap: 56, padY: 10, head: 46, rowH: 40, padX: 16, font: 15, titleFont: 18 };
 const COMPARE_DEFAULT = { left: "amber", right: "cyan" };
+const compareHeight = (cm: Pick<SpecCompare, "left" | "right">): number =>
+  2 * WIN_BORDER + 2 * COMPARE.padY + COMPARE.head + Math.max(cm.left.rows.length, cm.right.rows.length) * COMPARE.rowH;
 
 type CompareBlockProps = {
   cm: SpecCompare;
@@ -1835,8 +2105,10 @@ type CompareBlockProps = {
   pop: number;
   alive: number;
   emphasis: (t?: string) => number;
+  dim: number;
+  shift: number; // scene push, px
 };
-const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, alive, emphasis }) => {
+const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, alive, emphasis, dim, shift }) => {
   const n = rowF.length;
   const colW = (cm.w - COMPARE.gap) / 2;
   const h = 2 * WIN_BORDER + 2 * COMPARE.padY + COMPARE.head + n * COMPARE.rowH;
@@ -1857,6 +2129,7 @@ const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, 
           padding: `${COMPARE.padY}px 0`,
           display: "flex",
           flexDirection: "column",
+          position: "relative",
         }}
       >
         <div
@@ -1920,6 +2193,7 @@ const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, 
             </div>
           );
         })}
+        <DimVeil dim={dim} radius={12.5} />
       </div>
     );
   };
@@ -1933,8 +2207,8 @@ const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, 
         height: h,
         display: "flex",
         gap: COMPARE.gap,
-        transform: `scale(${(0.72 + 0.28 * pop) * (0.9 + 0.1 * alive)})`,
-        opacity: pop * alive,
+        transform: `translateX(${shift.toFixed(2)}px) scale(${(0.96 + 0.04 * pop) * (0.96 + 0.04 * alive)})`,
+        opacity: Math.min(1, pop) * alive,
       }}
     >
       {column(cm.left, "left")}
