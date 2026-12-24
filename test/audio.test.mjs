@@ -211,3 +211,29 @@ test('mixGraph: one looped input per segment, equal-power crossfades that line u
   assert.throws(() => A.mixGraph({ durS: 10, music: [], events: [] }), /segment list/);
   assert.doesNotMatch(A.mixGraph({ durS: 10, music: false, events: [] }).graph, /sidechain/);
 });
+
+// ---------- Urdu lane: music duck envelope
+const D = await import(pathToFileURL(path.join(ROOT, 'urdu-render', 'duck.mjs')).href);
+
+test('urdu duckKeyframes: dips before the voice, holds through short pauses, recovers in real ones', () => {
+  const scenes = [
+    { start: 0, dur: 4, audio: 'a1.mp3', voiceMs: 3300 }, // cold open speaks from t=0
+    { start: 4, dur: 3, audio: 'a2.mp3', voiceMs: 2300 }, // 0.7 s pause → stays ducked
+    { start: 7, dur: 2.6, audio: null }, // title sting: music up
+    { start: 9.6, dur: 4, audio: 'a3.mp3', voiceMs: 3000 },
+  ];
+  const { t, v } = D.duckKeyframes(scenes);
+  const { high, low, attackS, releaseS } = D.DUCK;
+  assert.deepEqual(t, [0, 6.3, 6.3 + releaseS, 9.6 - attackS, 9.6, 12.6, 12.6 + releaseS].map((x) => Math.round(x * 1000) / 1000));
+  assert.deepEqual(v, [low, low, high, high, low, low, high]);
+  for (let k = 1; k < t.length; k++) assert.ok(t[k] > t[k - 1], 'strictly increasing');
+});
+
+test('urdu duckKeyframes: no narration → flat full level (still a valid 2-point curve)', () => {
+  const { t, v } = D.duckKeyframes([{ start: 0, dur: 3, audio: null }]);
+  assert.deepEqual(t, [0, 1]);
+  assert.deepEqual(v, [D.DUCK.high, D.DUCK.high]);
+  const late = D.duckKeyframes([{ start: 2, dur: 3, audio: 'x.mp3', voiceMs: 1000 }]);
+  assert.deepEqual(late.v, [D.DUCK.high, D.DUCK.high, D.DUCK.low, D.DUCK.low, D.DUCK.high]);
+  assert.equal(late.t[1], 2 - D.DUCK.attackS);
+});

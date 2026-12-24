@@ -15,6 +15,7 @@ import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'node:url';
 // shared with the tech lane: two-pass EBU R128 loudnorm (no npm deps, plain ffmpeg)
 import { masterLoudness } from '../tech-render/audio.mjs';
+import { duckKeyframes } from './duck.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(HERE, 'public');
@@ -97,6 +98,7 @@ S.phrases.forEach((p, i) => {
     headline: p.headline || '', era: p.era || '',
     dur: Math.round(dur * 100) / 100,
     audio: 'audio-' + slug + '/beat-' + String(i + 1).padStart(2, '0') + '.mp3',
+    voiceMs: ms, // narration length — the music ducks under it (duck.mjs)
     captions: chunkCaptions(p.text, ms, byI.get(i + 1)?.words),
     zoomDir: p.zoom || (i % 2 === 0 ? 1 : -1),
   });
@@ -113,6 +115,7 @@ log('timeline: ' + scenes.length + ' scenes, ' + totalS + 's, avg cut ' + Math.r
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(path.join(PUB, 'props-' + slug + '.json'), JSON.stringify({
   scenes, totalMs: totalS * 1000, fps: 30, music: 'audio/music.mp3',
+  musicDuck: duckKeyframes(scenes), // volume envelope: 0.16 alone, ~-10 dB under the voice
 }, null, 2));
 const spawnOpts = { stdio: 'inherit', shell: process.platform === 'win32', cwd: HERE };
 const propsFile = path.join(PUB, 'props-' + slug + '.json');
