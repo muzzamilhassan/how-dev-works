@@ -10,9 +10,10 @@
       "generated": "2026-12-24T15:45:00.000Z",
       "note": "AI-written (groq gpt-oss-120b) — first AI spec to pass; test render only, never uploaded",
       "rendered": {
-        "at": "2026-12-24T16:05:00.000Z",
+        "at": "2026-12-24T16:13:41.551Z",
         "dur": 390
-      }
+      },
+      "claimedAt": "2026-12-24T16:02:17.172Z"
     },
     {
       "file": "specs/2026-12-24-why-is-my-query-slow.json",
