@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T17:57:42.598Z",
+  "updated": "2026-12-24T18:09:03.147Z",
   "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
     {
@@ -17,14 +17,14 @@
     {
       "file": "specs/2026-12-24-how-ssh-actually-works.json",
       "topic": "How SSH Actually Works",
-      "status": "done",
+      "status": "new",
       "longform": true,
       "generated": "2026-12-24T17:22:25.870Z",
-      "note": "AI-written by Gemini (gemini-3.5-flash, repairs partly Groq) — first AI spec to pass the pacing rules; test render 459s, not uploaded (run 51631083013)",
-      "claimedAt": "2026-12-24T17:22:25.878Z",
-      "rendered": {
+      "note": "AI-written by Gemini (gemini-3.5-flash) — first AI spec to pass the pacing rules; test render 459s (run 51631083013); owner approved it on 2026-12-24 to publish as-is",
+      "testRender": {
         "at": "2026-12-24T17:39:38.077Z",
-        "dur": 459
+        "dur": 459,
+        "run": 51631083013
       }
     },
     {
