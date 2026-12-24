@@ -1,16 +1,18 @@
-// Check GEMINI_API_KEY works for the model tech-render/write-spec.mjs uses — one tiny request.
-// Runs on GitHub via the "Verify YouTube token" workflow. Never prints the key (sent as a
-// header, not in the URL).
-//   GEMINI_API_KEY (repo secret), GEMINI_MODEL (optional, same default as write-spec)
+// Check GEMINI_API_KEY works for the models tech-render/write-spec.mjs tries — one tiny
+// request each. Runs on GitHub via the "Verify YouTube token" workflow. Never prints the key
+// (sent as a header, not in the URL). Passes when at least one model answers.
+//   GEMINI_API_KEY (repo secret), GEMINI_MODEL (optional: probe only that one)
 const key = (process.env.GEMINI_API_KEY || '').trim();
-const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+// same order as GEMINI_MODELS in tech-render/write-spec.mjs — keep in step
+const MODELS = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 const headers = { 'x-goog-api-key': key, 'Content-Type': 'application/json' };
 if (!key) {
   console.error('FAIL: GEMINI_API_KEY is not set for this run (add it under Settings → Secrets → Actions)');
   process.exit(1);
 }
-try {
+
+async function probe(model) {
   const r = await fetch(`${API}/models/${model}:generateContent`, {
     method: 'POST',
     headers,
@@ -22,32 +24,34 @@ try {
   });
   const text = await r.text();
   if (!r.ok) {
-    console.error(`FAIL: Gemini HTTP ${r.status} for model ${model}: ${text.slice(0, 300)}`);
-    if (r.status === 400 || r.status === 401 || r.status === 403)
-      console.error('HINT: the key is wrong, revoked or not enabled for the Gemini API — make a new one at aistudio.google.com/apikey and update the secret.');
-    if (r.status === 404) {
-      // the key is fine but the model is gone: list what this key can use
-      const m = await fetch(`${API}/models?pageSize=200`, { headers, signal: AbortSignal.timeout(30000) });
-      const ids = m.ok
-        ? ((await m.json()).models || [])
-          .filter((x) => (x.supportedGenerationMethods || []).includes('generateContent'))
-          .map((x) => `${x.name.replace('models/', '')} (max out ${x.outputTokenLimit ?? '?'})`).sort()
-        : [];
-      console.error('KEY OK, MODEL GONE. Models this key can use:\n  ' + (ids.join('\n  ') || '(list failed: HTTP ' + m.status + ')'));
-    }
-    process.exit(1);
+    const msg = (() => { try { return JSON.parse(text).error?.message || text; } catch { return text; } })();
+    return { ok: false, status: r.status, msg: String(msg).replace(/\s+/g, ' ').slice(0, 220) };
   }
   const body = JSON.parse(text);
-  const reply = (body.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text).join('').trim();
-  console.log(`OK: Gemini key works · model ${model} replied "${reply}" (finish ${body.candidates?.[0]?.finishReason ?? '?'})`);
+  const c = body.candidates?.[0];
+  const reply = (c?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text).join('').trim();
+  // the alias resolves to a concrete model: report which one actually answered
+  return { ok: true, reply, finish: c?.finishReason, version: body.modelVersion };
+}
 
-  // size: write-spec asks for maxOutputTokens 65536 — confirm the model allows that much
-  const info = await fetch(`${API}/models/${model}`, { headers, signal: AbortSignal.timeout(30000) });
-  if (info.ok) {
-    const j = await info.json();
-    const out = j.outputTokenLimit ?? 0;
-    console.log(`SIZE ${out >= 65536 ? 'OK' : 'TOO SMALL'}: ${model} takes ${j.inputTokenLimit ?? '?'} input / ${out || '?'} output tokens (write-spec asks for up to 65536 out)`);
-  } else console.log(`SIZE ?: model info HTTP ${info.status}`);
+try {
+  let first = null;
+  for (const model of MODELS) {
+    const p = await probe(model);
+    if (p.ok) {
+      console.log(`OK: ${model}${p.version && p.version !== model ? ' (= ' + p.version + ')' : ''} replied "${p.reply}" (finish ${p.finish ?? '?'})`);
+      first ??= model;
+    } else {
+      console.log(`NO: ${model} → HTTP ${p.status}: ${p.msg}`);
+      if (p.status === 400 || p.status === 401 || p.status === 403)
+        console.log('HINT: the key may be wrong, revoked or not enabled for the Gemini API — aistudio.google.com/apikey');
+    }
+  }
+  if (!first) {
+    console.error('FAIL: no Gemini model in the list answered — write-spec will fall back to Groq');
+    process.exit(1);
+  }
+  console.log(`USING: write-spec will use ${first} (first in its list that answers)`);
 } catch (e) {
   console.error('FAIL: ' + String(e?.message || e).slice(0, 200));
   process.exit(1);

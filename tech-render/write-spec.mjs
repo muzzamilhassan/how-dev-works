@@ -211,24 +211,57 @@ async function callGroq(messages) {
     return choice.message.content;
   }
 }
+// Google retires Gemini models for new keys without notice (gemini-2.5-flash: "no longer
+// available to new users"), and some models have no free-tier quota. So: try these in order,
+// move on when one is gone (404) or has no quota for this key, and stick with the first that
+// answers for the rest of the run. GEMINI_MODEL pins one. tools/verify-gemini.mjs probes the
+// same list — keep the two in step.
+const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+let geminiModels = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : [...GEMINI_MODELS];
 async function callGemini(messages) {
   const sys = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');
-  const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' +
-    (process.env.GEMINI_MODEL || 'gemini-2.5-flash') + ':generateContent?key=' + GEM, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      ...(sys ? { systemInstruction: { parts: [{ text: sys }] } } : {}),
-      contents: messages.filter((m) => m.role !== 'system')
-        .map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      // thinking counts toward maxOutputTokens on 2.5 models; JSON mime type = no fences/prose
-      generationConfig: { temperature: 0.4, maxOutputTokens: 65536, responseMimeType: 'application/json' }
-    })
+  const body = JSON.stringify({
+    ...(sys ? { systemInstruction: { parts: [{ text: sys }] } } : {}),
+    contents: messages.filter((m) => m.role !== 'system')
+      .map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+    // thinking counts toward maxOutputTokens; JSON mime type = no fences/prose
+    generationConfig: { temperature: 0.4, maxOutputTokens: 65536, responseMimeType: 'application/json' }
   });
-  if (!r.ok) throw new Error('gemini ' + r.status + ': ' + (await r.text()).slice(0, 300));
-  const cand = (await r.json()).candidates?.[0];
-  if (cand?.finishReason === 'MAX_TOKENS') console.error('[write-spec] gemini reply hit maxOutputTokens — JSON is cut off');
-  return cand?.content?.parts?.filter((p) => !p.thought).map((p) => p.text).join('') || '';
+  let lastErr;
+  while (geminiModels.length) {
+    const model = geminiModels[0];
+    for (let i = 0; ; i++) {
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEM },
+        body
+      });
+      if (r.ok) {
+        const cand = (await r.json()).candidates?.[0];
+        if (cand?.finishReason === 'MAX_TOKENS') console.error(`[write-spec] gemini (${model}) reply hit maxOutputTokens — JSON is cut off`);
+        return cand?.content?.parts?.filter((p) => !p.thought).map((p) => p.text).join('') || '';
+      }
+      const text = await r.text();
+      lastErr = new Error(`gemini ${model} ${r.status}: ${text.slice(0, 300)}`);
+      // 429 with a retry delay = per-minute limit: wait it out (twice at most). 429 that says
+      // the quota limit is 0 = this model has no free tier for the key: next model.
+      const noQuota = r.status === 429 && /limit:\s*0\b|free_tier.*limit.*\b0\b/i.test(text);
+      const delay = Number((text.match(/"retryDelay":\s*"(\d+(?:\.\d+)?)s"/) || [])[1]);
+      if (r.status === 429 && !noQuota && i < 2) {
+        const s = Math.min(Math.max(Number.isFinite(delay) ? delay : 30, 5), 90);
+        console.error(`[write-spec] gemini ${model} 429 (rate limit) — waiting ${Math.round(s)}s`);
+        await new Promise((res) => setTimeout(res, s * 1000));
+        continue;
+      }
+      if (r.status === 404 || noQuota || (r.status === 400 && /not (found|supported)|no longer available/i.test(text))) {
+        console.error(`[write-spec] gemini ${model} unavailable for this key (${r.status}) — trying the next model`);
+        geminiModels.shift();
+        break;
+      }
+      throw lastErr;
+    }
+  }
+  throw lastErr || new Error('gemini: no usable model');
 }
 async function callLLM(messages) {
   const pref = (process.env.SPEC_LLM || '').trim().toLowerCase();

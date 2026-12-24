@@ -16,19 +16,25 @@ const SPEC = readJson(path.join(RENDER, 'specs', '2026-12-24-why-is-my-query-slo
 const dirs = [];
 after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
 
-function setup(replies) {
+function setup(replies, env = {}) {
   const work = tmpDir('hdw-ws-');
   const mock = tmpDir('hdw-mock-');
   dirs.push(work, mock);
   for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs']) fs.copyFileSync(path.join(RENDER, f), path.join(work, f));
   writeJson(path.join(work, 'specs', 'index.json'), { specs: [] });
   // null = no reply file → the mock answers HTTP 500 for that call
-  replies.forEach((r, i) => { if (r !== null) fs.writeFileSync(path.join(mock, `reply-${i + 1}.txt`), typeof r === 'string' ? r : JSON.stringify(r)); });
+  // { __status, __body } = a scripted HTTP error for that call
+  replies.forEach((r, i) => {
+    if (r === null) return;
+    if (r && r.__status) fs.writeFileSync(path.join(mock, `status-${i + 1}.json`), JSON.stringify({ status: r.__status, body: r.__body || '' }));
+    else fs.writeFileSync(path.join(mock, `reply-${i + 1}.txt`), typeof r === 'string' ? r : JSON.stringify(r));
+  });
   const run = spawnSync(process.execPath, ['--import', MOCK, 'write-spec.mjs', '--topic', 'Why Is My Query Slow?', '--longform', '--out', 'specs/t.json'], {
-    cwd: work, encoding: 'utf8', env: { ...process.env, GROQ_API_KEY: 'test-key', GEMINI_API_KEY: '', MOCK_DIR: mock },
+    cwd: work, encoding: 'utf8', env: { ...process.env, GROQ_API_KEY: 'test-key', GEMINI_API_KEY: '', GEMINI_MODEL: '', MOCK_DIR: mock, ...env },
   });
   const requests = fs.readdirSync(mock).filter((f) => f.startsWith('request-')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(mock, f), 'utf8')));
-  return { work, run, out: (run.stdout || '') + (run.stderr || ''), requests };
+  const urls = fs.readdirSync(mock).filter((f) => f.startsWith('url-')).sort((a, b) => parseInt(a.slice(4)) - parseInt(b.slice(4))).map((f) => fs.readFileSync(path.join(mock, f), 'utf8'));
+  return { work, run, out: (run.stdout || '') + (run.stderr || ''), requests, urls };
 }
 
 test('item errors are fixed by a targeted repair request, not a full resend', () => {
@@ -109,4 +115,17 @@ test('a repair that never works gives up after 3 rounds per attempt and exits 1'
   assert.match(out, /repairs exhausted/);
   assert.match(out, /spec still failing after retries/);
   assert.equal(requests.length, 12);
+});
+
+test('Gemini first when its key is set: a retired model (404) or one with no free quota is skipped, the next one is kept', () => {
+  const gone = { __status: 404, __body: JSON.stringify({ error: { code: 404, message: 'This model models/gemini-flash-latest is no longer available to new users.' } }) };
+  const noQuota = { __status: 429, __body: JSON.stringify({ error: { code: 429, message: 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 0, model: gemini-3.5-flash' } }) };
+  const bad = clone(SPEC);
+  bad.statuses[0].atWord = 99;
+  const { run, out, urls } = setup([gone, noQuota, JSON.stringify(bad), { 'statuses[0]': SPEC.statuses[0] }], { GEMINI_API_KEY: 'test-gem' });
+  assert.equal(run.status, 0, out);
+  assert.match(out, /gemini gemini-flash-latest unavailable for this key \(404\)/);
+  assert.match(out, /gemini gemini-3\.5-flash unavailable for this key \(429\)/);
+  assert.deepEqual(urls.map((u) => u.match(/models\/([^:]+):/)?.[1] || u), ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite']);
+  assert.ok(urls.every((u) => !u.includes('key=')), 'the key travels in a header, never in the URL');
 });
