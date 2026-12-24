@@ -2,6 +2,7 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
+  Easing,
   interpolate,
   Sequence,
   spring,
@@ -164,6 +165,8 @@ const EXIT_FRAMES = 10;
 const SCENE_OUT_PX = 110;
 const SCENE_IN_PX = 140;
 const SCENE_IN_FRAMES = 16;
+// cards (and, ×0.75, counters) rise this many px into place as they fade in
+const ENTER_RISE = 18;
 // same-kind elements of one beat without atWord pop this many frames apart (array order)
 const STAGGER_FRAMES = 4;
 
@@ -228,8 +231,13 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
     return interpolate(frame, [e - EXIT_FRAMES, e], [1, 0], {
       extrapolateLeft: "clamp",
       extrapolateRight: "clamp",
+      easing: Easing.inOut(Easing.cubic), // no linear fade: eases off, then away
     });
   };
+  // entrances vary by kind (all fast, little or no bounce): cards rise + fade, windows grow
+  // from 0.96, counters/compares settle, statuses and chips keep the springy pop (`pop`)
+  const settle = (atFrame: number, damping = 18) =>
+    spring({ frame: frame - atFrame, fps, config: { damping, stiffness: 140, mass: 0.8 } });
 
   // scene mode: a chapter change is a push — the outgoing scene slides left as it fades
   // (over its EXIT_FRAMES), the incoming one slides in from the right while it pops (first
@@ -729,7 +737,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           if (frame < appearF(p)) return null;
           const alive = life(p);
           if (alive <= 0) return null;
-          const s = pop(appearF(p));
+          const isWin = !!p.kind && p.kind !== "card";
+          const s = settle(appearF(p), isWin ? 22 : 18);
           // pop flash, or the emphasis pulse while the narrator says the panel's name
           const flash0 = Math.max(0, 1 - (frame - appearF(p)) / 26, 0.8 * emphasis(p.title));
           // active state: the panel being talked about breathes (see activeGlow); merged
@@ -737,7 +746,9 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           const act = activeGlow(frame, appearF(p), startF(p.beat + 1), p.beat >= lastBeat, emphasis(p.title));
           const flash = Math.max(flash0, act.glow);
           const c = col(p.color || spec.accentPerBeat?.[p.beat]);
-          const panelScale = (0.72 + 0.28 * s) * (0.9 + 0.1 * alive) * act.scale;
+          // cards rise ENTER_RISE px into place with a hint of scale; windows grow from 0.96
+          const panelScale = (isWin ? 0.96 + 0.04 * s : 0.97 + 0.03 * s) * (0.96 + 0.04 * alive) * act.scale;
+          const rise = isWin ? 0 : (1 - s) * ENTER_RISE;
           const dim = dimOf(`p:${p.id}`, p.title);
           if (p.kind && p.kind !== "card")
             return (
@@ -749,8 +760,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 fps={fps}
                 beats={beats}
                 popF={appearF(p)}
-                transform={`translateX(${sceneShift(p, appearF(p)).toFixed(2)}px) scale(${panelScale})`}
-                opacity={s * alive}
+                transform={`translate(${sceneShift(p, appearF(p)).toFixed(2)}px, ${rise.toFixed(2)}px) scale(${panelScale})`}
+                opacity={Math.min(1, s) * alive}
                 flash={flash}
                 accent={c}
                 dim={dim}
@@ -769,8 +780,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 width: p.w,
                 height: p.h,
                 boxSizing: "border-box",
-                transform: `translateX(${sceneShift(p, appearF(p)).toFixed(2)}px) scale(${panelScale})`,
-                opacity: s * alive,
+                transform: `translate(${sceneShift(p, appearF(p)).toFixed(2)}px, ${rise.toFixed(2)}px) scale(${panelScale})`,
+                opacity: Math.min(1, s) * alive,
                 background: PANEL,
                 border: `${CARD.border}px solid ${flash > 0 ? c : BORDER}`,
                 borderRadius: 14,
@@ -901,7 +912,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           if (frame < at) return null;
           const alive = life(ct);
           if (alive <= 0) return null;
-          const s = pop(at);
+          const s = settle(at);
           const rollF = Math.max(1, Math.round(((ct.durationMs ?? COUNTER_ROLL_MS) / 1000) * fps));
           const r0 = at + COUNTER_ROLL_DELAY;
           const prog = interpolate(frame, [r0, r0 + rollF], [0, 1], clamp);
@@ -914,7 +925,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               c={ct}
               progress={1 - Math.pow(1 - prog, 3)}
               color={col(ct.color || spec.accentPerBeat?.[ct.beat])}
-              transform={`translateX(${sceneShift(ct, appearF(ct)).toFixed(2)}px) scale(${(0.72 + 0.28 * s) * (0.9 + 0.1 * alive)})`}
+              transform={`translate(${sceneShift(ct, appearF(ct)).toFixed(2)}px, ${((1 - s) * ENTER_RISE * 0.75).toFixed(2)}px) scale(${(0.94 + 0.06 * s) * (0.96 + 0.04 * alive)})`}
               opacity={s * alive}
               glow={glow}
               dim={dimOf(`c:${ct.id}`, ct.label)}
@@ -943,7 +954,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               rowF={rowF}
               frame={frame}
               fps={fps}
-              pop={pop(at)}
+              pop={settle(at, 20)}
               alive={alive}
               emphasis={emphasis}
               dim={dimOf(`m:${cm.id}`)}
@@ -2177,8 +2188,8 @@ const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, 
         height: h,
         display: "flex",
         gap: COMPARE.gap,
-        transform: `translateX(${shift.toFixed(2)}px) scale(${(0.72 + 0.28 * pop) * (0.9 + 0.1 * alive)})`,
-        opacity: pop * alive,
+        transform: `translateX(${shift.toFixed(2)}px) scale(${(0.96 + 0.04 * pop) * (0.96 + 0.04 * alive)})`,
+        opacity: Math.min(1, pop) * alive,
       }}
     >
       {column(cm.left, "left")}
