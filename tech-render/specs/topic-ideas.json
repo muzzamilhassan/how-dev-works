@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T15:21:00.174Z",
+  "updated": "2026-12-24T17:49:32.245Z",
   "_note": "diagram-lane topic ideas. auto-pick order follows insertion (same convention as tech-topic-bank). Seeded from docs/research/2026-10-04-diagram-channel-automation-research.md: English DB/SQL-internals = winning niche (evergreen, top RPM, unowned animated lane). Evergreen internals only — no version-specific framework topics.",
   "ideas": [
     {
@@ -88,7 +88,9 @@
         "query planner",
         "explain"
       ],
-      "status": "new"
+      "status": "new",
+      "followUpOf": "db-01",
+      "brief": "FOLLOW-UP to the published episode \"Why Is My Query Slow?\" (youtube 7gf1OdHmGSI), which already covered full scans vs indexes and reading EXPLAIN at a basic level. Do NOT re-teach those basics; one sentence of recap at most. Go deeper into the planner itself: table statistics and histograms, cardinality estimates, cost units, join order and join algorithms (nested loop, hash, merge), and what happens when an estimate is wrong."
     },
     {
       "id": "db-09",
@@ -99,7 +101,9 @@
         "indexes",
         "performance"
       ],
-      "status": "new"
+      "status": "new",
+      "followUpOf": "db-01",
+      "brief": "FOLLOW-UP to the published episode \"Why Is My Query Slow?\" (youtube 7gf1OdHmGSI), which already showed that an index turns a scan into a lookup. Do NOT re-explain what an index is; one sentence of recap at most. Focus on why a B-tree can only use a known prefix (LIKE 'abc%' works, '%abc%' cannot), what the database does instead, and the real fixes: trigram indexes, full-text search, reversed-string indexes."
     },
     {
       "id": "db-10",

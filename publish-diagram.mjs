@@ -143,6 +143,7 @@ async function main() {
   // static evergreen list — "the news made people curious, we explain the thing."
   let autoTopic = false;
   let waveNote = '';
+  let brief = '';
   if (!specArg && !topicArg) {
     const bank = loadJson(BANK_FILE, { topics: [] });
     const now = Date.now();
@@ -180,9 +181,14 @@ async function main() {
 
   // topic named (or auto-picked) but no spec yet → the AI writes it (needs GROQ_API_KEY / GEMINI_API_KEY)
   if (!entry && topicArg) {
+    // an idea can carry an editorial brief (follow-ups: "don't re-teach the basics of …") — by
+    // topic, so it also applies when the topic is typed in by hand
+    const idea = loadJson(IDEAS_FILE, { ideas: [] }).ideas.find((i) => (i.topic || '').toLowerCase() === topicArg.toLowerCase());
+    if (idea?.brief) { brief = idea.brief; log('Brief: ' + brief.slice(0, 120) + (brief.length > 120 ? '…' : '')); }
     log('No spec for "' + topicArg + '" — generating with write-spec (' + (isDemo ? 'demo' : 'longform') + ')...');
     const wargs = ['write-spec.mjs', '--topic', topicArg];
     if (waveNote) wargs.push('--wave-note', waveNote);
+    if (brief) wargs.push('--brief', brief);
     if (!isDemo) wargs.push('--longform');
     const w = sh('node', wargs, { cwd: 'tech-render', stdio: 'inherit' });
     if (w.status !== 0) {

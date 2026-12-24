@@ -36,9 +36,10 @@ Element shapes and rules are the ones above (panels, windows, edges, flow, statu
 - No "keep" (the next chapter gets a fresh canvas). Edges and statuses only refer to panels in THIS chapter.
 - ids unique inside the chapter. Nothing below y=920. Sentences 6-20 words, continuing from the previous chapter.`;
 
-export function buildOutlineMessages({ system, topic, beatTarget, waveNote, lessons }) {
+export function buildOutlineMessages({ system, topic, beatTarget, waveNote, brief, lessons }) {
   const user = [
     waveNote ? 'TREND CONTEXT:\n' + waveNote : '',
+    brief ? 'EDITORIAL BRIEF (follow it):\n' + brief : '',
     lessons ? 'A previous attempt was rejected for these reasons — avoid them:\n' + lessons : '',
     'TOPIC: ' + topic,
     'TASK: the chapter outline only (no narration, no coordinates).',
@@ -46,11 +47,12 @@ export function buildOutlineMessages({ system, topic, beatTarget, waveNote, less
   return [{ role: 'system', content: system + '\n' + OUTLINE_RULES(beatTarget) }, { role: 'user', content: user }];
 }
 
-export function buildChapterMessages({ system, topic, outline, k, prevTail, lessons }) {
+export function buildChapterMessages({ system, topic, outline, k, prevTail, brief, lessons }) {
   const ch = outline.chapters[k];
   const arc = outline.chapters.map((c, i) => `${i + 1}. ${c.label} (${c.beats} beats)${i === k ? '  ← THIS ONE' : ''}: ${c.goal}`).join('\n');
   const user = [
     'TOPIC: ' + topic + '\nEPISODE: ' + outline.title,
+    brief ? 'EDITORIAL BRIEF: ' + brief : '',
     'ARC:\n' + arc,
     `THIS CHAPTER: "${ch.label}", exactly ${ch.beats} sentences. Goal: ${ch.goal}\nOn screen: ${ch.visual}`,
     k === 0 ? 'This is the hook: the first sentence grabs attention with the concrete problem.' : '',

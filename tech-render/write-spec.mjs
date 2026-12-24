@@ -25,6 +25,8 @@ const topic = typeof arg('topic', '') === 'string' ? arg('topic', '').trim() : '
 const longform = arg('longform') === true || arg('longform') === 'true';
 const outArg = typeof arg('out', '') === 'string' ? arg('out', '').trim() : '';
 const waveNote = typeof arg('wave-note', '') === 'string' ? arg('wave-note', '').trim() : '';
+// editorial brief from topic-ideas.json (e.g. "follow-up to …, don't re-teach the basics")
+const brief = typeof arg('brief', '') === 'string' ? arg('brief', '').trim() : '';
 if (!topic) { console.error('[write-spec] --topic required'); process.exit(1); }
 if (arg('longform') === true && typeof arg('longform') === 'boolean') { /* bare --longform ok */ }
 
@@ -315,6 +317,7 @@ async function generate(topic, lessons) {
   const user = [
     waveNote ? 'TREND CONTEXT:\n' + waveNote + '\nHook rule for waves: ride the attention, teach the evergreen machine underneath.' : '',
     lessons ? 'A previous attempt at this topic was rejected for these reasons — avoid them:\n' + lessons : '',
+    brief ? 'EDITORIAL BRIEF (follow it):\n' + brief : '',
     'TOPIC: ' + topic,
     'TARGET: ' + (longform ? 'longform YouTube episode' : 'short demo episode')
   ].filter(Boolean).join('\n\n');
@@ -411,7 +414,7 @@ async function writeChapter(outline, k, prevTail, chLessons) {
   let note = chLessons || '';
   for (let i = 0; i < 3; i++) {
     try {
-      const raw = await callLLM(buildChapterMessages({ system: SYSTEM + '\n' + ELEMENT_SHAPES, topic, outline, k, prevTail, lessons: note }));
+      const raw = await callLLM(buildChapterMessages({ system: SYSTEM + '\n' + ELEMENT_SHAPES, topic, outline, k, prevTail, brief, lessons: note }));
       return validateChapter(parseJSONLoose(raw), outline.chapters[k].beats);
     } catch (e) {
       note = (chLessons ? chLessons + '\n' : '') + '- ' + String(e.message).slice(0, 160);
@@ -426,7 +429,7 @@ async function chapterMode(prevLessons) {
   let outline;
   for (let i = 0; i < 3 && !outline; i++) {
     try {
-      outline = validateOutline(parseJSONLoose(await callLLM(buildOutlineMessages({ system: SYSTEM, topic, beatTarget: BEAT_TARGET, waveNote, lessons: prevLessons }))));
+      outline = validateOutline(parseJSONLoose(await callLLM(buildOutlineMessages({ system: SYSTEM, topic, beatTarget: BEAT_TARGET, waveNote, brief, lessons: prevLessons }))));
     } catch (e) {
       console.error(`[write-spec] outline try ${i + 1} unusable: ${String(e.message).slice(0, 160)}`);
     }

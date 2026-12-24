@@ -93,6 +93,7 @@ test('a chapter request carries the arc and its own goal, not the other chapters
   assert.match(user, new RegExp(`THIS CHAPTER: "${outline.chapters[2].label}", exactly ${outline.chapters[2].beats} sentences`));
   assert.match(user, /← THIS ONE/);
   assert.match(user, /ended with: "last words\."/);
+  assert.match(buildChapterMessages({ system: 'S', topic: 'T', outline, k: 0, brief: 'FOLLOW-UP to X' })[1].content, /EDITORIAL BRIEF: FOLLOW-UP to X/);
   assert.ok(msgs.map((m) => m.content).join('').length < 20000);
 });
 
