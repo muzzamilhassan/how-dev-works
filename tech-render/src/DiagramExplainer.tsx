@@ -651,22 +651,36 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             const draw = spring({ frame: t, fps, config: { damping: 16 } });
             const c = col(e.color);
             const pulse = e.pulse && beatIdx === e.beat ? 3 + 2.4 * Math.abs(Math.sin(frame / 3)) : 3;
+            const op = 0.95 * alive * (1 - EDGE_DIM * dimOf(`e:${e.id}`, e.label));
+            const dash = e.dash ? "0.045 0.03" : 1;
+            // glow = a wide faint stroke under the line (was a CSS drop-shadow filter — a
+            // per-frame blur pass that is slow on GPU-less CI runners)
             return (
-              <path
-                key={e.id}
-                d={e.path}
-                fill="none"
-                stroke={c}
-                strokeWidth={pulse}
-                strokeLinecap="round"
-                pathLength={1}
-                strokeDasharray={e.dash ? "0.045 0.03" : 1}
-                strokeDashoffset={1 - draw}
-                opacity={0.95 * alive * (1 - EDGE_DIM * dimOf(`e:${e.id}`, e.label))}
-                markerEnd={`url(#arr-${e.color || "cyan"})`}
-                transform={`translate(${sceneShift(e, edgeF(e)).toFixed(2)} 0)`}
-                style={{ filter: `drop-shadow(0 0 6px ${c}66)` }}
-              />
+              <g key={e.id} transform={`translate(${sceneShift(e, edgeF(e)).toFixed(2)} 0)`}>
+                <path
+                  d={e.path}
+                  fill="none"
+                  stroke={c}
+                  strokeWidth={pulse + 7}
+                  strokeLinecap="round"
+                  pathLength={1}
+                  strokeDasharray={dash}
+                  strokeDashoffset={1 - draw}
+                  opacity={0.16 * op}
+                />
+                <path
+                  d={e.path}
+                  fill="none"
+                  stroke={c}
+                  strokeWidth={pulse}
+                  strokeLinecap="round"
+                  pathLength={1}
+                  strokeDasharray={dash}
+                  strokeDashoffset={1 - draw}
+                  opacity={op}
+                  markerEnd={`url(#arr-${e.color || "cyan"})`}
+                />
+              </g>
             );
           })}
           {/* data flow: dots riding the edges that have `flow` (over all paths, under panels) */}
@@ -1677,7 +1691,8 @@ const FlowDots: React.FC<{
         return (
           <g key={k} opacity={o}>
             <circle cx={p.x} cy={p.y} r={11} fill={color} opacity={0.18} />
-            <circle cx={p.x} cy={p.y} r={5.5} fill={color} style={{ filter: `drop-shadow(0 0 6px ${color})` }} />
+            <circle cx={p.x} cy={p.y} r={7.5} fill={color} opacity={0.35} />
+            <circle cx={p.x} cy={p.y} r={5.5} fill={color} />
             <circle cx={p.x} cy={p.y} r={2.2} fill="#ffffff" opacity={0.75} />
           </g>
         );
