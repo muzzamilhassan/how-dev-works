@@ -29,3 +29,9 @@ jobs:
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: node tools/verify-groq.mjs
+
+      - name: Check Gemini key → one tiny reply (first choice for diagram specs when set)
+        if: ${{ always() }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node tools/verify-gemini.mjs
