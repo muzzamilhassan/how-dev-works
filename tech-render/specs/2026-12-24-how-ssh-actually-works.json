@@ -1,0 +1,904 @@
+{
+  "id": "2026-12-24-ssh-actually-works",
+  "title": "How SSH Actually Works – Inside Byteburger’s Secure Tunnels",
+  "longform": true,
+  "voice": "en-US-GuyNeural",
+  "rate": "+6%",
+  "accentPerBeat": [
+    "cyan",
+    "cyan",
+    "cyan",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan"
+  ],
+  "scenes": true,
+  "chapters": [
+    {
+      "beat": 0,
+      "label": "THE HOOK"
+    },
+    {
+      "beat": 3,
+      "label": "THE PROBLEM"
+    },
+    {
+      "beat": 13,
+      "label": "THE MECHANISM"
+    },
+    {
+      "beat": 71,
+      "label": "THE COMPARISON"
+    },
+    {
+      "beat": 79,
+      "label": "WHY IT MATTERS"
+    },
+    {
+      "beat": 85,
+      "label": "RECAP"
+    }
+  ],
+  "statuses": [
+    {
+      "panel": "kex",
+      "beat": 18,
+      "t": "SHARED SECRET",
+      "tone": "ok"
+    },
+    {
+      "panel": "enc",
+      "beat": 20,
+      "t": "KEYS DERIVED",
+      "tone": "ok"
+    },
+    {
+      "panel": "auth",
+      "beat": 23,
+      "t": "VERIFIED",
+      "tone": "ok"
+    },
+    {
+      "panel": "chan",
+      "beat": 25,
+      "t": "CHANNEL EST",
+      "tone": "ok"
+    },
+    {
+      "panel": "server",
+      "beat": 42,
+      "t": "LOG MONITORED",
+      "tone": "info"
+    }
+  ],
+  "hook": {
+    "beat": 0,
+    "text": "ssh user@api.byteburger.test"
+  },
+  "badges": [
+    {
+      "t": "01 · POOL",
+      "beat": 1,
+      "color": "cyan"
+    },
+    {
+      "t": "02 · KEY",
+      "beat": 1,
+      "color": "cyan"
+    },
+    {
+      "t": "03 · AUTH",
+      "beat": 1,
+      "color": "cyan"
+    },
+    {
+      "t": "04 · TUNNEL",
+      "beat": 1,
+      "color": "cyan"
+    }
+  ],
+  "badgeFadeBeat": 13,
+  "headlines": [
+    {
+      "beat": 0,
+      "parts": [
+        {
+          "t": "Connect "
+        },
+        {
+          "t": "via SSH",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 3,
+      "parts": [
+        {
+          "t": "The "
+        },
+        {
+          "t": "danger",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 13,
+      "parts": [
+        {
+          "t": "Inside "
+        },
+        {
+          "t": "SSH",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 71,
+      "parts": [
+        {
+          "t": "Password "
+        },
+        {
+          "t": "vs Public‑Key",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 79,
+      "parts": [
+        {
+          "t": "Why "
+        },
+        {
+          "t": "SSH matters",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 85,
+      "parts": [
+        {
+          "t": "Key "
+        },
+        {
+          "t": "takeaways",
+          "tint": true
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "id": "client",
+      "title": "CLIENT TERMINAL",
+      "sub": "ssh user@api.byteburger.test",
+      "badge": "01",
+      "x": 120,
+      "y": 200,
+      "w": 260,
+      "h": 100,
+      "beat": 13,
+      "atWord": 1,
+      "icon": "phone",
+      "color": "cyan"
+    },
+    {
+      "id": "server",
+      "title": "SSH SERVER",
+      "sub": "sshd listening on port 22",
+      "badge": "02",
+      "x": 1240,
+      "y": 200,
+      "w": 260,
+      "h": 100,
+      "beat": 14,
+      "atWord": 2,
+      "icon": "server",
+      "color": "cyan"
+    },
+    {
+      "id": "kex",
+      "title": "KEY EXCHANGE",
+      "sub": "Diffie‑Hellman group14",
+      "badge": "03",
+      "x": 680,
+      "y": 340,
+      "w": 260,
+      "h": 100,
+      "beat": 15,
+      "atWord": 8,
+      "icon": "lock",
+      "color": "cyan"
+    },
+    {
+      "id": "enc",
+      "title": "ENCRYPTION",
+      "sub": "AES‑256‑GCM",
+      "badge": "04",
+      "x": 680,
+      "y": 460,
+      "w": 260,
+      "h": 100,
+      "beat": 19,
+      "atWord": 0,
+      "icon": "key",
+      "color": "cyan"
+    },
+    {
+      "id": "auth",
+      "title": "PUBLIC‑KEY AUTH",
+      "sub": "user key authorized_keys",
+      "badge": "05",
+      "x": 680,
+      "y": 580,
+      "w": 260,
+      "h": 100,
+      "beat": 21,
+      "atWord": 3,
+      "icon": "key",
+      "color": "cyan"
+    },
+    {
+      "id": "chan",
+      "title": "SECURE CHANNEL",
+      "sub": "multiplexed sessions",
+      "badge": "06",
+      "x": 680,
+      "y": 700,
+      "w": 260,
+      "h": 100,
+      "beat": 24,
+      "atWord": 5,
+      "icon": "cloud",
+      "color": "cyan"
+    },
+    {
+      "id": "term",
+      "kind": "terminal",
+      "title": "zsh — ssh",
+      "lines": [
+        "$ ssh user@api.byteburger.test",
+        "Welcome to Byteburger API"
+      ],
+      "typeBeats": 1,
+      "x": 400,
+      "y": 820,
+      "w": 420,
+      "h": 170,
+      "beat": 44,
+      "atWord": 2
+    },
+    {
+      "id": "log",
+      "kind": "terminal",
+      "title": "sshd log",
+      "lines": [
+        "Nov 12 10:15:32 sshd: Accepted key for noor"
+      ],
+      "typeBeats": 1,
+      "x": 896,
+      "y": 820,
+      "w": 1024,
+      "h": 170,
+      "beat": 42
+    }
+  ],
+  "edges": [
+    {
+      "id": "e-handshake",
+      "path": "M 250 250 L 1240 250",
+      "beat": 15,
+      "atWord": 8,
+      "color": "cyan",
+      "label": "handshake",
+      "lx": 700,
+      "ly": 260,
+      "dash": false,
+      "pulse": true,
+      "keep": false,
+      "flow": {
+        "dots": 2,
+        "beat": 15,
+        "until": 17
+      }
+    },
+    {
+      "id": "e-enc",
+      "path": "M 810 390 L 810 430",
+      "beat": 19,
+      "atWord": 0,
+      "color": "cyan",
+      "label": "keys",
+      "lx": 820,
+      "ly": 410,
+      "dash": false,
+      "pulse": true,
+      "keep": false,
+      "flow": {
+        "dots": 2,
+        "beat": 19,
+        "until": 21
+      }
+    },
+    {
+      "id": "e-auth",
+      "path": "M 810 470 L 810 570",
+      "beat": 21,
+      "atWord": 3,
+      "color": "cyan",
+      "label": "auth",
+      "lx": 820,
+      "ly": 520,
+      "dash": false,
+      "pulse": true,
+      "keep": false,
+      "flow": {
+        "dots": 2,
+        "beat": 21,
+        "until": 23
+      }
+    },
+    {
+      "id": "e-chan",
+      "path": "M 810 590 L 810 690",
+      "beat": 24,
+      "atWord": 5,
+      "color": "cyan",
+      "label": "channel",
+      "lx": 820,
+      "ly": 640,
+      "dash": false,
+      "pulse": true,
+      "keep": false,
+      "flow": {
+        "dots": 2,
+        "beat": 24,
+        "until": 26
+      }
+    },
+    {
+      "id": "e-data",
+      "path": "M 810 710 L 810 750",
+      "beat": 26,
+      "atWord": 6,
+      "color": "cyan",
+      "label": "tunnel",
+      "lx": 820,
+      "ly": 730,
+      "dash": false,
+      "pulse": true,
+      "keep": false,
+      "flow": {
+        "dots": 2,
+        "beat": 26,
+        "until": 28
+      }
+    }
+  ],
+  "counters": [
+    {
+      "id": "handshake-time",
+      "x": 1440,
+      "y": 600,
+      "beat": 50,
+      "atWord": 4,
+      "from": 0,
+      "to": 200,
+      "suffix": " ms",
+      "label": "handshake latency",
+      "color": "amber",
+      "durationMs": 1200
+    }
+  ],
+  "compares": [
+    {
+      "id": "auth-compare",
+      "beat": 71,
+      "atWord": 0,
+      "x": 510,
+      "y": 300,
+      "w": 900,
+      "left": {
+        "title": "PASSWORD AUTH",
+        "rows": [
+          "Requires password entry",
+          "Vulnerable to brute force",
+          "Higher latency"
+        ],
+        "color": "red"
+      },
+      "right": {
+        "title": "PUBLIC‑KEY AUTH",
+        "rows": [
+          "Uses private key",
+          "Resists brute force",
+          "Lower latency"
+        ],
+        "color": "green"
+      },
+      "rowBeats": [
+        72,
+        73,
+        74
+      ]
+    }
+  ],
+  "takeaways": [
+    {
+      "t": "Public‑key auth is faster and more secure",
+      "color": "green"
+    },
+    {
+      "t": "SSH adds ~200 ms handshake, negligible for most workloads",
+      "color": "amber"
+    },
+    {
+      "t": "Rotate keys and keep SSH updated for continuous protection",
+      "color": "cyan"
+    }
+  ],
+  "takeawaysBeat": 89,
+  "outro": "Secure tunnels, fast devops – SSH does it all",
+  "beats": [
+    {
+      "i": 0,
+      "text": "Connect to Byteburger's API server via SSH."
+    },
+    {
+      "i": 1,
+      "text": "Noor opens her phone and types the command."
+    },
+    {
+      "i": 2,
+      "text": "She expects a secure tunnel instantly, but sometimes it stalls. Occasionally the tunnel pauses for up to three seconds due to network congestion."
+    },
+    {
+      "i": 3,
+      "text": "Without proper key verification, attackers can hijack the session."
+    },
+    {
+      "i": 4,
+      "text": "A man‑in‑the‑middle can read every password you type. A hijacked session can expose confidential API keys and internal service endpoints."
+    },
+    {
+      "i": 5,
+      "text": "Legacy password authentication slows connections and leaks credentials."
+    },
+    {
+      "i": 6,
+      "text": "Repeated failed logins trigger lockouts, hurting legitimate users."
+    },
+    {
+      "i": 7,
+      "text": "Network latency can double handshake time, frustrating developers. Developers may see handshake times double, turning a 100 ms delay into 200 ms."
+    },
+    {
+      "i": 8,
+      "text": "These issues cost Byteburger thousands of dollars in downtime."
+    },
+    {
+      "i": 9,
+      "text": "We need a robust, fast, and secure SSH flow."
+    },
+    {
+      "i": 10,
+      "text": "First, the client and server exchange version strings. Version strings include the SSH protocol version and the software release number."
+    },
+    {
+      "i": 11,
+      "text": "Both sides announce supported algorithms for encryption and MAC."
+    },
+    {
+      "i": 12,
+      "text": "The client sends its version string and initiates key‑exchange."
+    },
+    {
+      "i": 13,
+      "text": "The client terminal appears on the left side of the diagram. The terminal graphic highlights the client’s IP address in the lower left corner."
+    },
+    {
+      "i": 14,
+      "text": "The SSH server daemon sits on the right, ready to listen."
+    },
+    {
+      "i": 15,
+      "text": "The client sends its version string and initiates key‑exchange."
+    },
+    {
+      "i": 16,
+      "text": "The server replies with its own version and algorithm list."
+    },
+    {
+      "i": 17,
+      "text": "Both sides compute the shared secret using Diffie‑Hellman math. Both sides perform 2048‑bit Diffie‑Hellman calculations, completing in roughly 30 ms each."
+    },
+    {
+      "i": 18,
+      "text": "Now they derive encryption, MAC, and compression keys."
+    },
+    {
+      "i": 19,
+      "text": "Encryption algorithm AES‑256‑GCM is selected for confidentiality."
+    },
+    {
+      "i": 20,
+      "text": "All subsequent packets are encrypted with this symmetric key."
+    },
+    {
+      "i": 21,
+      "text": "The client now authenticates using a public‑key signature."
+    },
+    {
+      "i": 22,
+      "text": "It signs a challenge with its private key, proving identity. The signature is generated using the client’s RSA‑4096 private key for strong assurance."
+    },
+    {
+      "i": 23,
+      "text": "Server verifies the signature against the stored public key."
+    },
+    {
+      "i": 24,
+      "text": "Successful authentication opens a secure channel for data."
+    },
+    {
+      "i": 25,
+      "text": "The client can now request a shell or port forwarding."
+    },
+    {
+      "i": 26,
+      "text": "Data packets travel through the encrypted tunnel, invisible to eavesdroppers."
+    },
+    {
+      "i": 27,
+      "text": "Each packet includes a MAC to detect tampering. Each packet’s MAC adds a 16‑byte tag that verifies integrity instantly."
+    },
+    {
+      "i": 28,
+      "text": "SSH multiplexes multiple logical streams over one TCP connection."
+    },
+    {
+      "i": 29,
+      "text": "The protocol assigns a unique channel ID to each stream."
+    },
+    {
+      "i": 30,
+      "text": "Window size negotiation prevents buffer overflow on either side."
+    },
+    {
+      "i": 31,
+      "text": "Keep‑alive messages ensure the tunnel stays open across NAT."
+    },
+    {
+      "i": 32,
+      "text": "If network jitter spikes, SSH adjusts its retransmission timers."
+    },
+    {
+      "i": 33,
+      "text": "Rekeying occurs after a set amount of data transferred. Rekeying triggers after transferring 1 GB of data, refreshing keys without interrupting traffic."
+    },
+    {
+      "i": 34,
+      "text": "A new Diffie‑Hellman exchange refreshes the symmetric keys."
+    },
+    {
+      "i": 35,
+      "text": "This limits exposure if a key is ever compromised."
+    },
+    {
+      "i": 36,
+      "text": "All traffic, including file transfers, passes through this encrypted pipe."
+    },
+    {
+      "i": 37,
+      "text": "SCP and SFTP are built on top of the same channel layer."
+    },
+    {
+      "i": 38,
+      "text": "They use binary protocol messages to move files efficiently."
+    },
+    {
+      "i": 39,
+      "text": "The server can enforce command restrictions per public key."
+    },
+    {
+      "i": 40,
+      "text": "This reduces the attack surface for compromised accounts."
+    },
+    {
+      "i": 41,
+      "text": "Audit logs record every login attempt with timestamps."
+    },
+    {
+      "i": 42,
+      "text": "Byteburger monitors these logs for suspicious activity."
+    },
+    {
+      "i": 43,
+      "text": "Now the session is active, Noor can run commands remotely."
+    },
+    {
+      "i": 44,
+      "text": "She executes `psql -c \"SELECT * FROM orders;\"` over SSH."
+    },
+    {
+      "i": 45,
+      "text": "The command output travels back encrypted, safe from sniffers."
+    },
+    {
+      "i": 46,
+      "text": "Latency remains low, typically under 50 ms on good networks."
+    },
+    {
+      "i": 47,
+      "text": "Even on congested links, SSH adds only a few milliseconds overhead."
+    },
+    {
+      "i": 48,
+      "text": "Because encryption is symmetric, CPU cost is modest on modern CPUs."
+    },
+    {
+      "i": 49,
+      "text": "Byteburger's servers use hardware AES acceleration to stay efficient."
+    },
+    {
+      "i": 50,
+      "text": "Overall, the handshake takes about 200 ms on average."
+    },
+    {
+      "i": 51,
+      "text": "Key exchange contributes roughly half of that time."
+    },
+    {
+      "i": 52,
+      "text": "Authentication adds another 50 ms when using public keys."
+    },
+    {
+      "i": 53,
+      "text": "Password auth would add 150 ms more, slowing the flow."
+    },
+    {
+      "i": 54,
+      "text": "Thus public‑key auth is both faster and more secure."
+    },
+    {
+      "i": 55,
+      "text": "Public‑key authentication typically finishes within 50 ms, far quicker than passwords."
+    },
+    {
+      "i": 56,
+      "text": "The total SSH handshake latency averages around 200 ms on Byteburger's network."
+    },
+    {
+      "i": 57,
+      "text": "During peak Friday nights, this adds less than 0.1 % to request time."
+    },
+    {
+      "i": 58,
+      "text": "Rekeying happens rarely, usually after gigabytes of data transferred."
+    },
+    {
+      "i": 59,
+      "text": "SSH's low overhead keeps Byteburger's 12,000 orders per minute smooth."
+    },
+    {
+      "i": 60,
+      "text": "Now we compare the two authentication methods side by side."
+    },
+    {
+      "i": 61,
+      "text": "Left side shows password flow, right side shows public‑key flow."
+    },
+    {
+      "i": 62,
+      "text": "Observe the differences in steps and latency."
+    },
+    {
+      "i": 63,
+      "text": "Password method requires user input and server hash verification."
+    },
+    {
+      "i": 64,
+      "text": "Public‑key method uses a digital signature without extra prompts."
+    },
+    {
+      "i": 65,
+      "text": "The password path adds extra round trips, increasing delay."
+    },
+    {
+      "i": 66,
+      "text": "The key path stays within the initial handshake, staying fast."
+    },
+    {
+      "i": 67,
+      "text": "Security-wise, passwords can be guessed, keys cannot."
+    },
+    {
+      "i": 68,
+      "text": "Thus the right side wins on both speed and safety."
+    },
+    {
+      "i": 69,
+      "text": "Byteburger saves millions by avoiding breaches with key auth."
+    },
+    {
+      "i": 70,
+      "text": "SSH also secures internal API calls without extra configuration."
+    },
+    {
+      "i": 71,
+      "text": "Comparison: Password Auth vs Public‑Key Auth."
+    },
+    {
+      "i": 72,
+      "text": "Password requires manual entry and server hash check."
+    },
+    {
+      "i": 73,
+      "text": "Public‑key uses stored signature verification automatically."
+    },
+    {
+      "i": 74,
+      "text": "Password adds ~150 ms latency, key adds ~50 ms."
+    },
+    {
+      "i": 75,
+      "text": "Security: passwords vulnerable, keys resistant to brute force."
+    },
+    {
+      "i": 76,
+      "text": "Result: public‑key is faster and more secure."
+    },
+    {
+      "i": 77,
+      "text": "Byteburger's engineers prefer key auth for all services."
+    },
+    {
+      "i": 78,
+      "text": "SSH overhead remains negligible compared to business logic."
+    },
+    {
+      "i": 79,
+      "text": "Secure remote access is essential for DevOps and incident response."
+    },
+    {
+      "i": 80,
+      "text": "SSH replaces insecure telnet, eliminating plaintext credentials."
+    },
+    {
+      "i": 81,
+      "text": "It enables automated deployments without exposing secrets."
+    },
+    {
+      "i": 82,
+      "text": "Compliance frameworks require encrypted admin channels like SSH."
+    },
+    {
+      "i": 83,
+      "text": "Investing in proper key management reduces operational risk dramatically."
+    },
+    {
+      "i": 84,
+      "text": "Thus SSH is a cornerstone of modern cloud infrastructure."
+    },
+    {
+      "i": 85,
+      "text": "Use public‑key auth, never passwords, for all production servers."
+    },
+    {
+      "i": 86,
+      "text": "Monitor logs and rotate keys regularly to stay ahead of attackers."
+    },
+    {
+      "i": 87,
+      "text": "Leverage hardware acceleration to keep encryption overhead minimal."
+    },
+    {
+      "i": 88,
+      "text": "Keep SSH updated to benefit from security patches and performance tweaks."
+    },
+    {
+      "i": 89,
+      "text": "A well‑configured SSH tunnel secures data without sacrificing speed."
+    }
+  ],
+  "waveNote": "TREND CONTEXT (why now): \"How SSH Actually Works\" is riding a wave right now — spotted via editorial reserve 2026-12 (news amplifier: \"ssh\" 62 articles this week (2.6x prev week)). Open the video by connecting to this live attention in the first sentences, then settle into the evergreen explanation."
+}
