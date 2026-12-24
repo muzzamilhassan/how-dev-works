@@ -63,14 +63,20 @@ if (!RENDER) {
   process.exit(0);
 }
 
-// 5. muted render — jpeg intermediates + low concurrency = robust under memory pressure
+// 5. muted render — jpeg intermediates + low concurrency = robust under memory pressure.
+// Quality is explicit: Remotion's defaults are jpeg 80 (ringing around thin 1.5 px borders,
+// small mono text and glows on the flat dark UI) and H.264 CRF 18. JPEG_QUALITY / CRF env
+// override. The mux below copies this video stream as-is, so this is the final picture.
 const port = 4700 + Math.floor(Math.random() * 90);
 const conc = process.env.CONCURRENCY || '1';
+const jpegQ = process.env.JPEG_QUALITY || '95';
+const crf = process.env.CRF || '17';
 const silent = `out/${spec.id}-silent.mp4`;
 fs.mkdirSync('out', { recursive: true });
 if (!AUDIO_ONLY) run('npx', [
   'remotion', 'render', 'remotion/index.ts', 'DiagramExplainer', silent,
   '--props=props.json', `--port=${port}`, `--concurrency=${conc}`, '--image-format=jpeg', '--muted',
+  `--jpeg-quality=${jpegQ}`, `--crf=${crf}`,
 ]);
 
 // 6. premix narration at exact beat offsets, then mux.

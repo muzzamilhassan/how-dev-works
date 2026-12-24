@@ -17,6 +17,10 @@ node make.mjs specs/2026-10-05-btree.json --render   # + muted render + premix/m
 Render flags that matter (env): `CONCURRENCY` (default 1 — raise on a runner
 with free RAM), plus the Robustness Law baked in: **muted jpeg render +
 ffmpeg premix/mux** — the audio mix never runs inside the browser.
+Picture quality is explicit: `--jpeg-quality=95` (Remotion's default 80 rings around
+the thin borders, small mono text and glows on the dark UI) and H.264 `--crf=17`
+(default 18); override with `JPEG_QUALITY` / `CRF`. The mux copies this video stream,
+so it is the final picture YouTube receives. `LOUDNORM=off` skips the loudness master.
 
 ## Narration pacing (`beatGapMs()` in `audio.mjs`)
 

@@ -2,7 +2,10 @@
 //
 //   audioSettings(spec)                  → { music, sfx }  (spec.audio, default: on for longform)
 //   sfxEvents(spec, beats, fps)          → [{ ms, kind }]  when things appear on screen
+//   beatGapMs / buildTimeline            → narration pacing → beats[].startMs (make.mjs step 3)
+//   bedPlan(spec, beats, durS, names)    → which music bed plays when (hash of spec.id, chapters)
 //   mixGraph({ ... })                    → ffmpeg filtergraph: voice + ducked bed + SFX → [out]
+//   masterLoudness({ input, output })    → two-pass loudnorm to -14 LUFS / -1 dBTP
 //   ffmpegGraph(pre, graphFile, post)    → run ffmpeg with a filtergraph FILE (old + ffmpeg 8 flags)
 //
 // Assets come from make-sfx.mjs: SFX = sfx/*.flac (synthesized, committed); music beds =
