@@ -57,6 +57,7 @@ test('item errors are fixed by a targeted repair request, not a full resend', ()
   assert.equal(idx.specs[0].file, 'specs/t.json');
   assert.equal(idx.specs[0].status, 'new');
   assert.deepEqual(readJson(path.join(work, 'specs', 't.json')).edges[0], SPEC.edges[0]);
+  assert.equal(readJson(path.join(work, 'specs', 't.json')).id, 't', 'the id always matches the file name (it names the video file)');
 });
 
 test('a whole-spec error (too short) triggers a fresh rewrite carrying the reason, no old JSON', () => {

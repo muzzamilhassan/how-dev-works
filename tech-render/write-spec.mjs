@@ -7,6 +7,7 @@
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
+import https from 'https';
 import { UNIVERSE_PROMPT } from './universe.mjs';
 import { parseCheckErrors, buildRepairPrompt, applyRepair, splitGlobal, wordsNeeded, buildExtendPrompt, applyExtend, MAX_EXTEND_SEC } from './repair-spec.mjs';
 
@@ -216,6 +217,28 @@ async function callGroq(messages) {
 // move on when one is gone (404) or has no quota for this key, and stick with the first that
 // answers for the rest of the run. GEMINI_MODEL pins one. tools/verify-gemini.mjs probes the
 // same list — keep the two in step.
+// Node's fetch gives up when response headers take over 300 s, and Gemini thinking through a
+// whole episode can take longer: both "fetch failed" errors in run 51631083013 came exactly
+// 300 s after the request. Plain https has no such limit; ours is 12 minutes. (Tests replace
+// globalThis.fetch and mark it .mock — then fetch is used so the scripted replies still work.)
+const GEMINI_TIMEOUT_MS = 12 * 60 * 1000;
+function longPost(url, headers, body) {
+  if (globalThis.fetch?.mock) return globalThis.fetch(url, { method: 'POST', headers, body });
+  return new Promise((resolve, reject) => {
+    const req = https.request(url, { method: 'POST', headers: { ...headers, 'Content-Length': Buffer.byteLength(body) } }, (res) => {
+      let data = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => { data += c; });
+      res.on('end', () => resolve({
+        ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode,
+        text: async () => data, json: async () => JSON.parse(data)
+      }));
+    });
+    req.setTimeout(GEMINI_TIMEOUT_MS, () => req.destroy(new Error('no reply after ' + GEMINI_TIMEOUT_MS / 60000 + ' min')));
+    req.on('error', reject);
+    req.end(body);
+  });
+}
 const GEMINI_MODELS = ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
 let geminiModels = process.env.GEMINI_MODEL ? [process.env.GEMINI_MODEL] : [...GEMINI_MODELS];
 async function callGemini(messages) {
@@ -231,11 +254,8 @@ async function callGemini(messages) {
   while (geminiModels.length) {
     const model = geminiModels[0];
     for (let i = 0; ; i++) {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEM },
-        body
-      });
+      const r = await longPost('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent',
+        { 'Content-Type': 'application/json', 'x-goog-api-key': GEM }, body);
       if (r.ok) {
         const cand = (await r.json()).candidates?.[0];
         if (cand?.finishReason === 'MAX_TOKENS') console.error(`[write-spec] gemini (${model}) reply hit maxOutputTokens — JSON is cut off`);
@@ -333,7 +353,8 @@ for (let attempt = 0; attempt < GENERATIONS && !spec; attempt++) {
     console.error('[write-spec] ' + lessons.slice(2));
     continue;
   }
-  cand.id = cand.id || `${today}-${slug(topic)}`;
+  // the id names the rendered video file — never trust the model's (it wrote "2026-12-08-how-ssh-works")
+  cand.id = path.basename(specPath, '.json');
   cand.voice = cand.voice || 'en-US-GuyNeural';
   cand.rate = cand.rate || '+6%';
   if (waveNote) cand.waveNote = waveNote;

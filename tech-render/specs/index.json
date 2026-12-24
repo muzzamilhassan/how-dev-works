@@ -8,7 +8,7 @@
       "status": "done",
       "longform": true,
       "generated": "2026-12-24T17:22:25.870Z",
-      "note": "AI-written (groq gpt-oss-120b), test render only — rejected by the pacing rules: empty PROBLEM/WHY/RECAP scenes, one diagram held for ~4 min",
+      "note": "AI-written by Gemini (gemini-3.5-flash, repairs partly Groq) — first AI spec to pass the pacing rules; test render 459s, not uploaded (run 51631083013)",
       "claimedAt": "2026-12-24T17:22:25.878Z",
       "rendered": {
         "at": "2026-12-24T17:39:38.077Z",

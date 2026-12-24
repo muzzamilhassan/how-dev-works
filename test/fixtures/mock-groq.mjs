@@ -28,3 +28,4 @@ globalThis.fetch = async (url, init) => {
     : { choices: [{ finish_reason: 'stop', message: { content } }] };
   return new Response(JSON.stringify(reply), { status: 200, headers: { 'content-type': 'application/json' } });
 };
+globalThis.fetch.mock = true;   // write-spec's longPost uses fetch (not https) when it sees this
