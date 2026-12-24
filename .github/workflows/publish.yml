@@ -45,12 +45,12 @@ jobs:
     timeout-minutes: 100
     steps:
       - name: 📥 Checkout (push-capable — state files get committed)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           token: ${{ secrets.SECRET_WRITER_PAT || github.token }}
 
-      - name: ⚙️ Setup Node.js 20
-        uses: actions/setup-node@v4
+      - name: ⚙️ Setup Node.js 22
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
