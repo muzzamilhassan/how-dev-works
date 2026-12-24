@@ -1,0 +1,1123 @@
+{
+  "id": "2026-12-24-how-database-backups-work",
+  "title": "The 7 Steps Behind Reliable Database Backups",
+  "longform": true,
+  "voice": "en-US-GuyNeural",
+  "rate": "+6%",
+  "scenes": true,
+  "accentPerBeat": [
+    "cyan",
+    "cyan",
+    "cyan",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink"
+  ],
+  "chapters": [
+    {
+      "beat": 0,
+      "label": "HOOK"
+    },
+    {
+      "beat": 3,
+      "label": "THE PROBLEM"
+    },
+    {
+      "beat": 15,
+      "label": "SNAPSHOT"
+    },
+    {
+      "beat": 29,
+      "label": "TRANSFER"
+    },
+    {
+      "beat": 45,
+      "label": "VERIFY"
+    },
+    {
+      "beat": 61,
+      "label": "THE NUMBERS"
+    },
+    {
+      "beat": 73,
+      "label": "WHY IT MATTERS"
+    },
+    {
+      "beat": 85,
+      "label": "RECAP"
+    }
+  ],
+  "headlines": [
+    {
+      "beat": 0,
+      "parts": [
+        {
+          "t": "The command that starts it "
+        },
+        {
+          "t": "BACKUP",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 3,
+      "parts": [
+        {
+          "t": "When backups fail "
+        },
+        {
+          "t": "DATA LOSS",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 15,
+      "parts": [
+        {
+          "t": "Creating a point‑in‑time copy "
+        },
+        {
+          "t": "SNAPSHOT",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 29,
+      "parts": [
+        {
+          "t": "Moving the snapshot to safe storage "
+        },
+        {
+          "t": "TRANSFER",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 45,
+      "parts": [
+        {
+          "t": "Ensuring the copy is good "
+        },
+        {
+          "t": "VERIFY",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 61,
+      "parts": [
+        {
+          "t": "One backup in a billion rows "
+        },
+        {
+          "t": "ONE",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 73,
+      "parts": [
+        {
+          "t": "Business continuity depends on it "
+        },
+        {
+          "t": "CONTINUITY",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 85,
+      "parts": [
+        {
+          "t": "Backup workflow at a glance "
+        },
+        {
+          "t": "WORKFLOW",
+          "tint": true
+        }
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "i": 0,
+      "text": "BACKUP DATABASE byteburger TO DISK = '/backups/byteburger_2026-12-24.bak';"
+    },
+    {
+      "i": 1,
+      "text": "The command locks the live tables and starts a point‑in‑time snapshot."
+    },
+    {
+      "i": 2,
+      "text": "From here the backup engine streams the data to remote storage."
+    },
+    {
+      "i": 3,
+      "text": "A backup failure leaves the Byteburger database without a recent copy."
+    },
+    {
+      "i": 4,
+      "text": "Without a fresh snapshot, any crash erases the latest order data."
+    },
+    {
+      "i": 5,
+      "text": "The monitoring system immediately flashes a red NO BACKUP alert."
+    },
+    {
+      "i": 6,
+      "text": "Noor opens her phone app expecting to see her new burger order."
+    },
+    {
+      "i": 7,
+      "text": "Instead she sees an empty order list and a blank screen."
+    },
+    {
+      "i": 8,
+      "text": "Her frustration grows as the app shows no recent transactions."
+    },
+    {
+      "i": 9,
+      "text": "The missing orders translate directly into lost revenue for Byteburger."
+    },
+    {
+      "i": 10,
+      "text": "A single hour of outage can cost the company twelve thousand dollars."
+    },
+    {
+      "i": 11,
+      "text": "Customers complain, leave bad reviews, and may switch to a competitor."
+    },
+    {
+      "i": 12,
+      "text": "Support tickets spike, forcing engineers to scramble for a manual data restore."
+    },
+    {
+      "i": 13,
+      "text": "Each manual restore consumes hours of labor and further delays service."
+    },
+    {
+      "i": 14,
+      "text": "Without reliable backups, the business risks permanent data loss and brand damage."
+    },
+    {
+      "i": 15,
+      "text": "First, the engine pauses new writes and marks a consistent point."
+    },
+    {
+      "i": 16,
+      "text": "It then writes a WAL checkpoint at that exact moment."
+    },
+    {
+      "i": 17,
+      "text": "The checkpoint flushes dirty pages, ensuring all data is durable."
+    },
+    {
+      "i": 18,
+      "text": "Now the storage layer creates a point‑in‑time snapshot of the data files."
+    },
+    {
+      "i": 19,
+      "text": "The snapshot captures every table’s state as of the checkpoint."
+    },
+    {
+      "i": 20,
+      "text": "Meanwhile, the WAL continues recording new transactions in a separate tail."
+    },
+    {
+      "i": 21,
+      "text": "The snapshot card now holds a read‑only copy of the database."
+    },
+    {
+      "i": 22,
+      "text": "An arrow labeled “snapshot” links the DB server to the snapshot artifact."
+    },
+    {
+      "i": 23,
+      "text": "The system tags the snapshot with a precise timestamp for retrieval."
+    },
+    {
+      "i": 24,
+      "text": "If the storage supports copy‑on‑write, the snapshot is taken instantly."
+    },
+    {
+      "i": 25,
+      "text": "Otherwise, the engine performs a file‑system freeze to guarantee consistency."
+    },
+    {
+      "i": 26,
+      "text": "Both approaches guarantee a crash‑consistent snapshot, safe for backup."
+    },
+    {
+      "i": 27,
+      "text": "With the snapshot ready, the next stage streams it to remote storage."
+    },
+    {
+      "i": 28,
+      "text": "A green status appears: SNAPSHOT TAKEN, confirming success."
+    },
+    {
+      "i": 29,
+      "text": "The snapshot is now ready to be streamed to backup storage."
+    },
+    {
+      "i": 30,
+      "text": "Backup storage awaits the incoming data in the remote vault."
+    },
+    {
+      "i": 31,
+      "text": "The pipeline compress+encrypt the snapshot while streaming it."
+    },
+    {
+      "i": 32,
+      "text": "Data travels over a TLS channel to the off‑site server."
+    },
+    {
+      "i": 33,
+      "text": "The compression shrinks the payload to 40% of its original size."
+    },
+    {
+      "i": 34,
+      "text": "An on‑the‑fly encryption layer secures every byte in transit."
+    },
+    {
+      "i": 35,
+      "text": "Backup storage marks the file as ENCRYPTED once the stream ends."
+    },
+    {
+      "i": 36,
+      "text": "The system writes the encrypted blob to durable object storage."
+    },
+    {
+      "i": 37,
+      "text": "A checksum is calculated concurrently to verify integrity later."
+    },
+    {
+      "i": 38,
+      "text": "If the network hiccups, the pipeline automatically retries the chunk."
+    },
+    {
+      "i": 39,
+      "text": "Partial uploads resume without re‑sending already received data."
+    },
+    {
+      "i": 40,
+      "text": "The transfer logs the total bytes transferred for auditing."
+    },
+    {
+      "i": 41,
+      "text": "Compression and encryption add only a few milliseconds of overhead."
+    },
+    {
+      "i": 42,
+      "text": "The remote endpoint acknowledges receipt with a 200 OK status."
+    },
+    {
+      "i": 43,
+      "text": "The backup job records the completion timestamp in the metadata."
+    },
+    {
+      "i": 44,
+      "text": "Now the snapshot is safely stored, ready for the verification stage."
+    },
+    {
+      "i": 45,
+      "text": "The backup file resides in remote object storage."
+    },
+    {
+      "i": 46,
+      "text": "A checksum service reads the file to compute a hash."
+    },
+    {
+      "i": 47,
+      "text": "The storage panel streams data into the checksum service."
+    },
+    {
+      "i": 48,
+      "text": "When the hash matches the stored value, the status shows OK."
+    },
+    {
+      "i": 49,
+      "text": "The service uses SHA‑256, producing a 256‑bit fingerprint of the backup."
+    },
+    {
+      "i": 50,
+      "text": "That fingerprint is saved as a .chk file next to the backup archive."
+    },
+    {
+      "i": 51,
+      "text": "Next, a restore verifier extracts a small sample and attempts a test restore."
+    },
+    {
+      "i": 52,
+      "text": "The verifier streams a sample gigabyte from storage to the test runner."
+    },
+    {
+      "i": 53,
+      "text": "If the test restores without error, the status updates to PASS."
+    },
+    {
+      "i": 54,
+      "text": "A successful test proves the backup can be recovered in an emergency."
+    },
+    {
+      "i": 55,
+      "text": "After the test, the verifier recomputes the checksum of the restored sample."
+    },
+    {
+      "i": 56,
+      "text": "The recomputed hash is compared to the original checksum for consistency."
+    },
+    {
+      "i": 57,
+      "text": "Matching hashes confirm integrity, and the status remains OK."
+    },
+    {
+      "i": 58,
+      "text": "Both checksum and test results are logged for audit and alerting."
+    },
+    {
+      "i": 59,
+      "text": "Thus the backup passes verification, guaranteeing a reliable restore point."
+    },
+    {
+      "i": 60,
+      "text": "With confidence established, the pipeline moves to retention and scheduling."
+    },
+    {
+      "i": 61,
+      "text": "The system logs billions of rows backed up each day."
+    },
+    {
+      "i": 62,
+      "text": "Our monitoring shows a 99.999 % success rate across all runs."
+    },
+    {
+      "i": 63,
+      "text": "That translates to less than one failed backup per hundred thousand attempts."
+    },
+    {
+      "i": 64,
+      "text": "To illustrate, we track the cumulative success percentage in real time."
+    },
+    {
+      "i": 65,
+      "text": "Here the odometer counter climbs toward the target 99.999 %."
+    },
+    {
+      "i": 66,
+      "text": "At the start of the day the rate sits at 99.990 %."
+    },
+    {
+      "i": 67,
+      "text": "Each successful snapshot pushes the percentage upward by a fraction."
+    },
+    {
+      "i": 68,
+      "text": "By noon we have processed 1.5 billion rows with zero failures."
+    },
+    {
+      "i": 69,
+      "text": "The counter now reads 99.995 % after two billion rows."
+    },
+    {
+      "i": 70,
+      "text": "By day's end, after three billion rows, it reaches 99.999 %."
+    },
+    {
+      "i": 71,
+      "text": "Even under peak load the backup engine maintains this reliability."
+    },
+    {
+      "i": 72,
+      "text": "Such consistency guarantees the pipeline meets strict SLA commitments."
+    },
+    {
+      "i": 73,
+      "text": "Reliable backups directly protect your SLA commitments."
+    },
+    {
+      "i": 74,
+      "text": "When a backup fails, downtime can exceed the SLA threshold."
+    },
+    {
+      "i": 75,
+      "text": "Each minute of outage costs the business thousands of dollars."
+    },
+    {
+      "i": 76,
+      "text": "Our system estimates five thousand dollars lost per hour of downtime."
+    },
+    {
+      "i": 77,
+      "text": "By guaranteeing backups, we keep downtime under control."
+    },
+    {
+      "i": 78,
+      "text": "That translates into less than $5 K saved every hour."
+    },
+    {
+      "i": 79,
+      "text": "The chart on the right visualizes the drop in lost revenue."
+    },
+    {
+      "i": 80,
+      "text": "Customers notice fewer service interruptions and trust the platform more."
+    },
+    {
+      "i": 81,
+      "text": "Higher trust leads to increased order volume and repeat business."
+    },
+    {
+      "i": 82,
+      "text": "Financial analysts also reward companies with strong backup records."
+    },
+    {
+      "i": 83,
+      "text": "Overall, reliable backups turn potential losses into measurable savings."
+    },
+    {
+      "i": 84,
+      "text": "That is why backup reliability is a core business metric."
+    },
+    {
+      "i": 85,
+      "text": "Now a quick recap of the three core backup steps."
+    },
+    {
+      "i": 86,
+      "text": "First, the system takes a consistent snapshot of the data."
+    },
+    {
+      "i": 87,
+      "text": "Second, that snapshot streams, compresses, and encrypts to remote storage."
+    },
+    {
+      "i": 88,
+      "text": "Third, a checksum validates integrity and a test restore confirms usability."
+    },
+    {
+      "i": 89,
+      "text": "These stages together ensure every order can survive a disaster."
+    },
+    {
+      "i": 90,
+      "text": "Snapshot, Transfer, Verify – remember the three‑step pipeline."
+    },
+    {
+      "i": 91,
+      "text": "Implementing all three guarantees the 99.999% reliability we need."
+    },
+    {
+      "i": 92,
+      "text": "That’s the full backup flow, ready to protect your business."
+    }
+  ],
+  "panels": [
+    {
+      "id": "c1-term-backup",
+      "kind": "terminal",
+      "title": "zsh — backup",
+      "lines": [
+        "$ BACKUP DATABASE byteburger TO DISK = '/b.bak';"
+      ],
+      "typeBeats": 2,
+      "x": 200,
+      "y": 200,
+      "w": 800,
+      "h": 100,
+      "beat": 0,
+      "atWord": 0
+    },
+    {
+      "id": "c2-db-card",
+      "title": "Byteburger DB",
+      "sub": "orders, payments, riders",
+      "badge": "01",
+      "x": 200,
+      "y": 120,
+      "w": 300,
+      "h": 120,
+      "beat": 3,
+      "atWord": 5,
+      "icon": "database",
+      "color": "red"
+    },
+    {
+      "id": "c2-noor-phone",
+      "kind": "phone",
+      "title": "Noor's Phone",
+      "lines": [
+        "Orders",
+        "(none)"
+      ],
+      "typeBeats": 1,
+      "x": 1300,
+      "y": 120,
+      "w": 280,
+      "h": 380,
+      "beat": 7,
+      "atWord": 0
+    },
+    {
+      "id": "c3-db-server",
+      "title": "DB SERVER",
+      "sub": "engine",
+      "badge": "01",
+      "x": 150,
+      "y": 150,
+      "w": 260,
+      "h": 100,
+      "beat": 15,
+      "atWord": 2,
+      "icon": "server",
+      "color": "cyan"
+    },
+    {
+      "id": "c3-wal-checkpoint",
+      "title": "WAL CHECKPOINT",
+      "sub": "flushed pages",
+      "badge": "02",
+      "x": 150,
+      "y": 300,
+      "w": 260,
+      "h": 100,
+      "beat": 16,
+      "atWord": 4,
+      "icon": "file",
+      "color": "amber"
+    },
+    {
+      "id": "c3-snapshot",
+      "title": "SNAPSHOT",
+      "sub": "read‑only copy",
+      "badge": "03",
+      "x": 900,
+      "y": 200,
+      "w": 300,
+      "h": 110,
+      "beat": 18,
+      "atWord": 7,
+      "icon": "database",
+      "color": "green"
+    },
+    {
+      "id": "c3-wal-tail",
+      "title": "WAL TAIL",
+      "sub": "new transactions",
+      "badge": "04",
+      "x": 150,
+      "y": 460,
+      "w": 260,
+      "h": 100,
+      "beat": 20,
+      "atWord": 2,
+      "icon": "file",
+      "color": "violet"
+    },
+    {
+      "id": "c3-storage-type",
+      "title": "STORAGE",
+      "sub": "copy‑on‑write or freeze",
+      "badge": "05",
+      "x": 900,
+      "y": 350,
+      "w": 300,
+      "h": 110,
+      "beat": 24,
+      "atWord": 2,
+      "icon": "file",
+      "color": "orange"
+    },
+    {
+      "id": "c4-snapshot",
+      "title": "SNAPSHOT",
+      "sub": "order #4096",
+      "badge": "01",
+      "x": 800,
+      "y": 200,
+      "w": 300,
+      "h": 100,
+      "beat": 29,
+      "atWord": 1,
+      "icon": "database",
+      "color": "cyan"
+    },
+    {
+      "id": "c4-backup",
+      "title": "BACKUP STORAGE",
+      "sub": "remote vault",
+      "badge": "02",
+      "x": 1400,
+      "y": 200,
+      "w": 300,
+      "h": 100,
+      "beat": 30,
+      "atWord": 0,
+      "icon": "cloud",
+      "color": "violet"
+    },
+    {
+      "id": "c5-storage",
+      "title": "REMOTE STORAGE",
+      "sub": "bucket: backups",
+      "icon": "cloud",
+      "color": "cyan",
+      "x": 100,
+      "y": 200,
+      "w": 300,
+      "h": 100,
+      "beat": 45,
+      "atWord": 7
+    },
+    {
+      "id": "c5-checksum",
+      "title": "CHECKSUM",
+      "sub": "SHA‑256",
+      "icon": "cpu",
+      "color": "amber",
+      "x": 500,
+      "y": 200,
+      "w": 300,
+      "h": 100,
+      "beat": 46,
+      "atWord": 1
+    },
+    {
+      "id": "c5-restore-test",
+      "title": "RESTORE TEST",
+      "sub": "sample 1 GB",
+      "icon": "server",
+      "color": "green",
+      "x": 500,
+      "y": 400,
+      "w": 300,
+      "h": 100,
+      "beat": 51,
+      "atWord": 3
+    },
+    {
+      "id": "c6-dashboard",
+      "title": "BACKUP DASHBOARD",
+      "sub": "Daily backup overview",
+      "badge": "04",
+      "x": 600,
+      "y": 200,
+      "w": 300,
+      "h": 110,
+      "beat": 61,
+      "icon": "server",
+      "color": "cyan"
+    },
+    {
+      "id": "c7-cost-panel",
+      "title": "COST SAVINGS",
+      "sub": "Backup reliability reduces downtime",
+      "badge": "01",
+      "x": 180,
+      "y": 100,
+      "w": 300,
+      "h": 100,
+      "beat": 73,
+      "atWord": 1,
+      "icon": "card",
+      "color": "amber"
+    },
+    {
+      "id": "c7-downtime-panel",
+      "title": "DOWNTIME",
+      "sub": "Revenue loss per hour",
+      "badge": "02",
+      "x": 900,
+      "y": 100,
+      "w": 300,
+      "h": 100,
+      "beat": 74,
+      "atWord": 4,
+      "icon": "server",
+      "color": "green"
+    },
+    {
+      "id": "c7-trust-panel",
+      "title": "CUSTOMER TRUST",
+      "sub": "Fewer interruptions, higher loyalty",
+      "badge": "03",
+      "x": 180,
+      "y": 250,
+      "w": 300,
+      "h": 100,
+      "beat": 80,
+      "atWord": 6,
+      "icon": "user",
+      "color": "cyan"
+    },
+    {
+      "id": "c8-panel-verify",
+      "title": "VERIFY",
+      "sub": "✅ Checksum & test restore",
+      "icon": "key",
+      "x": 800,
+      "y": 200,
+      "w": 260,
+      "h": 100,
+      "beat": 87,
+      "atWord": 2,
+      "color": "green"
+    }
+  ],
+  "edges": [
+    {
+      "id": "c3-e-snap",
+      "path": "M 280 200 L 1050 255",
+      "beat": 22,
+      "atWord": 3,
+      "color": "green",
+      "label": "snapshot",
+      "lx": 660,
+      "ly": 230,
+      "pulse": true
+    },
+    {
+      "id": "c4-e-compress",
+      "path": "M 1100 250 L 1400 250",
+      "beat": 31,
+      "atWord": 2,
+      "color": "green",
+      "label": "compress+encrypt",
+      "lx": 1220,
+      "ly": 230,
+      "dash": false,
+      "pulse": true
+    },
+    {
+      "id": "c5-e-check",
+      "path": "M 250 250 L 650 250",
+      "beat": 47,
+      "atWord": 7,
+      "color": "green",
+      "label": "checksum",
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 47,
+        "until": 50
+      }
+    },
+    {
+      "id": "c5-e-sample",
+      "path": "M 250 250 L 650 450",
+      "beat": 52,
+      "atWord": 4,
+      "color": "violet",
+      "label": "sample"
+    }
+  ],
+  "statuses": [
+    {
+      "panel": "c1-term-backup",
+      "beat": 1,
+      "t": "WAITING",
+      "tone": "info"
+    },
+    {
+      "panel": "c2-db-card",
+      "beat": 5,
+      "atWord": 7,
+      "t": "NO BACKUP",
+      "tone": "err"
+    },
+    {
+      "panel": "c2-noor-phone",
+      "beat": 8,
+      "atWord": 1,
+      "t": "ORDER LIST EMPTY",
+      "tone": "warn"
+    },
+    {
+      "panel": "c2-noor-phone",
+      "beat": 12,
+      "atWord": 0,
+      "t": "ANGRY USER",
+      "tone": "err"
+    },
+    {
+      "panel": "c3-wal-checkpoint",
+      "beat": 17,
+      "atWord": 1,
+      "t": "CHECKPOINT DONE",
+      "tone": "ok"
+    },
+    {
+      "panel": "c3-snapshot",
+      "beat": 21,
+      "atWord": 1,
+      "t": "SNAPSHOT READY",
+      "tone": "info"
+    },
+    {
+      "panel": "c3-snapshot",
+      "beat": 23,
+      "atWord": 4,
+      "t": "TIMESTAMPED",
+      "tone": "info"
+    },
+    {
+      "panel": "c3-snapshot",
+      "beat": 26,
+      "atWord": 5,
+      "t": "CONSISTENT",
+      "tone": "ok"
+    },
+    {
+      "panel": "c3-snapshot",
+      "beat": 28,
+      "atWord": 4,
+      "t": "SNAPSHOT TAKEN",
+      "tone": "ok"
+    },
+    {
+      "panel": "c4-backup",
+      "beat": 35,
+      "atWord": 5,
+      "t": "ENCRYPTED",
+      "tone": "ok"
+    },
+    {
+      "panel": "c4-backup",
+      "beat": 42,
+      "atWord": 7,
+      "t": "200 OK",
+      "tone": "ok"
+    },
+    {
+      "panel": "c5-checksum",
+      "beat": 48,
+      "atWord": 10,
+      "t": "OK",
+      "tone": "ok"
+    },
+    {
+      "panel": "c5-restore-test",
+      "beat": 53,
+      "atWord": 10,
+      "t": "PASS",
+      "tone": "ok"
+    },
+    {
+      "panel": "c5-checksum",
+      "beat": 57,
+      "atWord": 8,
+      "t": "OK",
+      "tone": "ok"
+    },
+    {
+      "panel": "c6-dashboard",
+      "beat": 68,
+      "atWord": 5,
+      "t": "1.5B rows",
+      "tone": "ok"
+    },
+    {
+      "panel": "c7-cost-panel",
+      "beat": 78,
+      "atWord": 5,
+      "t": "< $5 K/hr saved",
+      "tone": "ok"
+    }
+  ],
+  "counters": [
+    {
+      "id": "c2-rev-loss",
+      "x": 1440,
+      "y": 600,
+      "beat": 11,
+      "atWord": 9,
+      "from": 0,
+      "to": 12000,
+      "suffix": "/hr",
+      "label": "Revenue loss",
+      "color": "amber"
+    },
+    {
+      "id": "c4-ratio",
+      "x": 1440,
+      "y": 600,
+      "beat": 33,
+      "atWord": 6,
+      "from": 100,
+      "to": 40,
+      "suffix": "%",
+      "label": "size after compression",
+      "color": "amber",
+      "durationMs": 1200
+    },
+    {
+      "id": "c6-success-rate",
+      "x": 1440,
+      "y": 600,
+      "beat": 65,
+      "atWord": 8,
+      "from": 99.99,
+      "to": 99.99,
+      "suffix": "%",
+      "label": "Backup success rate",
+      "color": "amber",
+      "durationMs": 1500
+    }
+  ],
+  "compares": [
+    {
+      "id": "c8-compare-steps",
+      "beat": 85,
+      "atWord": 3,
+      "x": 300,
+      "y": 200,
+      "w": 900,
+      "left": {
+        "title": "SNAPSHOT",
+        "rows": [
+          "📸 Capture consistent view",
+          "🔎 Verify snapshot"
+        ]
+      },
+      "right": {
+        "title": "TRANSFER",
+        "rows": [
+          "📤 Stream & encrypt",
+          "💾 Store remotely"
+        ]
+      }
+    }
+  ],
+  "hook": {
+    "beat": 0,
+    "text": "BACKUP DATABASE TO DISK = 'backup.bak';"
+  },
+  "badges": [
+    {
+      "t": "01 · DBA",
+      "beat": 1,
+      "color": "red"
+    },
+    {
+      "t": "02 · DEVOPS",
+      "beat": 1,
+      "color": "amber"
+    },
+    {
+      "t": "03 · ENGINEER",
+      "beat": 1,
+      "color": "violet"
+    }
+  ],
+  "badgeFadeBeat": 3,
+  "takeaways": [
+    {
+      "t": "A snapshot gives a consistent point‑in‑time view of the data",
+      "color": "green"
+    },
+    {
+      "t": "Transfer must be encrypted and verified to avoid silent corruption",
+      "color": "amber"
+    },
+    {
+      "t": "Reliable backups protect revenue and reputation during outages",
+      "color": "cyan"
+    }
+  ],
+  "takeawaysBeat": 92,
+  "outro": "Backups aren’t a chore – they’re the safety net that ke"
+}

@@ -1,7 +1,19 @@
 {
-  "updated": "2026-12-24T18:09:03.147Z",
+  "updated": "2026-12-24T19:29:24.827Z",
   "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
+    {
+      "file": "specs/2026-12-24-how-database-backups-work.json",
+      "topic": "How Database Backups Work",
+      "status": "done",
+      "longform": true,
+      "generated": "2026-12-24T19:29:24.827Z",
+      "claimedAt": "2026-12-24T19:29:24.832Z",
+      "rendered": {
+        "at": "2026-12-24T19:40:36.905Z",
+        "dur": 369
+      }
+    },
     {
       "file": "specs/2026-12-24-how-database-locks-work.json",
       "topic": "How Database Locks Work",
