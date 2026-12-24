@@ -14,6 +14,12 @@ on:
         description: "true = render + download + vertical repack ONLY, no upload"
         required: false
         default: "false"
+      source:
+        description: "quarry = landscape render letterboxed (classic); diagram = native 1080x1920 Short cut from the latest diagram episode"
+        required: false
+        type: choice
+        options: [quarry, diagram]
+        default: quarry
 
 concurrency:
   group: publish-shorts
@@ -23,6 +29,10 @@ jobs:
   short:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    env:
+      # manual runs: the `source` input; scheduled runs: the repo variable SHORT_SOURCE
+      # (Settings → Variables → Actions; same pattern as LONG_LANE). Unset = quarry, as before.
+      SHORT_SOURCE: ${{ github.event_name == 'workflow_dispatch' && inputs.source || vars.SHORT_SOURCE || 'quarry' }}
     steps:
       - name: 📥 Checkout (push-capable — ledger gets committed)
         uses: actions/checkout@v7
@@ -40,6 +50,12 @@ jobs:
           mkdir -p ~/.fonts && cp assets/fonts/*.ttf ~/.fonts/ && fc-cache -f >/dev/null
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
+      - name: 📦 Install the tech-render stack (diagram source only)
+        if: ${{ env.SHORT_SOURCE == 'diagram' }}
+        run: |
+          cd tech-render && npm ci --no-audit --no-fund
+          pip install edge-tts==7.4.2   # exact pin: Microsoft breaks old clients (fixed in 7.3.0)
+
       - name: 🎬 Render + repack + upload
         env:
           GH_TOKEN: ${{ secrets.SECRET_WRITER_PAT }}
@@ -48,11 +64,24 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          CONCURRENCY: "3"   # diagram source: Remotion render tabs
           IN_TEST: ${{ inputs.test }}   # env, never spliced into the script text
         run: |
           args=()
           if [ "$IN_TEST" = "true" ]; then args+=(--test); fi
           node publish-short.mjs "${args[@]}"
+
+      # a test diagram Short never reaches YouTube — keep it on the run (Summary → Artifacts)
+      # so it can be watched before flipping SHORT_SOURCE
+      - name: 📼 Keep the test Short (diagram source, 7 days)
+        if: ${{ success() && inputs.test == 'true' && env.SHORT_SOURCE == 'diagram' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-short
+          path: tech-render/out/*-short.mp4
+          retention-days: 7
+          if-no-files-found: warn
+          compression-level: 0
 
       - name: 💾 Commit ledger
         env:
