@@ -124,8 +124,17 @@ test('Gemini first when its key is set: a retired model (404) or one with no fre
   bad.statuses[0].atWord = 99;
   const { run, out, urls } = setup([gone, noQuota, JSON.stringify(bad), { 'statuses[0]': SPEC.statuses[0] }], { GEMINI_API_KEY: 'test-gem' });
   assert.equal(run.status, 0, out);
-  assert.match(out, /gemini gemini-flash-latest unavailable for this key \(404\)/);
-  assert.match(out, /gemini gemini-3\.5-flash unavailable for this key \(429\)/);
+  assert.match(out, /gemini gemini-flash-latest unavailable \(404\)/);
+  assert.match(out, /gemini gemini-3\.5-flash unavailable \(429\)/);
   assert.deepEqual(urls.map((u) => u.match(/models\/([^:]+):/)?.[1] || u), ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite']);
   assert.ok(urls.every((u) => !u.includes('key=')), 'the key travels in a header, never in the URL');
+});
+
+test('an overloaded Gemini model (503) hands the call to the next model, not to Groq', () => {
+  const busy = { __status: 503, __body: JSON.stringify({ error: { code: 503, message: 'This model is currently experiencing high demand.' } }) };
+  const { run, out, urls } = setup([busy, JSON.stringify(SPEC)], { GEMINI_API_KEY: 'test-gem' });
+  assert.equal(run.status, 0, out);
+  assert.match(out, /gemini gemini-flash-latest unavailable \(503, overloaded\) — trying the next model/);
+  assert.ok(urls.every((u) => u.includes('generativelanguage')), 'Groq never called');
+  assert.equal(urls.length, 2);
 });

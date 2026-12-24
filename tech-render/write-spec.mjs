@@ -253,8 +253,10 @@ async function callGemini(messages) {
         await new Promise((res) => setTimeout(res, s * 1000));
         continue;
       }
-      if (r.status === 404 || noQuota || (r.status === 400 && /not (found|supported)|no longer available/i.test(text))) {
-        console.error(`[write-spec] gemini ${model} unavailable for this key (${r.status}) — trying the next model`);
+      // 5xx = overloaded ("high demand") or down: the next model is usually fine — seen on
+      // gemini-flash-latest the day the key was added
+      if (r.status === 404 || r.status >= 500 || noQuota || (r.status === 400 && /not (found|supported)|no longer available/i.test(text))) {
+        console.error(`[write-spec] gemini ${model} unavailable (${r.status}${r.status >= 500 ? ', overloaded' : ''}) — trying the next model`);
         geminiModels.shift();
         break;
       }
