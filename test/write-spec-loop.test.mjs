@@ -30,7 +30,7 @@ function setup(replies, env = {}) {
     else fs.writeFileSync(path.join(mock, `reply-${i + 1}.txt`), typeof r === 'string' ? r : JSON.stringify(r));
   });
   const run = spawnSync(process.execPath, ['--import', MOCK, 'write-spec.mjs', '--topic', 'Why Is My Query Slow?', '--longform', '--out', 'specs/t.json'], {
-    cwd: work, encoding: 'utf8', env: { ...process.env, GROQ_API_KEY: 'test-key', GEMINI_API_KEY: '', GEMINI_MODEL: '', SPEC_CHAPTER_FALLBACK: '0', SPEC_MODE: '', MOCK_DIR: mock, ...env },
+    cwd: work, encoding: 'utf8', env: { ...process.env, GROQ_API_KEY: 'test-key', GEMINI_API_KEY: '', GEMINI_MODEL: '', CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '', SPEC_LLM: '', SPEC_CHAPTER_FALLBACK: '0', SPEC_MODE: '', MOCK_DIR: mock, ...env },
   });
   const requests = fs.readdirSync(mock).filter((f) => f.startsWith('request-')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(mock, f), 'utf8')));
   const urls = fs.readdirSync(mock).filter((f) => f.startsWith('url-')).sort((a, b) => parseInt(a.slice(4)) - parseInt(b.slice(4))).map((f) => fs.readFileSync(path.join(mock, f), 'utf8'));
@@ -138,4 +138,32 @@ test('an overloaded Gemini model (503) hands the call to the next model, not to 
   assert.match(out, /gemini gemini-flash-latest unavailable \(503, overloaded\) — trying the next model/);
   assert.ok(urls.every((u) => u.includes('generativelanguage')), 'Groq never called');
   assert.equal(urls.length, 2);
+});
+
+const CF_ENV = { CLOUDFLARE_API_TOKEN: 'cf-test', CLOUDFLARE_ACCOUNT_ID: 'acc123' };
+const busy = { __status: 503, __body: JSON.stringify({ error: { code: 503, message: 'high demand' } }) };
+
+test('Cloudflare Workers AI is the second writer: used when Gemini has no key, gpt-oss-120b, before Groq', () => {
+  const { run, out, urls, requests } = setup([JSON.stringify(SPEC)], CF_ENV);
+  assert.equal(run.status, 0, out);
+  assert.equal(urls.length, 1);
+  assert.match(urls[0], /api\.cloudflare\.com\/client\/v4\/accounts\/acc123\/ai\/v1\/chat\/completions/);
+  assert.equal(requests[0].model, '@cf/openai/gpt-oss-120b');
+  assert.equal(requests[0].reasoning_effort, 'medium');
+});
+
+test('provider order Gemini → Cloudflare → Groq: every Gemini model busy hands the call to Cloudflare, not Groq', () => {
+  const { run, out, urls } = setup([busy, busy, busy, JSON.stringify(SPEC)], { GEMINI_API_KEY: 'g', ...CF_ENV });
+  assert.equal(run.status, 0, out);
+  assert.deepEqual(urls.map((u) => (u.includes('generativelanguage') ? 'gemini' : u.includes('cloudflare') ? 'cloudflare' : 'groq')), ['gemini', 'gemini', 'gemini', 'cloudflare']);
+});
+
+test('a failing Cloudflare call falls back to Groq; SPEC_LLM=groq puts Groq first', () => {
+  const a = setup([null, JSON.stringify(SPEC)], CF_ENV);
+  assert.equal(a.run.status, 0, a.out);
+  assert.match(a.out, /cloudflare 500/);
+  assert.ok(a.urls[1].includes('api.groq.com'));
+  const b = setup([JSON.stringify(SPEC)], { ...CF_ENV, SPEC_LLM: 'groq' });
+  assert.equal(b.run.status, 0, b.out);
+  assert.ok(b.urls[0].includes('api.groq.com'));
 });

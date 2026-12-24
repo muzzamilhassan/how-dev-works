@@ -32,8 +32,12 @@ if (arg('longform') === true && typeof arg('longform') === 'boolean') { /* bare 
 
 const GROQ = (process.env.GROQ_API_KEY || '').trim();
 const GEM = (process.env.GEMINI_API_KEY || '').trim();
-if (!GROQ && !GEM) {
-  console.error('[write-spec] missing key: set GROQ_API_KEY (console.groq.com, free) or GEMINI_API_KEY (aistudio.google.com, free)');
+// Cloudflare Workers AI (free daily allowance ~10k neurons ≈ 250k gpt-oss tokens): needs both
+const CF_TOKEN = (process.env.CLOUDFLARE_API_TOKEN || '').trim();
+const CF_ACCOUNT = (process.env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+const CF = Boolean(CF_TOKEN && CF_ACCOUNT);
+if (!GROQ && !GEM && !CF) {
+  console.error('[write-spec] missing key: set GEMINI_API_KEY (aistudio.google.com), CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID (Workers AI) or GROQ_API_KEY (console.groq.com) — all free');
   console.error('[write-spec] local: export GROQ_API_KEY=... · Actions: gh secret set GROQ_API_KEY');
   process.exit(1);
 }
@@ -288,14 +292,45 @@ async function callGemini(messages) {
   }
   throw lastErr || new Error('gemini: no usable model');
 }
+// Cloudflare Workers AI, OpenAI-compatible chat endpoint (checked 2026-12-25 with the "Verify
+// YouTube token" workflow: gpt-oss-120b answers there, reasoning_effort accepted). Same model as
+// Groq but without Groq's 8000-tokens-a-minute wall; long thinking goes over longPost (12 min).
+async function callCloudflare(messages) {
+  const model = process.env.CF_MODEL || '@cf/openai/gpt-oss-120b';
+  const body = JSON.stringify({
+    model, messages, temperature: 0.4, max_tokens: 32768,
+    ...(model.includes('gpt-oss') ? { reasoning_effort: process.env.CF_REASONING || 'medium' } : {})
+  });
+  for (let i = 0; ; i++) {
+    const r = await longPost('https://api.cloudflare.com/client/v4/accounts/' + CF_ACCOUNT + '/ai/v1/chat/completions',
+      { 'Content-Type': 'application/json', Authorization: 'Bearer ' + CF_TOKEN }, body);
+    if (r.status === 429 && i < 2) {
+      console.error('[write-spec] cloudflare 429 (rate limit) — waiting 30s');
+      await sleep(30);
+      continue;
+    }
+    const text = await r.text();
+    if (!r.ok) throw new Error('cloudflare ' + r.status + ': ' + text.slice(0, 300));
+    const j = JSON.parse(text);
+    const choice = j.choices?.[0];
+    if (choice?.finish_reason === 'length') console.error(`[write-spec] cloudflare reply hit max_tokens (completion ${j.usage?.completion_tokens ?? '?'}) — JSON is cut off`);
+    if (j.usage?.neurons) console.error(`[write-spec] cloudflare: ${j.usage.total_tokens} tokens, ${Math.round(j.usage.neurons)} neurons (free ≈ 10k/day)`);
+    return choice?.message?.content || '';
+  }
+}
+
+// Provider order: Gemini (if its key is set) → Cloudflare Workers AI (if token + account) → Groq.
+// SPEC_LLM=gemini|cloudflare|groq puts that one first; the others stay as fallbacks in the same order.
+const PROVIDERS = ['gemini', 'cloudflare', 'groq'];
 async function callLLM(messages) {
   const pref = (process.env.SPEC_LLM || '').trim().toLowerCase();
-  const order = (pref === 'groq' ? ['groq', 'gemini'] : pref === 'gemini' || GEM ? ['gemini', 'groq'] : ['groq', 'gemini'])
-    .filter((p) => (p === 'groq' ? GROQ : GEM));
+  const has = { gemini: Boolean(GEM), cloudflare: CF, groq: Boolean(GROQ) };
+  const order = [...(PROVIDERS.includes(pref) ? [pref] : []), ...PROVIDERS.filter((p) => p !== pref)].filter((p) => has[p]);
+  const call = { gemini: callGemini, cloudflare: callCloudflare, groq: callGroq };
   let last;
   for (const p of order) {
     try {
-      return await (p === 'groq' ? callGroq(messages) : callGemini(messages));
+      return await call[p](messages);
     } catch (e) {
       last = e;
       if (p !== order[order.length - 1]) console.error('[write-spec] ' + String(e.message).slice(0, 200) + ' — trying the other provider');

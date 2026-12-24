@@ -33,7 +33,7 @@ on:
         required: false
         default: "whole"
       llm:
-        description: "AI provider for the spec: auto (Gemini first if its key is set), gemini or groq"
+        description: "AI provider for the spec: auto (Gemini → Cloudflare → Groq), gemini, cloudflare or groq"
         required: false
         default: "auto"
 
@@ -94,13 +94,15 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CONCURRENCY: "3"
           # inputs reach the shell as env vars, never spliced into the script text
           IN_TEST: ${{ inputs.test }}
           IN_DEMO: ${{ inputs.demo }}
           IN_SPEC: ${{ inputs.spec }}
           SPEC_MODE: ${{ inputs.spec_mode == 'chapters' && 'chapters' || '' }}
-          SPEC_LLM: ${{ (inputs.llm == 'gemini' || inputs.llm == 'groq') && inputs.llm || '' }}
+          SPEC_LLM: ${{ (inputs.llm == 'gemini' || inputs.llm == 'cloudflare' || inputs.llm == 'groq') && inputs.llm || '' }}
         run: |
           args=()
           if [ "$IN_TEST" = "true" ]; then args+=(--test); fi

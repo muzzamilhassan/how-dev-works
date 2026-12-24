@@ -19,7 +19,8 @@ globalThis.fetch = async (url, init) => {
   }
   const file = path.join(dir, `reply-${calls}.txt`);
   const gemini = String(url).includes('generativelanguage.googleapis.com');
-  if ((!String(url).includes('api.groq.com') && !gemini) || !fs.existsSync(file)) {
+  const openaiShaped = String(url).includes('api.groq.com') || String(url).includes('api.cloudflare.com');
+  if ((!openaiShaped && !gemini) || !fs.existsSync(file)) {
     return new Response(JSON.stringify({ error: { message: 'mock: no reply ' + calls } }), { status: 500 });
   }
   const content = fs.readFileSync(file, 'utf8');
