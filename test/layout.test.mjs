@@ -267,3 +267,40 @@ test('autoRepair: what the layout owns is fixed without a model call', () => {
   assert.ok(!/"path":"M |"lx":/.test(prompt), 'auto-filled fields are not shown');
   assert.deepEqual(stripAuto(laid.edges[1]), BASE.edges[1]);
 });
+
+// write-spec end to end (fake model, temp copy of the scripts — no dagre there, so the built-in
+// engine runs): a coordinate-free reply is laid out and passes; an edge drawn before its panel
+// appears is fixed by autoRepair without a second model call
+function writeSpec(replies) {
+  const work = tmpDir('hdw-wsl-'), mock = tmpDir('hdw-wslm-');
+  for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs', 'chapter-spec.mjs', 'layout.mjs', 'src/textFit.ts']) { fs.mkdirSync(path.dirname(path.join(work, f)), { recursive: true }); fs.copyFileSync(path.join(RENDER, f), path.join(work, f)); }
+  writeJson(path.join(work, 'specs', 'index.json'), { specs: [] });
+  replies.forEach((r, i) => fs.writeFileSync(path.join(mock, `reply-${i + 1}.txt`), JSON.stringify(r)));
+  const MOCK = new URL('./fixtures/mock-groq.mjs', import.meta.url).href;
+  const run = runNode('write-spec.mjs', ['--topic', 'How a Query Finds Its Row', '--out', 'specs/a.json'], {
+    cwd: work, env: { ...process.env, NODE_OPTIONS: `--import ${MOCK}`, GROQ_API_KEY: 'k', GEMINI_API_KEY: '', CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '', SPEC_LLM: '', SPEC_MODE: '', SPEC_CHAPTER_FALLBACK: '0', MOCK_DIR: mock },
+  });
+  const requests = fs.readdirSync(mock).filter((f) => f.startsWith('request-')).length;
+  const saved = fs.existsSync(path.join(work, 'specs', 'a.json')) ? readJson(path.join(work, 'specs', 'a.json')) : null;
+  fs.rmSync(work, { recursive: true, force: true });
+  fs.rmSync(mock, { recursive: true, force: true });
+  return { run, requests, saved };
+}
+
+test('write-spec: a coordinate-free reply is laid out and passes the check — no repair call', () => {
+  const { run, requests, saved } = writeSpec([BASE]);
+  assert.equal(run.code, 0, run.out);
+  assert.equal(requests, 1);
+  assert.ok(saved.panels.every((p) => typeof p.x === 'number' && p.auto), 'saved spec carries the layout');
+  assert.ok(saved.edges.every((e) => e.path && e.from && e.to));
+});
+
+test('write-spec: an auto edge timed before its panel is fixed by autoRepair, not the model', () => {
+  const s = clone(BASE);
+  s.edges[3].beat = 2; // e-row: "index" only appears at beat 4
+  const { run, requests, saved } = writeSpec([s]);
+  assert.equal(run.code, 0, run.out);
+  assert.match(run.out, /auto-layout repair: edges\[3\] \(no model call\)/);
+  assert.equal(requests, 1);
+  assert.equal(saved.edges[3].beat, 4);
+});

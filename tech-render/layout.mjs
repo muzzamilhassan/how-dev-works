@@ -20,7 +20,7 @@
 // Pure: no files, no network, no randomness. dagre (@dagrejs/dagre, tech-render dependency) does
 // the ranking / ordering; where it is not installed (the root test job only installs the root
 // package) a small built-in layered layout takes over — same contract, slightly plainer result.
-//   CLI: node layout.mjs specs/x.json [--out laid.json | --write]
+//   CLI: node layout.mjs specs/x.json [--out laid.json | --write]   (LAYOUT_DEBUG=1: how each scene was arranged)
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
@@ -232,6 +232,25 @@ function simpleLayout(nodes, edges, cfg) {
       L.sort((a, b) => bc.get(a) - bc.get(b) || pos.get(a) - pos.get(b));
       L.forEach((id, i) => pos.set(id, i));
     }
+  }
+  // boxes joined by an arrow drawn across the flow sit next to each other, sender first
+  for (const L of layers) {
+    const flat = dag.filter((e) => e.flat && rank.get(e.from) === rank.get(e.to) && L.includes(e.from));
+    if (!flat.length) continue;
+    const indeg = new Map(L.map((id) => [id, 0]));
+    flat.forEach((e) => indeg.set(e.to, indeg.get(e.to) + 1));
+    const order = [];
+    const left = [...L];
+    while (left.length) {
+      // the earliest box (barycentre order) whose senders are placed; after a box, its receiver
+      const last = order[order.length - 1];
+      const next = left.find((id) => !indeg.get(id) && flat.some((e) => e.from === last && e.to === id)) ?? left.find((id) => !indeg.get(id)) ?? left[0];
+      order.push(next);
+      left.splice(left.indexOf(next), 1);
+      flat.filter((e) => e.from === next).forEach((e) => indeg.set(e.to, indeg.get(e.to) - 1));
+    }
+    L.splice(0, L.length, ...order);
+    L.forEach((id, i) => pos.set(id, i));
   }
   const along = (n) => (horiz ? n.w : n.h);
   const across = (n) => (horiz ? n.h : n.w);
