@@ -64,6 +64,20 @@ test('captions: cues break at sentence ends and clause punctuation', () => {
   assert.ok(midSentence.length / cues.length < 0.25, `${midSentence.length}/${cues.length} cues end mid-clause`);
 });
 
+test('captions: a sentence too long for one cue splits evenly (no orphan tail)', () => {
+  const text = 'Right now millions of developers run SSH without ever seeing the mathematical handshake underneath.';
+  const words = tokens(text).map((w, k) => ({ w: w.replace(/\W/g, ''), s: k * 330, d: 280 }));
+  const cues = buildCues({ spec: { beats: [{ text }] }, beats: [{ startMs: 0, ms: words.length * 330, words }] });
+  assert.equal(cues.length, 2);
+  const lens = cues.map((c) => c.lines.join(' ').length);
+  assert.ok(Math.min(...lens) >= 35, String(lens));
+  // a short sentence shares a cue with the next one when both fit
+  const t2 = 'It works. Then the planner picks the index for you.';
+  const w2 = tokens(t2).map((w, k) => ({ w: w.replace(/\W/g, ''), s: k * 330, d: 280 }));
+  const c2 = buildCues({ spec: { beats: [{ text: t2 }] }, beats: [{ startMs: 0, ms: w2.length * 330, words: w2 }] });
+  assert.equal(c2.length, 1);
+});
+
 test('timeTokens: a token TTS said differently is timed between its neighbours', () => {
   const words = [{ w: 'user', s: 0, d: 200 }, { w: 'forty', s: 300, d: 200 }, { w: 'two', s: 600, d: 200 }, { w: 'opens', s: 900, d: 200 }];
   const t = timeTokens('user 42 opens', words, 1100);

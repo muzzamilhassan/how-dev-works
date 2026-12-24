@@ -7,7 +7,8 @@
 // casing and numbers as written), so the track reads like the script, not like TTS tokens.
 //
 // Cue rules (broadcast-style): at most 2 lines of 42 characters, at most 7 s on screen,
-// break at sentence ends, then clause punctuation, never across beats.
+// one sentence per cue where it fits, longer ones split evenly at clause punctuation,
+// never across beats.
 
 export const MAX_LINE = 42;
 export const MAX_LINES = 2;
@@ -86,35 +87,43 @@ export function wrapLines(words) {
 const SENTENCE_END = /[.!?…]["')\]]*$/;
 const CLAUSE_END = /[,;:—–]["')\]]*$/;
 
-// Cues of one beat: greedy fill, closing early at a sentence end (once the cue has some
-// text) and backing up to the last clause break when the next word would overflow.
-function beatCues(toks, beatStart) {
-  const cues = [];
-  let cur = [];
-  const close = (upto = cur.length) => {
-    const part = cur.slice(0, upto);
-    if (part.length) cues.push(part);
-    cur = cur.slice(upto);
-  };
-  for (const tok of toks) {
-    const cand = [...cur, tok];
-    const fits = wrapLines(cand.map((x) => x.t)) && (cand[cand.length - 1].e - cand[0].s) <= MAX_CUE_MS;
-    if (!fits && cur.length) {
-      // back up to the last clause/sentence break if it leaves a reasonable first cue
-      let cut = -1;
-      for (let m = cur.length - 1; m >= 1; m--) if (SENTENCE_END.test(cur[m - 1].t) || CLAUSE_END.test(cur[m - 1].t)) { cut = m; break; }
-      const chars = cut > 0 ? cur.slice(0, cut).map((x) => x.t).join(' ').length : 0;
-      close(cut > 0 && chars >= 24 ? cut : cur.length);
-    }
-    cur.push(tok);
-    const text = cur.map((x) => x.t).join(' ');
-    if (SENTENCE_END.test(tok.t) && text.length >= 16) close();
+const textOf = (toks) => toks.map((x) => x.t).join(' ');
+const fitsCue = (toks) => Boolean(wrapLines(toks.map((x) => x.t))) && toks[toks.length - 1].e - toks[0].s <= MAX_CUE_MS;
+
+// A run of tokens too long for one cue → balanced pieces: split where the two halves are
+// closest in length, with a strong pull towards clause punctuation, and recurse. (Greedy
+// filling leaves orphans like "handshake underneath." on a cue of their own.)
+function splitBalanced(toks) {
+  if (toks.length <= 1 || fitsCue(toks)) return [toks];
+  let best = -1, bestCost = Infinity;
+  for (let i = 1; i < toks.length; i++) {
+    const a = textOf(toks.slice(0, i)).length, b = textOf(toks.slice(i)).length;
+    const cost = Math.abs(a - b) - (SENTENCE_END.test(toks[i - 1].t) ? 30 : CLAUSE_END.test(toks[i - 1].t) ? 20 : 0);
+    if (cost < bestCost) { bestCost = cost; best = i; }
   }
-  close();
-  return cues.map((c) => ({
+  return [...splitBalanced(toks.slice(0, best)), ...splitBalanced(toks.slice(best))];
+}
+
+// Cues of one beat: one sentence per cue where it fits (a short sentence shares a cue with
+// the next when both fit), longer sentences split evenly; never across beats.
+function beatCues(toks, beatStart) {
+  const sentences = [];
+  let cur = [];
+  for (const tok of toks) {
+    cur.push(tok);
+    if (SENTENCE_END.test(tok.t)) { sentences.push(cur); cur = []; }
+  }
+  if (cur.length) sentences.push(cur);
+  const groups = [];
+  for (const sen of sentences) {
+    const prev = groups[groups.length - 1];
+    if (prev && textOf(prev).length < 16 && fitsCue([...prev, ...sen])) prev.push(...sen);
+    else groups.push([...sen]);
+  }
+  return groups.flatMap(splitBalanced).map((c) => ({
     startMs: beatStart + c[0].s,
     endMs: beatStart + c[c.length - 1].e,
-    lines: wrapLines(c.map((x) => x.t)) || [c.map((x) => x.t).join(' ')],
+    lines: wrapLines(c.map((x) => x.t)) || [textOf(c)],
   }));
 }
 
