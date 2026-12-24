@@ -162,27 +162,36 @@ test('an overloaded Gemini model (503) hands the call to the next model, not to 
 const CF_ENV = { CLOUDFLARE_API_TOKEN: 'cf-test', CLOUDFLARE_ACCOUNT_ID: 'acc123' };
 const busy = { __status: 503, __body: JSON.stringify({ error: { code: 503, message: 'high demand' } }) };
 
-test('Cloudflare Workers AI is the second writer: used when Gemini has no key, gpt-oss-120b, before Groq', () => {
-  const { run, out, urls, requests } = setup([JSON.stringify(SPEC)], CF_ENV);
+const kind = (u) => (u.includes('generativelanguage') ? 'gemini' : u.includes('cloudflare') ? 'cloudflare' : 'groq');
+const broken = () => { const b = clone(SPEC); b.statuses[0].atWord = 99; return b; };
+
+test('Cloudflare takes the small requests only: the whole-episode request skips it, the repair uses gpt-oss-120b there', () => {
+  const { run, out, urls, requests } = setup([JSON.stringify(broken()), { 'statuses[0]': SPEC.statuses[0] }], CF_ENV);
   assert.equal(run.status, 0, out);
-  assert.equal(urls.length, 1);
-  assert.match(urls[0], /api\.cloudflare\.com\/client\/v4\/accounts\/acc123\/ai\/v1\/chat\/completions/);
-  assert.equal(requests[0].model, '@cf/openai/gpt-oss-120b');
-  assert.equal(requests[0].reasoning_effort, 'medium');
+  assert.deepEqual(urls.map(kind), ['groq', 'cloudflare']);
+  assert.match(urls[1], /api\.cloudflare\.com\/client\/v4\/accounts\/acc123\/ai\/v1\/chat\/completions/);
+  assert.equal(requests[1].model, '@cf/openai/gpt-oss-120b');
+  assert.equal(requests[1].reasoning_effort, 'medium');
 });
 
-test('provider order Gemini → Cloudflare → Groq: every Gemini model busy hands the call to Cloudflare, not Groq', () => {
-  const { run, out, urls } = setup([busy, busy, busy, JSON.stringify(SPEC)], { GEMINI_API_KEY: 'g', ...CF_ENV });
+test('provider order Gemini → Cloudflare → Groq: a repair with every Gemini model busy goes to Cloudflare, not Groq', () => {
+  const { run, out, urls } = setup([JSON.stringify(broken()), busy, busy, busy, { 'statuses[0]': SPEC.statuses[0] }], { GEMINI_API_KEY: 'g', ...CF_ENV });
   assert.equal(run.status, 0, out);
-  assert.deepEqual(urls.map((u) => (u.includes('generativelanguage') ? 'gemini' : u.includes('cloudflare') ? 'cloudflare' : 'groq')), ['gemini', 'gemini', 'gemini', 'cloudflare']);
+  assert.deepEqual(urls.map(kind), ['gemini', 'gemini', 'gemini', 'gemini', 'cloudflare']);
 });
 
-test('a failing Cloudflare call falls back to Groq; SPEC_LLM=groq puts Groq first', () => {
-  const a = setup([null, JSON.stringify(SPEC)], CF_ENV);
+test('a failing Cloudflare repair falls back to Groq; SPEC_LLM=groq puts Groq first', () => {
+  const a = setup([JSON.stringify(broken()), null, { 'statuses[0]': SPEC.statuses[0] }], CF_ENV);
   assert.equal(a.run.status, 0, a.out);
   assert.match(a.out, /cloudflare 500/);
-  assert.ok(a.urls[1].includes('api.groq.com'));
-  const b = setup([JSON.stringify(SPEC)], { ...CF_ENV, SPEC_LLM: 'groq' });
+  assert.deepEqual(a.urls.map(kind), ['groq', 'cloudflare', 'groq']);
+  const b = setup([JSON.stringify(broken()), { 'statuses[0]': SPEC.statuses[0] }], { ...CF_ENV, SPEC_LLM: 'groq' });
   assert.equal(b.run.status, 0, b.out);
-  assert.ok(b.urls[0].includes('api.groq.com'));
+  assert.deepEqual(b.urls.map(kind), ['groq', 'groq']);
+});
+
+test('only a Cloudflare key: whole-episode attempts find no provider and point to chapter mode', () => {
+  const { run, out } = setup([], { ...CF_ENV, GROQ_API_KEY: '', SPEC_CHAPTER_FALLBACK: '0' });
+  assert.equal(run.status, 1, out);
+  assert.match(out, /no provider for a whole-episode request/);
 });

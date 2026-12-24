@@ -330,11 +330,15 @@ async function callCloudflare(messages) {
 // Provider order: Gemini (if its key is set) → Cloudflare Workers AI (if token + account) → Groq.
 // SPEC_LLM=gemini|cloudflare|groq puts that one first; the others stay as fallbacks in the same order.
 const PROVIDERS = ['gemini', 'cloudflare', 'groq'];
-async function callLLM(messages) {
+// whole: a whole-episode request. Cloudflare Workers AI cuts long generations off server-side
+// (HTTP 408 "AiError: Request timeout" on all 3 whole-spec attempts in run 51649606966, while
+// every outline/chapter/repair request there finished), so it only gets the small requests.
+async function callLLM(messages, { whole = false } = {}) {
   const pref = (process.env.SPEC_LLM || '').trim().toLowerCase();
-  const has = { gemini: Boolean(GEM), cloudflare: CF, groq: Boolean(GROQ) };
+  const has = { gemini: Boolean(GEM), cloudflare: CF && !whole, groq: Boolean(GROQ) };
   const order = [...(PROVIDERS.includes(pref) ? [pref] : []), ...PROVIDERS.filter((p) => p !== pref)].filter((p) => has[p]);
   const call = { gemini: callGemini, cloudflare: callCloudflare, groq: callGroq };
+  if (!order.length) throw new Error('no provider for a whole-episode request (Cloudflare only takes chapter-sized ones) — chapter mode will use it');
   let last;
   for (const p of order) {
     try {
@@ -367,7 +371,7 @@ async function generate(topic, lessons) {
   return callLLM([
     { role: 'system', content: 'You are a senior engineer + YouTube scriptwriter for a diagram-animation channel.\n' + STYLE_RULES + '\n' + UNIVERSE_PROMPT + '\n' + SCHEMA_RULES + '\n' + FEWSHOT },
     { role: 'user', content: user }
-  ]);
+  ], { whole: true });
 }
 
 function runCheck(s) {
