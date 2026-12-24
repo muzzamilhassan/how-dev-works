@@ -13,6 +13,7 @@ import {
 import { MONO, SANS } from "./fonts";
 import { CAPTION, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSize } from "./textFit";
 import { planStage, union, type Box, type Cam, type SafeArea, type StageEl, type StagePlan } from "./stage";
+import { DataPanel, dataFocusBeats, isDataKind } from "./elements/DataPanel";
 const STILL_CAM: Cam = { tx: 0, ty: 0, s: 1 };
 
 // Spec-driven diagram explainer — the whole video comes from props.spec
@@ -768,6 +769,26 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           const panelScale = (isWin ? 0.96 + 0.04 * s : 0.97 + 0.03 * s) * (0.96 + 0.04 * alive) * act.scale;
           const rise = isWin ? 0 : (1 - s) * ENTER_RISE;
           const dim = dimOf(`p:${p.id}`, p.title);
+          // data-structure panels (kind table/array/tree/bars) — see src/elements/
+          if (isDataKind(p.kind))
+            return (
+              <DataPanel
+                key={p.id}
+                p={p}
+                frame={frame}
+                fps={fps}
+                popF={appearF(p)}
+                timing={{
+                  at: (b, w) => (typeof w === "number" ? wordF(b, w) : startF(b)),
+                  beatEndF: (b) => startF(b) + Math.round(((beats[b]?.ms ?? 0) / 1000) * fps),
+                }}
+                transform={`translate(${sceneShift(p, appearF(p)).toFixed(2)}px, ${rise.toFixed(2)}px) scale(${panelScale})`}
+                opacity={Math.min(1, s) * alive}
+                flash={flash}
+                accent={c}
+                dim={dim}
+              />
+            );
           if (p.kind && p.kind !== "card")
             return (
               <WindowPanel
@@ -1156,6 +1177,7 @@ export const buildStage = (spec: Spec, beats: Beat[], fps: number): StagePlan =>
       box: { x0: p.x, y0: p.y, x1: p.x + p.w, y1: p.y + p.h },
       focus: [
         ...(p.kind && p.kind !== "card" ? range(p.beat, Math.floor(p.typeBeats ?? 1)) : [p.beat]),
+        ...dataFocusBeats(p),
         ...sts.map((s) => s.beat),
       ],
       major: true,

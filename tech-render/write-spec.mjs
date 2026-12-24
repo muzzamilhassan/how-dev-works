@@ -63,7 +63,11 @@ Return ONLY valid MINIFIED JSON: one line, no indentation or line breaks (no mar
  "panels": [{ "id": "kebab-id", "title": "UPPER TITLE", "sub": "mono detail", "badge": "01",
               "x": 0, "y": 0, "w": 240, "h": 100, "beat": <int>, "atWord": <int, optional>, "icon": "server|database|user|phone|cache|queue|lock|cloud|globe|cpu|file|key|bell|card (optional)", "color": "cyan", "keep": false },
             { "id": "kebab-id", "kind": "terminal|browser|phone", "title": "window title", "url": "browser only",
-              "lines": ["$ real command", "real output"], "typeBeats": 1, "x": 0, "y": 0, "w": 420, "h": 170, "beat": <int>, "atWord": <int, optional> } ],
+              "lines": ["$ real command", "real output"], "typeBeats": 1, "x": 0, "y": 0, "w": 420, "h": 170, "beat": <int>, "atWord": <int, optional> },
+            {"id":"kebab-id","kind":"table","title":"orders","columns":["id","user_id"],"rows":[["7","42"]],"x":0,"y":0,"w":560,"h":300,"beat":<int>,"steps":[{"beat":<int>,"atWord":<opt>,"scan":true,"highlight":{"rows":[0],"cols":[1],"cells":[[0,1]]},"tone":"ok","note":"1 row matches"}]},
+            {...,"kind":"array","cells":[3,8,42],"steps":[{"beat":<int>,"pointers":[{"at":0,"label":"lo"}],"highlight":[1],"swap":[0,2]}]},
+            {...,"kind":"tree","root":"r","nodes":[{"id":"r","keys":[30,60],"children":["a","b","c"]},...],"steps":[{"beat":<int>,"path":["r","b"],"found":42}]},
+            {...,"kind":"bars","unit":"ms","log":false,"bars":[{"label":"seq scan","value":1200,"color":"red"},...],"steps":[{"beat":<int>,"highlight":[0]}]} ],
  "edges": [{ "id": "e-id", "path": "M x y L x y", "beat": <int>, "atWord": <int, optional>, "color": "green",
              "label": "<=10 chars", "lx": 0, "ly": 0, "dash": false, "pulse": true, "keep": false,
              "flow": <optional, only where something moves: { "dots": 2, "beat": <int>, "until": <int>, "reverse": false }> } ],
@@ -124,6 +128,14 @@ HOUSE LAW (from channel research — never violate):
   user, phone, cache, queue, lock, cloud, globe, cpu, file, key, bell, card (payment card). Give most cards one;
   only from this list. (Old "db": true still means icon "database".) The sub line is 22px mono and the icon takes 36px of it:
   card w >= 89 + 14 * sub chars with an icon (51 + 14 * chars without), or the sub shrinks and wraps.
+- data panels ("kind" table|array|tree|bars, 0-2 per chapter) draw the data itself: table = rows, a scan, a query
+  result; array = sequential slots (a page's sorted keys, binary search); tree = B-tree/index lookup; bars = numbers
+  compared (latency; "log": true if 100x+ apart). "steps" (in order, while on screen) animate it on the beats that
+  say it: table "scan" sweeps rows, "highlight" rows/cols/cells; array "pointers" glide, "highlight", "swap"; tree
+  "path" (parent→child ids) lights node by node, "found" = a key of its last node; bars "highlight". Any step: "note"
+  (<=22 chars), "tone". Max: table 5x8, cells 14 chars; array 16 cells, tree 15 nodes x 4 keys (6 chars), 4 levels;
+  bars 8. Size (errors give the need): table h=123+42*rows, w=47+sum(32+13.2*widest cell); array h=179 (+58 with
+  pointers), w=47+n*(cell+10), cell=max(64,26+13.2*chars); tree h=15+118*levels; bars h=81+54*bars, w>=700.
 - compares (0-2 per episode): an "X vs Y" chapter gets ONE comparison: two side-by-side columns, left.title vs
   right.title, whose rows reveal in pairs (row i of both sides together) — at rowBeats[i] if given (one beat per
   pair, non-decreasing, while the compare is on screen), else staggered right after it pops. 1-6 rows per side,
