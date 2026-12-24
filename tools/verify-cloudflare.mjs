@@ -44,6 +44,20 @@ try {
   if (r.ok && rj?.success !== false) console.log(`OK: Workers AI works · ${model} replied "${String(rj?.result?.response ?? '').trim()}"`);
   else { console.log(`NO: Workers AI — HTTP ${r.status}: ${errs(rj) || JSON.stringify(rj).slice(0, 200)}`); failed = true; }
 
+  // 3b. the spec-writer model through the OpenAI-compatible endpoint write-spec.mjs uses
+  const specModel = process.env.CF_MODEL || '@cf/openai/gpt-oss-120b';
+  const c = await fetch(`${API}/accounts/${account}/ai/v1/chat/completions`, {
+    method: 'POST', headers,
+    body: JSON.stringify({ model: specModel, messages: [{ role: 'system', content: 'Reply with minified JSON only.' }, { role: 'user', content: 'Return {"ok":true}' }], max_tokens: 2000, reasoning_effort: 'low' }),
+    signal: AbortSignal.timeout(120000),
+  });
+  const ct = await c.text();
+  let cj = null;
+  try { cj = JSON.parse(ct); } catch { /* not json */ }
+  const msg = cj?.choices?.[0]?.message;
+  if (c.ok && msg) console.log(`OK: spec writer ${specModel} (chat/completions) replied ${JSON.stringify(String(msg.content ?? '').trim()).slice(0, 80)} · finish ${cj.choices[0].finish_reason} · usage ${JSON.stringify(cj.usage || {})}`);
+  else { console.log(`NO: spec writer ${specModel} (chat/completions) — HTTP ${c.status}: ${ct.slice(0, 300)}`); failed = true; }
+
   // 4. what the pipeline could use
   const m = await get(`/accounts/${account}/ai/models/search?per_page=500`);
   if (m.ok) {
