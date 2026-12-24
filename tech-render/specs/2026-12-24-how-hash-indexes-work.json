@@ -1,0 +1,1709 @@
+{
+  "id": "2026-12-24-how-hash-indexes-work",
+  "title": "How Hash Indexes Work Internally",
+  "longform": true,
+  "voice": "en-US-GuyNeural",
+  "rate": "+6%",
+  "accentPerBeat": [
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green"
+  ],
+  "scenes": true,
+  "chapters": [
+    {
+      "beat": 0,
+      "label": "THE LOOKUP PROBLEM"
+    },
+    {
+      "beat": 14,
+      "label": "THE HASH FUNCTION"
+    },
+    {
+      "beat": 27,
+      "label": "BUCKET PAGES"
+    },
+    {
+      "beat": 42,
+      "label": "COLLISION CHAINS"
+    },
+    {
+      "beat": 57,
+      "label": "DYNAMIC SPLITTING"
+    },
+    {
+      "beat": 72,
+      "label": "HASH VS B-TREE"
+    },
+    {
+      "beat": 85,
+      "label": "THE VERDICT"
+    }
+  ],
+  "hook": {
+    "beat": 0,
+    "text": "SELECT * FROM orders WHERE id = 4096;"
+  },
+  "badges": [
+    {
+      "t": "01 · KEY",
+      "beat": 1,
+      "color": "cyan"
+    },
+    {
+      "t": "02 · HASH",
+      "beat": 1,
+      "color": "cyan"
+    },
+    {
+      "t": "03 · BUCKET",
+      "beat": 1,
+      "color": "violet"
+    },
+    {
+      "t": "04 · OVERFLOW",
+      "beat": 1,
+      "color": "orange"
+    },
+    {
+      "t": "05 · SPLIT",
+      "beat": 1,
+      "color": "amber"
+    }
+  ],
+  "badgeFadeBeat": 2,
+  "headlines": [
+    {
+      "beat": 0,
+      "parts": [
+        {
+          "t": "Searching "
+        },
+        {
+          "t": "ten million",
+          "tint": true
+        },
+        {
+          "t": " order records."
+        }
+      ]
+    },
+    {
+      "beat": 14,
+      "parts": [
+        {
+          "t": "Turn keys into "
+        },
+        {
+          "t": "exact buckets.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 27,
+      "parts": [
+        {
+          "t": "Inside the "
+        },
+        {
+          "t": "bucket page.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 42,
+      "parts": [
+        {
+          "t": "When keys "
+        },
+        {
+          "t": "collide.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 57,
+      "parts": [
+        {
+          "t": "Growing the index "
+        },
+        {
+          "t": "one bucket",
+          "tint": true
+        },
+        {
+          "t": " at a time."
+        }
+      ]
+    },
+    {
+      "beat": 72,
+      "parts": [
+        {
+          "t": "Hash index versus "
+        },
+        {
+          "t": "B-Tree.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 85,
+      "parts": [
+        {
+          "t": "The power of "
+        },
+        {
+          "t": "constant time.",
+          "tint": true
+        }
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "panel": "orders-heap",
+      "beat": 4,
+      "atWord": 6,
+      "t": "10M ROWS SCANNED",
+      "tone": "err"
+    },
+    {
+      "panel": "orders-heap",
+      "beat": 11,
+      "atWord": 3,
+      "t": "124 MS LATENCY",
+      "tone": "warn"
+    },
+    {
+      "panel": "hash-fn",
+      "beat": 19,
+      "atWord": 5,
+      "t": "HASH 0x7E3A94C2",
+      "tone": "info"
+    },
+    {
+      "panel": "bucket-calc",
+      "beat": 24,
+      "atWord": 5,
+      "t": "BUCKET 6",
+      "tone": "ok"
+    },
+    {
+      "panel": "bucket-page",
+      "beat": 34,
+      "atWord": 4,
+      "t": "OFFSET 0x1A40",
+      "tone": "ok"
+    },
+    {
+      "panel": "heap-page",
+      "beat": 39,
+      "atWord": 6,
+      "t": "TUPLE FOUND",
+      "tone": "ok"
+    },
+    {
+      "panel": "overflow-page",
+      "beat": 47,
+      "atWord": 6,
+      "t": "PAGE CHAINED",
+      "tone": "warn"
+    },
+    {
+      "panel": "heap-target",
+      "beat": 54,
+      "atWord": 4,
+      "t": "ROW MATCHED",
+      "tone": "ok"
+    },
+    {
+      "panel": "split-b6",
+      "beat": 65,
+      "atWord": 4,
+      "t": "HALF REHASHED",
+      "tone": "ok"
+    },
+    {
+      "panel": "split-b14",
+      "beat": 69,
+      "atWord": 5,
+      "t": "SPLIT FINISHED",
+      "tone": "ok"
+    },
+    {
+      "panel": "compare-hw",
+      "beat": 82,
+      "atWord": 5,
+      "t": "O(1) POINT LOOKUP",
+      "tone": "ok"
+    }
+  ],
+  "counters": [
+    {
+      "id": "c-rows",
+      "beat": 2,
+      "atWord": 7,
+      "from": 0,
+      "to": 10000000,
+      "label": "orders table rows",
+      "suffix": " rows",
+      "color": "red",
+      "durationMs": 1200,
+      "x": 1381,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c-scan-pages",
+      "beat": 6,
+      "atWord": 3,
+      "from": 0,
+      "to": 163840,
+      "label": "heap pages read",
+      "suffix": " pages",
+      "color": "red",
+      "durationMs": 1400,
+      "x": 1433,
+      "y": 372,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c-bucket-id",
+      "beat": 25,
+      "atWord": 3,
+      "from": 0,
+      "to": 6,
+      "label": "target bucket index",
+      "prefix": "#",
+      "color": "cyan",
+      "durationMs": 800,
+      "x": 1579,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c-page-hops",
+      "beat": 40,
+      "atWord": 3,
+      "from": 0,
+      "to": 2,
+      "label": "disk pages accessed",
+      "suffix": " hops",
+      "color": "violet",
+      "durationMs": 600,
+      "x": 1579,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c-chain-len",
+      "beat": 51,
+      "atWord": 5,
+      "from": 1,
+      "to": 3,
+      "label": "chained overflow pages",
+      "suffix": " pages",
+      "color": "orange",
+      "durationMs": 900,
+      "x": 1548,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c-bucket-count",
+      "beat": 63,
+      "atWord": 6,
+      "from": 8,
+      "to": 16,
+      "label": "active bucket capacity",
+      "suffix": " buckets",
+      "color": "amber",
+      "durationMs": 1000,
+      "x": 1513,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "id": "client-req",
+      "kind": "terminal",
+      "title": "zsh — api server",
+      "lines": [
+        "$ curl -s https://api.byteburger.test/orders/4096",
+        "{\"id\":4096,\"user\":\"Noor\",\"total\":34.50}"
+      ],
+      "beat": 1,
+      "atWord": 2,
+      "color": "red",
+      "x": 100,
+      "y": 480,
+      "w": 530,
+      "h": 120,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "sql-query",
+      "title": "INCOMING QUERY",
+      "sub": "exact match filter",
+      "beat": 1,
+      "atWord": 6,
+      "icon": "server",
+      "color": "red",
+      "x": 971,
+      "y": 259,
+      "w": 360,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "orders-heap",
+      "title": "ORDERS HEAP FILE",
+      "sub": "10,000,000 live records",
+      "beat": 3,
+      "atWord": 5,
+      "icon": "database",
+      "color": "red",
+      "x": 911,
+      "y": 475,
+      "w": 420,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "disk-controller",
+      "title": "STORAGE ENGINE",
+      "sub": "direct 8KB block reader",
+      "beat": 5,
+      "atWord": 4,
+      "icon": "cpu",
+      "color": "red",
+      "x": 911,
+      "y": 691,
+      "w": 420,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "input-val",
+      "title": "SEARCH KEY",
+      "sub": "order id 4096",
+      "beat": 14,
+      "atWord": 5,
+      "icon": "key",
+      "color": "cyan",
+      "x": 165,
+      "y": 475,
+      "w": 320,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "hash-fn",
+      "title": "HASH FUNCTION",
+      "sub": "32-bit Murmur3 or xxHash",
+      "beat": 16,
+      "atWord": 4,
+      "icon": "cpu",
+      "color": "cyan",
+      "x": 1019,
+      "y": 180,
+      "w": 440,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "raw-hash",
+      "title": "RAW 32-BIT DIGEST",
+      "sub": "0x7E3A94C2 (2117768386)",
+      "beat": 18,
+      "atWord": 4,
+      "icon": "file",
+      "color": "cyan",
+      "x": 1029,
+      "y": 377,
+      "w": 420,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "mask-op",
+      "title": "MODULO MASK",
+      "sub": "hash & (bucket_count - 1)",
+      "beat": 21,
+      "atWord": 3,
+      "icon": "cpu",
+      "color": "cyan",
+      "x": 1014,
+      "y": 573,
+      "w": 450,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "bucket-calc",
+      "title": "BUCKET ROUTER",
+      "sub": "slot index 6 selected",
+      "beat": 23,
+      "atWord": 6,
+      "icon": "database",
+      "color": "cyan",
+      "x": 1039,
+      "y": 770,
+      "w": 400,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "meta-page",
+      "title": "HASH META PAGE",
+      "sub": "seed · bucket count · shifts",
+      "beat": 27,
+      "atWord": 4,
+      "icon": "file",
+      "color": "violet",
+      "x": 165,
+      "y": 259,
+      "w": 490,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "bucket-page",
+      "kind": "table",
+      "title": "BUCKET 6 PAGE",
+      "x": 185,
+      "y": 561,
+      "w": 450,
+      "h": 260,
+      "columns": [
+        "hash_offset",
+        "item_tid"
+      ],
+      "rows": [
+        [
+          "0x14029A",
+          "blk 12, off 3"
+        ],
+        [
+          "0x7E3A94",
+          "blk 842, off 9"
+        ],
+        [
+          "0x9F41B2",
+          "blk 301, off 1"
+        ]
+      ],
+      "beat": 29,
+      "atWord": 3,
+      "color": "violet",
+      "steps": [
+        {
+          "beat": 33,
+          "atWord": 5,
+          "scan": true,
+          "highlight": {
+            "rows": [
+              1
+            ],
+            "cols": [
+              0,
+              1
+            ]
+          },
+          "tone": "ok",
+          "note": "digest match"
+        }
+      ]
+    },
+    {
+      "id": "heap-page",
+      "title": "HEAP BLOCK 842",
+      "sub": "tuple offset 9 read",
+      "beat": 36,
+      "atWord": 5,
+      "icon": "database",
+      "color": "violet",
+      "x": 1095,
+      "y": 487,
+      "w": 370,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "primary-bucket",
+      "title": "PRIMARY BUCKET 6",
+      "sub": "standard 8KB page full",
+      "beat": 42,
+      "atWord": 3,
+      "icon": "database",
+      "color": "orange",
+      "x": 1009,
+      "y": 259,
+      "w": 410,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "key-a",
+      "title": "INSERTION A",
+      "sub": "key 4096 · hash 0x7E3A94C2",
+      "beat": 44,
+      "atWord": 2,
+      "icon": "file",
+      "color": "orange",
+      "x": 149,
+      "y": 367,
+      "w": 470,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "key-b",
+      "title": "INSERTION B",
+      "sub": "key 9921 · hash 0x7E3A94C2",
+      "beat": 45,
+      "atWord": 2,
+      "icon": "file",
+      "color": "orange",
+      "x": 149,
+      "y": 583,
+      "w": 470,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "overflow-page",
+      "title": "OVERFLOW PAGE 104",
+      "sub": "chained block for bucket 6",
+      "beat": 47,
+      "atWord": 2,
+      "icon": "database",
+      "color": "orange",
+      "x": 979,
+      "y": 475,
+      "w": 470,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "heap-target",
+      "title": "ORDERS HEAP RECORD",
+      "sub": "order 4096 confirmed Noor",
+      "beat": 53,
+      "atWord": 3,
+      "icon": "file",
+      "color": "orange",
+      "x": 989,
+      "y": 691,
+      "w": 450,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "meta-state",
+      "title": "SPLIT STATE",
+      "sub": "max_bucket=8 · split_point=0",
+      "beat": 57,
+      "atWord": 4,
+      "icon": "database",
+      "color": "amber",
+      "x": 132,
+      "y": 629,
+      "w": 490,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "split-b6",
+      "title": "OLD BUCKET 6",
+      "sub": "retains keys ending in 0",
+      "beat": 59,
+      "atWord": 4,
+      "icon": "file",
+      "color": "amber",
+      "x": 986,
+      "y": 321,
+      "w": 440,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "split-b14",
+      "title": "NEW BUCKET 14",
+      "sub": "receives keys ending in 1",
+      "beat": 61,
+      "atWord": 4,
+      "icon": "file",
+      "color": "amber",
+      "x": 981,
+      "y": 629,
+      "w": 450,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "worker-split",
+      "title": "BACKGROUND WORKER",
+      "sub": "incremental page split",
+      "beat": 67,
+      "atWord": 4,
+      "icon": "cpu",
+      "color": "amber",
+      "x": 152,
+      "y": 321,
+      "w": 450,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "compare-hw",
+      "kind": "bars",
+      "title": "Hash vs B-Tree Hops",
+      "x": 1004,
+      "y": 259,
+      "w": 690,
+      "h": 310,
+      "unit": "hops",
+      "log": false,
+      "bars": [
+        {
+          "label": "Hash Point",
+          "value": 2,
+          "color": "green"
+        },
+        {
+          "label": "B-Tree Point",
+          "value": 4,
+          "color": "cyan"
+        },
+        {
+          "label": "Hash Range",
+          "value": 999,
+          "color": "red"
+        },
+        {
+          "label": "B-Tree Range",
+          "value": 5,
+          "color": "green"
+        }
+      ],
+      "beat": 74,
+      "atWord": 3,
+      "steps": [
+        {
+          "beat": 78,
+          "atWord": 3,
+          "highlight": [
+            0,
+            1
+          ],
+          "note": "hash wins point lookup"
+        },
+        {
+          "beat": 81,
+          "atWord": 4,
+          "highlight": [
+            2,
+            3
+          ],
+          "note": "hash cannot range scan"
+        }
+      ]
+    },
+    {
+      "id": "engine-choice",
+      "title": "POSTGRES ENGINE",
+      "sub": "write-ahead log enabled",
+      "beat": 83,
+      "atWord": 4,
+      "icon": "database",
+      "color": "pink",
+      "x": 1190,
+      "y": 597,
+      "w": 420,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "recap-box",
+      "title": "HASH INDEX RULE",
+      "sub": "exact match fast lane",
+      "beat": 86,
+      "atWord": 4,
+      "icon": "key",
+      "color": "green",
+      "x": 610,
+      "y": 425,
+      "w": 700,
+      "h": 230,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "client-req",
+      "to": "sql-query",
+      "beat": 1,
+      "atWord": 4,
+      "color": "red",
+      "label": "lookup",
+      "flow": {
+        "dots": 2,
+        "beat": 1,
+        "until": 3
+      },
+      "path": "M 630 540 C 783 540 816 324 969 324",
+      "lx": 755,
+      "ly": 393,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e2",
+      "from": "sql-query",
+      "to": "orders-heap",
+      "beat": 3,
+      "atWord": 3,
+      "color": "red",
+      "label": "full scan",
+      "pulse": true,
+      "path": "M 1151 389 L 1151 473",
+      "lx": 1228,
+      "ly": 431,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e3",
+      "from": "orders-heap",
+      "to": "disk-controller",
+      "beat": 5,
+      "atWord": 2,
+      "color": "red",
+      "label": "page read",
+      "flow": {
+        "dots": 2,
+        "beat": 5,
+        "until": 7
+      },
+      "path": "M 1121 605 L 1121 689",
+      "lx": 1198,
+      "ly": 647,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e4",
+      "from": "input-val",
+      "to": "hash-fn",
+      "beat": 16,
+      "atWord": 2,
+      "color": "cyan",
+      "label": "feed key",
+      "flow": {
+        "dots": 2,
+        "beat": 16,
+        "until": 18
+      },
+      "path": "M 485 540 C 724 540 778 245 1017 245",
+      "lx": 704,
+      "ly": 346,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e5",
+      "from": "hash-fn",
+      "to": "raw-hash",
+      "beat": 18,
+      "atWord": 2,
+      "color": "cyan",
+      "label": "digest",
+      "flow": {
+        "dots": 2,
+        "beat": 18,
+        "until": 20
+      },
+      "path": "M 1239 310 L 1239 375",
+      "lx": 1298,
+      "ly": 343,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e6",
+      "from": "raw-hash",
+      "to": "mask-op",
+      "beat": 21,
+      "atWord": 1,
+      "color": "cyan",
+      "label": "bitwise and",
+      "pulse": true,
+      "path": "M 1239 507 L 1239 571",
+      "lx": 1328,
+      "ly": 539,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e7",
+      "from": "mask-op",
+      "to": "bucket-calc",
+      "beat": 23,
+      "atWord": 2,
+      "color": "cyan",
+      "label": "index",
+      "flow": {
+        "dots": 2,
+        "beat": 23,
+        "until": 26
+      },
+      "path": "M 1239 703 L 1239 768",
+      "lx": 1187,
+      "ly": 736,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e8",
+      "from": "meta-page",
+      "to": "bucket-page",
+      "beat": 29,
+      "atWord": 1,
+      "color": "violet",
+      "label": "directory",
+      "flow": {
+        "dots": 2,
+        "beat": 29,
+        "until": 31
+      },
+      "path": "M 410 389 L 410 559",
+      "lx": 487,
+      "ly": 474,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e9",
+      "from": "bucket-page",
+      "to": "heap-page",
+      "beat": 36,
+      "atWord": 3,
+      "color": "violet",
+      "label": "fetch tid",
+      "flow": {
+        "dots": 2,
+        "beat": 36,
+        "until": 39
+      },
+      "path": "M 635 589 L 1093 589",
+      "lx": 864,
+      "ly": 561,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e10",
+      "from": "primary-bucket",
+      "to": "overflow-page",
+      "beat": 47,
+      "atWord": 4,
+      "color": "orange",
+      "label": "next page",
+      "pulse": true,
+      "path": "M 1214 389 L 1214 473",
+      "lx": 1291,
+      "ly": 431,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e11",
+      "from": "key-a",
+      "to": "primary-bucket",
+      "beat": 49,
+      "atWord": 3,
+      "color": "orange",
+      "label": "slot 1",
+      "path": "M 619 432 C 794 432 832 324 1007 324",
+      "lx": 791,
+      "ly": 335,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e12",
+      "from": "key-b",
+      "to": "overflow-page",
+      "beat": 50,
+      "atWord": 3,
+      "color": "orange",
+      "label": "overflow",
+      "path": "M 619 648 C 780 648 816 540 977 540",
+      "lx": 771,
+      "ly": 545,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e13",
+      "from": "overflow-page",
+      "to": "heap-target",
+      "beat": 53,
+      "atWord": 1,
+      "color": "orange",
+      "label": "tuple pointer",
+      "flow": {
+        "dots": 2,
+        "beat": 53,
+        "until": 55
+      },
+      "path": "M 1214 605 L 1214 689",
+      "lx": 1315,
+      "ly": 647,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e14",
+      "from": "meta-state",
+      "to": "split-b6",
+      "beat": 59,
+      "atWord": 2,
+      "color": "amber",
+      "label": "target",
+      "path": "M 622 694 C 785 694 821 386 984 386",
+      "lx": 752,
+      "ly": 507,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e15",
+      "from": "split-b6",
+      "to": "split-b14",
+      "beat": 61,
+      "atWord": 2,
+      "color": "amber",
+      "label": "rehash split",
+      "flow": {
+        "dots": 2,
+        "beat": 61,
+        "until": 64
+      },
+      "path": "M 1206 451 L 1206 627",
+      "lx": 1301,
+      "ly": 539,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e16",
+      "from": "worker-split",
+      "to": "meta-state",
+      "beat": 67,
+      "atWord": 2,
+      "color": "amber",
+      "label": "advance ptr",
+      "pulse": true,
+      "path": "M 377 451 L 377 627",
+      "lx": 466,
+      "ly": 539,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    }
+  ],
+  "compares": [
+    {
+      "id": "comp-types",
+      "beat": 72,
+      "atWord": 3,
+      "left": {
+        "title": "HASH INDEX",
+        "rows": [
+          "Point lookups in one hop",
+          "No sorted order",
+          "Cannot do range scans",
+          "Cannot do prefix matches",
+          "Smaller index footprint"
+        ]
+      },
+      "right": {
+        "title": "B-TREE INDEX",
+        "rows": [
+          "Point lookups in three hops",
+          "Maintains sorted order",
+          "Fast range scans and ordering",
+          "Supports prefix matches",
+          "Larger index footprint"
+        ]
+      },
+      "x": 286,
+      "y": 406,
+      "w": 700,
+      "auto": [
+        "x",
+        "y",
+        "w"
+      ]
+    }
+  ],
+  "takeaways": [
+    {
+      "t": "Hash indexes find point lookups in O(1) page visits",
+      "color": "green"
+    },
+    {
+      "t": "Linear hashing splits one bucket at a time gracefully",
+      "color": "amber"
+    },
+    {
+      "t": "No range scans or ordering: exact equality only",
+      "color": "violet"
+    }
+  ],
+  "takeawaysBeat": 91,
+  "outro": "Constant time lookups, one bucket at a time.",
+  "beats": [
+    {
+      "i": 0,
+      "text": "Every second, thousands of customers open Byteburger to track their active deliveries."
+    },
+    {
+      "i": 1,
+      "text": "Noor wants to check her lunch status, asking for order number four thousand ninety six."
+    },
+    {
+      "i": 2,
+      "text": "Inside the database, the orders table holds ten million rows of historical customer data."
+    },
+    {
+      "i": 3,
+      "text": "Without an index on the order identifier, the database must scan the entire table."
+    },
+    {
+      "i": 4,
+      "text": "The storage engine reads page after page from disk looking for that single row."
+    },
+    {
+      "i": 5,
+      "text": "Every eight kilobyte block is pulled into the buffer pool just to check identifiers."
+    },
+    {
+      "i": 6,
+      "text": "A sequential scan touches over one hundred thousand disk pages for this single query."
+    },
+    {
+      "i": 7,
+      "text": "Under heavy traffic, disk saturation spikes and query latency climbs into hundreds of milliseconds."
+    },
+    {
+      "i": 8,
+      "text": "Most developers immediately reach for a standard B-Tree index to solve this lookup problem."
+    },
+    {
+      "i": 9,
+      "text": "A B-Tree works, but it navigates a tree root, branches, and leaf levels first."
+    },
+    {
+      "i": 10,
+      "text": "That means three or four separate page reads for every single point query execution."
+    },
+    {
+      "i": 11,
+      "text": "When your query only tests exact equality, a hash index offers an attractive alternative."
+    },
+    {
+      "i": 12,
+      "text": "Instead of traversing a tree hierarchy, a hash index calculates the location immediately."
+    },
+    {
+      "i": 13,
+      "text": "To understand how this happens, we must look inside the hashing mechanism itself."
+    },
+    {
+      "i": 14,
+      "text": "The process begins with the key value passed into the database equality search."
+    },
+    {
+      "i": 15,
+      "text": "Here, Noor queries specifically for order identifier four thousand ninety six."
+    },
+    {
+      "i": 16,
+      "text": "The database passes this key directly into an internal four byte hash function."
+    },
+    {
+      "i": 17,
+      "text": "Postgres uses an algorithm like thirty-two bit Murmur or a variant of xxHash."
+    },
+    {
+      "i": 18,
+      "text": "The hashing function scrambles the input bits to produce a pseudo-random integer digest."
+    },
+    {
+      "i": 19,
+      "text": "Our key four thousand ninety six generates the thirty-two bit value hexadecimal seven E three A."
+    },
+    {
+      "i": 20,
+      "text": "Good hash functions guarantee uniform distribution, so keys spread evenly across the space."
+    },
+    {
+      "i": 21,
+      "text": "The engine cannot allocate four billion buckets, so it applies a bitwise modulo mask."
+    },
+    {
+      "i": 22,
+      "text": "If the index currently manages eight buckets, it takes the lowest three bits."
+    },
+    {
+      "i": 23,
+      "text": "The bitwise operation maps our large hash code directly to bucket number six."
+    },
+    {
+      "i": 24,
+      "text": "No tree navigation was required to discover exactly which bucket holds the entry."
+    },
+    {
+      "i": 25,
+      "text": "With a single math calculation, the database selects bucket slot number six."
+    },
+    {
+      "i": 26,
+      "text": "Now the database knows where to look, but how is that bucket structured?"
+    },
+    {
+      "i": 27,
+      "text": "At the start of the index file lives a special hash meta page."
+    },
+    {
+      "i": 28,
+      "text": "The meta page tracks the total bucket count, hash masks, and active split pointers."
+    },
+    {
+      "i": 29,
+      "text": "Using the directory mapping in the meta page, the engine locates bucket page six."
+    },
+    {
+      "i": 30,
+      "text": "Every bucket occupies an eight kilobyte disk page formatted specifically for hash entries."
+    },
+    {
+      "i": 31,
+      "text": "Inside bucket page six, entries are stored as pairs of hash offsets and pointers."
+    },
+    {
+      "i": 32,
+      "text": "Each pointer is an item tuple identifier pointing to a table heap page."
+    },
+    {
+      "i": 33,
+      "text": "The engine scans the sorted hash values inside the bucket page to find ours."
+    },
+    {
+      "i": 34,
+      "text": "Because entries inside the bucket page are sorted by hash, search is extremely fast."
+    },
+    {
+      "i": 35,
+      "text": "The index finds the matching hash code alongside its corresponding heap record pointer."
+    },
+    {
+      "i": 36,
+      "text": "The tuple identifier directs the engine directly to heap block eight hundred forty two."
+    },
+    {
+      "i": 37,
+      "text": "The storage engine loads that single heap page directly into the shared buffer pool."
+    },
+    {
+      "i": 38,
+      "text": "It reads offset nine and confirms that the order identifier truly equals our target."
+    },
+    {
+      "i": 39,
+      "text": "Noor gets her delivery status back in less than one millisecond total latency."
+    },
+    {
+      "i": 40,
+      "text": "The entire lookup touched only two physical pages: one bucket and one table page."
+    },
+    {
+      "i": 41,
+      "text": "But what happens when multiple keys map to the exact same bucket slot?"
+    },
+    {
+      "i": 42,
+      "text": "An eight kilobyte page can only hold a few hundred index tuple entries."
+    },
+    {
+      "i": 43,
+      "text": "On a busy Friday evening, thousands of new orders flood into Byteburger simultaneously."
+    },
+    {
+      "i": 44,
+      "text": "Suppose Noor creates order four thousand ninety six, which hashes to bucket six."
+    },
+    {
+      "i": 45,
+      "text": "Moments later, another customer creates order nine thousand nine hundred twenty one."
+    },
+    {
+      "i": 46,
+      "text": "By pure coincidence, both keys produce hash values that map to bucket number six."
+    },
+    {
+      "i": 47,
+      "text": "When the primary bucket page runs out of space, the database creates an overflow page."
+    },
+    {
+      "i": 48,
+      "text": "The primary page links its forward pointer to newly allocated overflow block one hundred four."
+    },
+    {
+      "i": 49,
+      "text": "The database places the first order record into the primary bucket slot."
+    },
+    {
+      "i": 50,
+      "text": "The second colliding record spills over into the newly attached overflow block."
+    },
+    {
+      "i": 51,
+      "text": "If collisions continue accumulating, bucket six forms a linked list of overflow pages."
+    },
+    {
+      "i": 52,
+      "text": "Now, a search through bucket six must follow each overflow page pointer sequentially."
+    },
+    {
+      "i": 53,
+      "text": "The engine follows the overflow link, finds the pointer, and reads the table heap."
+    },
+    {
+      "i": 54,
+      "text": "Even with collisions, the engine checks only matching hashes before reading the real row."
+    },
+    {
+      "i": 55,
+      "text": "Long overflow chains degrade lookup performance from constant time back toward linear scans."
+    },
+    {
+      "i": 56,
+      "text": "To stop overflow chains from growing too long, the index must expand dynamically."
+    },
+    {
+      "i": 57,
+      "text": "Traditional in-memory hash tables double in size and rehash all keys at once."
+    },
+    {
+      "i": 58,
+      "text": "On a multi-gigabyte disk file, stopping queries to rehash millions of records is unacceptable."
+    },
+    {
+      "i": 59,
+      "text": "Instead, database engines rely on a brilliant technique called linear dynamic hashing."
+    },
+    {
+      "i": 60,
+      "text": "Rather than doubling the entire file at once, the engine splits one bucket at a time."
+    },
+    {
+      "i": 61,
+      "text": "When index capacity thresholds trigger, the engine allocates a new bucket page."
+    },
+    {
+      "i": 62,
+      "text": "A split pointer records which bucket index is next in line to divide."
+    },
+    {
+      "i": 63,
+      "text": "The index bucket count increases incrementally without interrupting live read queries."
+    },
+    {
+      "i": 64,
+      "text": "Keys inside the splitting bucket are re-evaluated using an extra bit of their hash."
+    },
+    {
+      "i": 65,
+      "text": "Records with a zero in the new bit stay inside old bucket six."
+    },
+    {
+      "i": 66,
+      "text": "Records with a one in the new bit move across into newly created bucket fourteen."
+    },
+    {
+      "i": 67,
+      "text": "A background worker carries out this split without taking full exclusive table locks."
+    },
+    {
+      "i": 68,
+      "text": "Overflow chains on bucket six shrink immediately as half its entries move out."
+    },
+    {
+      "i": 69,
+      "text": "Once bucket six finishes splitting, the split pointer advances to the next bucket."
+    },
+    {
+      "i": 70,
+      "text": "The file grows smoothly, maintaining predictable lookup latency across high volume writes."
+    },
+    {
+      "i": 71,
+      "text": "Now we can compare hash indexes directly against the ubiquitous B-Tree."
+    },
+    {
+      "i": 72,
+      "text": "Both structures have defined roles in high throughput database architectures."
+    },
+    {
+      "i": 73,
+      "text": "A hash index excels at single key lookups with an average cost of one hop."
+    },
+    {
+      "i": 74,
+      "text": "A B-Tree requires navigating from root through branch pages down to the leaf."
+    },
+    {
+      "i": 75,
+      "text": "On massive tables, that navigation costs three or four page inspections every time."
+    },
+    {
+      "i": 76,
+      "text": "Hash index pages are also smaller, requiring less memory in the shared buffer cache."
+    },
+    {
+      "i": 77,
+      "text": "However, hash indexes suffer from one massive fundamental limitation."
+    },
+    {
+      "i": 78,
+      "text": "Hash functions destroy ordering, turning sequential values into random distributed integers."
+    },
+    {
+      "i": 79,
+      "text": "If Noor asks for all orders placed between noon and two, a hash index cannot help."
+    },
+    {
+      "i": 80,
+      "text": "It cannot perform range queries, prefix scans, or provide sorted query output."
+    },
+    {
+      "i": 81,
+      "text": "A B-Tree handles range scans easily because leaf pages maintain sorted doubly linked lists."
+    },
+    {
+      "i": 82,
+      "text": "For exact equality matching, however, the hash index remains the fastest theoretical path."
+    },
+    {
+      "i": 83,
+      "text": "Modern Postgres versions fully support crash safe, write-ahead logged hash indexes."
+    },
+    {
+      "i": 84,
+      "text": "Replication and crash recovery now treat hash indexes with first class reliability."
+    },
+    {
+      "i": 85,
+      "text": "Use hash indexes when memory is tight and queries only match exact primary keys."
+    },
+    {
+      "i": 86,
+      "text": "High frequency key lookups gain consistent single hop performance at high concurrency."
+    },
+    {
+      "i": 87,
+      "text": "Byteburger pairs hash indexes on unique order tokens with B-Trees on timestamps."
+    },
+    {
+      "i": 88,
+      "text": "Understanding internal bucket layouts helps you pick the right tool for each workload."
+    },
+    {
+      "i": 89,
+      "text": "When every microsecond counts, calculating a hash beats walking a tree every time."
+    },
+    {
+      "i": 90,
+      "text": "A mathematical calculation replaces tree traversal with instant page addressing."
+    },
+    {
+      "i": 91,
+      "text": "That is how hash indexes deliver constant time lookups inside relational databases."
+    }
+  ],
+  "layoutVersion": 2
+}
