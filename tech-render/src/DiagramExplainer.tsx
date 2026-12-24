@@ -159,6 +159,11 @@ const DARK_TEXT = "#081018";
 // exit length in frames — sized to land inside the silent gap between beats
 // (default gapMs 350 ≈ 10.5 frames at 30fps), so old items are gone as the next line starts
 const EXIT_FRAMES = 10;
+// scene push at a chapter change (scene mode): outgoing slides this far left while it fades,
+// incoming starts this far right and settles over SCENE_IN_FRAMES
+const SCENE_OUT_PX = 110;
+const SCENE_IN_PX = 140;
+const SCENE_IN_FRAMES = 16;
 // same-kind elements of one beat without atWord pop this many frames apart (array order)
 const STAGGER_FRAMES = 4;
 
@@ -226,13 +231,31 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
     });
   };
 
-  // scene mode: the diagram eases in (0.96 → 1) at every chapter start
-  const sceneScale = (() => {
-    if (!spec.scenes) return 1;
-    let at = -1;
-    for (const c of spec.chapters ?? []) if (frame >= startF(c.beat)) at = startF(c.beat);
-    return at < 0 ? 1 : 0.96 + 0.04 * pop(at);
-  })();
+  // scene mode: a chapter change is a push — the outgoing scene slides left as it fades
+  // (over its EXIT_FRAMES), the incoming one slides in from the right while it pops (first
+  // SCENE_IN_FRAMES after it pops — the scene's first-beat elements from their own pop, since
+  // those are often word-timed). Per element, so `keep` spine elements stay put; the camera
+  // cuts to the new framing at the boundary, when the old scene is already gone.
+  const sceneStarts = spec.scenes ? (spec.chapters ?? []).map((c) => c.beat).filter((b) => b > 0) : [];
+  const sceneShift = (el: { beat: number; until?: number; keep?: boolean }, at: number): number => {
+    if (!sceneStarts.length) return 0;
+    let dx = 0;
+    const end = endBeat(spec, el);
+    if (end !== undefined && sceneStarts.includes(end) && end < beats.length) {
+      const e = startF(end);
+      const t = interpolate(frame, [e - EXIT_FRAMES, e], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+      dx -= SCENE_OUT_PX * t * t; // ease-in: accelerates away
+    }
+    if (!el.keep) {
+      const cb = Math.max(-1, ...sceneStarts.filter((b) => b <= el.beat));
+      if (cb > 0) {
+        const s = el.beat === cb ? Math.max(startF(cb), at) : startF(cb);
+        const t = interpolate(frame, [s, s + SCENE_IN_FRAMES], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+        dx += SCENE_IN_PX * Math.pow(1 - t, 3); // ease-out: decelerates into place
+      }
+    }
+    return dx;
+  };
 
   const badges = spec.badges ?? [];
   const panels = spec.panels ?? [];
@@ -590,9 +613,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         style={{
           position: "absolute",
           inset: 0,
-          transform: `translate(960px, 540px) scale(${sceneScale}) translate(-960px, -540px) translate(${cam.tx.toFixed(
-            2
-          )}px, ${cam.ty.toFixed(2)}px) scale(${cam.s.toFixed(4)})`,
+          transform: `translate(${cam.tx.toFixed(2)}px, ${cam.ty.toFixed(2)}px) scale(${cam.s.toFixed(4)})`,
           transformOrigin: "0 0",
         }}
       >
@@ -635,6 +656,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 strokeDashoffset={1 - draw}
                 opacity={0.95 * alive * (1 - EDGE_DIM * dimOf(`e:${e.id}`, e.label))}
                 markerEnd={`url(#arr-${e.color || "cyan"})`}
+                transform={`translate(${sceneShift(e, edgeF(e)).toFixed(2)} 0)`}
                 style={{ filter: `drop-shadow(0 0 6px ${c}66)` }}
               />
             );
@@ -645,8 +667,8 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             const st = flowState(e);
             if (st.alpha <= 0) return null;
             return (
+              <g key={e.id + "-flow"} transform={`translate(${sceneShift(e, edgeF(e)).toFixed(2)} 0)`}>
               <FlowDots
-                key={e.id + "-flow"}
                 d={e.path}
                 color={col(e.color)}
                 dots={e.flow.dots ?? 2}
@@ -655,6 +677,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 cycle={Math.max(8, Math.round(FLOW_TRAVERSE_S * fps))}
                 alpha={st.alpha * (1 - EDGE_DIM * dimOf(`e:${e.id}`, e.label))}
               />
+              </g>
             );
           })}
         </svg>
@@ -683,7 +706,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 lineHeight: `${CHIP.h - 2 * CHIP.border}px`,
                 whiteSpace: "nowrap",
                 textAlign: "center",
-                transform: `scale(${0.7 + 0.3 * s})`,
+                transform: `translateX(${sceneShift(e, edgeF(e)).toFixed(2)}px) scale(${0.7 + 0.3 * s})`,
                 opacity: s * (1 - EDGE_DIM * ld),
                 fontFamily: MONO,
                 fontSize: CHIP.font,
@@ -726,7 +749,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 fps={fps}
                 beats={beats}
                 popF={appearF(p)}
-                transform={`scale(${panelScale})`}
+                transform={`translateX(${sceneShift(p, appearF(p)).toFixed(2)}px) scale(${panelScale})`}
                 opacity={s * alive}
                 flash={flash}
                 accent={c}
@@ -746,7 +769,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 width: p.w,
                 height: p.h,
                 boxSizing: "border-box",
-                transform: `scale(${panelScale})`,
+                transform: `translateX(${sceneShift(p, appearF(p)).toFixed(2)}px) scale(${panelScale})`,
                 opacity: s * alive,
                 background: PANEL,
                 border: `${CARD.border}px solid ${flash > 0 ? c : BORDER}`,
@@ -851,7 +874,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                   boxSizing: "border-box",
                   lineHeight: `${size.h}px`,
                   textAlign: "center",
-                  transform: `scale(${0.5 + 0.5 * s})`,
+                  transform: `translateX(${sceneShift(p, appearF(p)).toFixed(2)}px) scale(${0.5 + 0.5 * s})`,
                   transformOrigin: "right center",
                   opacity: s * sd,
                   fontFamily: MONO,
@@ -891,7 +914,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               c={ct}
               progress={1 - Math.pow(1 - prog, 3)}
               color={col(ct.color || spec.accentPerBeat?.[ct.beat])}
-              transform={`scale(${(0.72 + 0.28 * s) * (0.9 + 0.1 * alive)})`}
+              transform={`translateX(${sceneShift(ct, appearF(ct)).toFixed(2)}px) scale(${(0.72 + 0.28 * s) * (0.9 + 0.1 * alive)})`}
               opacity={s * alive}
               glow={glow}
               dim={dimOf(`c:${ct.id}`, ct.label)}
@@ -924,6 +947,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               alive={alive}
               emphasis={emphasis}
               dim={dimOf(`m:${cm.id}`)}
+              shift={sceneShift(cm, appearF(cm))}
             />
           );
         })}
@@ -2052,8 +2076,9 @@ type CompareBlockProps = {
   alive: number;
   emphasis: (t?: string) => number;
   dim: number;
+  shift: number; // scene push, px
 };
-const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, alive, emphasis, dim }) => {
+const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, alive, emphasis, dim, shift }) => {
   const n = rowF.length;
   const colW = (cm.w - COMPARE.gap) / 2;
   const h = 2 * WIN_BORDER + 2 * COMPARE.padY + COMPARE.head + n * COMPARE.rowH;
@@ -2152,7 +2177,7 @@ const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, 
         height: h,
         display: "flex",
         gap: COMPARE.gap,
-        transform: `scale(${(0.72 + 0.28 * pop) * (0.9 + 0.1 * alive)})`,
+        transform: `translateX(${shift.toFixed(2)}px) scale(${(0.72 + 0.28 * pop) * (0.9 + 0.1 * alive)})`,
         opacity: pop * alive,
       }}
     >
