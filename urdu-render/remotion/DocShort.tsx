@@ -13,11 +13,12 @@ export type CaptionChunk = { text: string; t0: number; t1: number };
 export type DocScene = {
   image?: string;           // public-relative still (Ken Burns)
   video?: string;           // public-relative stock clip (muted, covers frame)
-  headline?: string;        // Nastaliq headline (RTL)
+  headline?: string;        // headline: Nastaliq (RTL) for Urdu text, Archivo for Latin
   era?: string;             // small era chip (e.g. "800 عیسوی — چین")
   start: number;            // seconds
   dur: number;              // seconds
   audio?: string | null;    // narration mp3 (public-relative)
+  voiceMs?: number;         // narration length (build-episode.mjs) — drives the music duck
   captions: CaptionChunk[];
   zoomDir: number;          // +1 zoom in, -1 zoom out
 };
@@ -26,7 +27,14 @@ export type DocProps = {
   totalMs: number;
   fps: number;
   music: string | null;
+  // music volume envelope in SECONDS of the composition (duck.mjs duckKeyframes):
+  // full level alone, dipped under the narration. Absent → the old constant 0.16.
+  musicDuck?: { t: number[]; v: number[] } | null;
 };
+
+// any Arabic-script letter → set in Nastaliq (Urdu), else the Latin display face
+const URDU = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+export const isUrdu = (t: string) => URDU.test(t);
 
 const loadFonts = () => {
   useEffect(() => {
@@ -114,10 +122,19 @@ const Headline: React.FC<{ text: string; era?: string; delaySec?: number }> = ({
           border: "1px solid rgba(253,230,138,0.35)",
         }}>{era}</div>
       ) : null}
-      <div style={{
-        fontFamily: "Archivo, sans-serif", fontSize: vert ? 76 : 110, lineHeight: 1.08,
-        color: "#F8FAFC", textShadow: "0 4px 30px rgba(0,0,0,0.9)", padding: vert ? "0 46px" : "0 80px",
-      }}>{text}</div>
+      {isUrdu(text) ? (
+        // Nastaliq: tall ascenders/deep descenders need a much looser line height, and its
+        // glyphs read large — a smaller size than the Latin caps keeps the same visual weight
+        <div style={{
+          fontFamily: "Nastaliq, Naskh, serif", direction: "rtl", fontSize: vert ? 64 : 92, lineHeight: 1.9,
+          color: "#F8FAFC", textShadow: "0 4px 30px rgba(0,0,0,0.9)", padding: vert ? "0 46px" : "0 80px",
+        }}>{text}</div>
+      ) : (
+        <div style={{
+          fontFamily: "Archivo, sans-serif", fontSize: vert ? 76 : 110, lineHeight: 1.08,
+          color: "#F8FAFC", textShadow: "0 4px 30px rgba(0,0,0,0.9)", padding: vert ? "0 46px" : "0 80px",
+        }}>{text}</div>
+      )}
     </div>
   );
 };
@@ -169,8 +186,17 @@ export const DocShort: React.FC<DocProps> = (props) => {
         </Sequence>
       ))}
       {props.music ? (
-        <Audio src={staticFile(props.music)} loop
-          volume={(f: number) => interpolate(f, [0, 30, durationInFrames - 45, durationInFrames - 2], [0, 0.16, 0.16, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })} />
+        // loopVolumeCurveBehavior="extend": f keeps counting across loop iterations (the
+        // default "repeat" restarts it at 0 each loop — the end fade and the duck envelope
+        // are in composition time)
+        <Audio src={staticFile(props.music)} loop loopVolumeCurveBehavior="extend"
+          volume={(f: number) => {
+            const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+            const edges = interpolate(f, [0, 30, durationInFrames - 45, durationInFrames - 2], [0, 1, 1, 0], clamp);
+            const d = props.musicDuck;
+            const level = d && d.t.length >= 2 && d.t.length === d.v.length ? interpolate(f / fps, d.t, d.v, clamp) : 0.16;
+            return edges * level;
+          }} />
       ) : null}
     </AbsoluteFill>
   );

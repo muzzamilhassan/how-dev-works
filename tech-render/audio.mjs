@@ -2,13 +2,18 @@
 //
 //   audioSettings(spec)                  → { music, sfx }  (spec.audio, default: on for longform)
 //   sfxEvents(spec, beats, fps)          → [{ ms, kind }]  when things appear on screen
+//   beatGapMs / buildTimeline            → narration pacing → beats[].startMs (make.mjs step 3)
+//   bedPlan(spec, beats, durS, names)    → which music bed plays when (hash of spec.id, chapters)
 //   mixGraph({ ... })                    → ffmpeg filtergraph: voice + ducked bed + SFX → [out]
+//   masterLoudness({ input, output })    → two-pass loudnorm to -14 LUFS / -1 dBTP
 //   ffmpegGraph(pre, graphFile, post)    → run ffmpeg with a filtergraph FILE (old + ffmpeg 8 flags)
 //
-// Assets come from make-sfx.mjs (sfx/*.flac, synthesized, committed).
+// Assets come from make-sfx.mjs: SFX = sfx/*.flac (synthesized, committed); music beds =
+// BEDS, synthesized to out/beds/*.wav on first use (bedPlan() below picks them).
 // Levels follow docs/research/2026-09-28-storytelling-retention-research.md (bed ducked under
 // the voice, SFX at 10-20% of voice level), kept on the quiet side because the reference
 // channel is voice-only (docs/research/2026-12-22-cloudxberry-deep-audit.md §6).
+import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
@@ -30,10 +35,56 @@ export function audioSettings(spec) {
   return { music: a.music ?? def, sfx: a.sfx ?? def };
 }
 
+// ---------- narration pacing: the silence after each beat.
+// A fixed gap between independently synthesized sentences sounds metronomic; a narrator
+// breathes longer before a new section and lets a question or a number land. Rules, in
+// priority order, for the gap AFTER beat i (all derived from the spec — no new fields):
+//   next beat starts a chapter (spec.chapters[].beat)          → chapterMs
+//   next beat is an element's end beat (`until`) → exit fade    → exitMs (EXIT_FRAMES must fit)
+//   beat ends with "?"  /  beat reveals a counter or compare    → landMs
+//   otherwise                                                   → spec.gapMs ?? normalMs
+// spec.gapMs still sets the normal gap; the longer rules never go below it. The last beat
+// keeps the normal gap (tailMs covers the ending). make.mjs → buildTimeline() → props.json
+// beats[].startMs, which captions, animation and the SFX timeline all read.
+export const PACING = { normalMs: 300, exitMs: 400, landMs: 500, chapterMs: 800 };
+
+export function beatGapMs(spec, i, P = PACING) {
+  const normal = spec.gapMs ?? P.normalMs;
+  const n = spec.beats?.length ?? 0;
+  if (i >= n - 1) return normal;
+  const next = i + 1;
+  if ((spec.chapters ?? []).some((c) => c.beat === next && next > 0)) return Math.max(normal, P.chapterMs);
+  const exits = ['panels', 'edges', 'statuses', 'counters', 'compares']
+    .some((k) => (spec[k] ?? []).some((el) => el.until === next));
+  if (exits) return Math.max(normal, P.exitMs);
+  const text = String(spec.beats[i]?.text ?? '').trim();
+  const asks = /\?["'\u201D\u2019)\]]*$/.test(text);
+  const reveals = [...(spec.counters ?? []), ...(spec.compares ?? [])].some((el) => el.beat === i);
+  if (asks || reveals) return Math.max(normal, P.landMs);
+  return normal;
+}
+
+// absolute narration timeline from the TTS durations [{i, ms, words}]:
+// lead, then each beat followed by its gap. Returns { beats:[{i,startMs,ms,words}], totalMs }
+export function buildTimeline(spec, dur) {
+  let t = spec.leadMs ?? 300;
+  const beats = dur.map((b) => {
+    const o = { i: b.i, startMs: t, ms: b.ms, words: b.words };
+    t += b.ms + beatGapMs(spec, b.i);
+    return o;
+  });
+  return { beats, totalMs: t };
+}
+
 // ---------- mix levels (dB applied to the -1 dBFS-peak assets) — tuned by measurement on a
 // real edge-tts render (README "Music bed + SFX" has the numbers)
 export const LEVELS = {
   bed: -20, // pad gain before ducking (≈ -32 dB RMS unducked, ≈ 18 dB under the voice while it speaks)
+  // every bed is brought to the original pad's loudness first (make.mjs measures each bed
+  // wav; gain = bedRefLufs - measured), so `bed` means the same level whichever bed plays
+  bedRefLufs: -11,
+  bedXfadeS: 3.0, // equal-power crossfade between beds at a chapter boundary …
+  bedXfadeLeadS: 2.0, // … starting this long before the chapter's first beat (in its pause)
   duck: { threshold: 0.02, ratio: 5, attack: 25, release: 450 }, // extra dip while the voice speaks
   fadeInS: 2.0,
   fadeOutS: 3.0,
@@ -194,13 +245,51 @@ function thin(events, durMs) {
   return kept;
 }
 
+// ---------- music bed plan: which bed plays when.
+// One bed per episode, picked by a hash of spec.id (stable across re-renders, varied across
+// episodes); with chapters, the bed alternates with a second one at each chapter start, so
+// a new section also SOUNDS new. Chapters closer than minSegS to the previous switch keep
+// the current bed (no flip-flopping on short chapters).
+export const BED_PLAN = { minSegS: 20 };
+
+export function hash32(str) {
+  let h = 0x811c9dc5; // FNV-1a
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 0x01000193) >>> 0;
+  return h >>> 0;
+}
+
+export function pickBeds(id, names) {
+  const n = names.length;
+  if (!n) throw new Error('pickBeds: empty bed library');
+  const h = hash32(String(id ?? ''));
+  const a = h % n;
+  const b = n > 1 ? (a + 1 + ((h >>> 8) % (n - 1))) % n : a;
+  return [names[a], names[b]];
+}
+
+// → [{ bed, startS, endS }] covering [0, durS], switching at chapter starts
+export function bedPlan(spec, beats, durS, names, opts = BED_PLAN) {
+  const [a, b] = pickBeds(spec.id, names);
+  const cuts = [];
+  const chapterBeats = [...new Set((spec.chapters ?? []).map((c) => c.beat))].sort((x, y) => x - y);
+  for (const cb of chapterBeats) {
+    if (cb <= 0 || cb >= beats.length) continue;
+    const t = (beats[cb]?.startMs ?? 0) / 1000;
+    const prev = cuts.length ? cuts[cuts.length - 1] : 0;
+    if (t - prev >= opts.minSegS && durS - t >= opts.minSegS) cuts.push(t);
+  }
+  const edges = [0, ...cuts, durS];
+  return edges.slice(1).map((endS, k) => ({ bed: a === b || k % 2 === 0 ? a : b, startS: edges[k], endS }));
+}
+
 // ---------- the mix graph. Inputs (in this order, built by mixInputs):
-//   0 narration wav · [1 pad (looped)] · one input per SFX kind used
+//   0 narration wav · one looped bed input per music segment · one input per SFX kind used
+// music = false | [{ file, startS, endS, gainDb }] (bedPlan segments + their wav + level trim)
 // Output label [out]: stereo 44.1 kHz, exactly durS long (the video's length).
 // (relative paths: make.mjs runs from tech-render/, and absolute ones could carry spaces)
 export function mixInputs({ narration, music, kinds }) {
   const args = ['-i', narration];
-  if (music) args.push('-stream_loop', '-1', '-i', 'sfx/pad.flac');
+  for (const seg of music || []) args.push('-stream_loop', '-1', '-i', seg.file);
   for (const k of kinds) args.push('-i', `sfx/${k}.flac`);
   return args;
 }
@@ -223,15 +312,35 @@ export function mixGraph({ durS, music, events }) {
   g.push(`[0:a]${fmtMono},apad,atrim=0:${dv}${music ? ',asplit=2[voice][key]' : '[voice]'}`);
   let idx = 1;
   if (music) {
+    if (!Array.isArray(music) || !music.length) throw new Error('mixGraph: music must be false or a non-empty segment list');
     const fo = Math.max(0, durS - L.fadeOutS).toFixed(3);
+    const segs = music.map((seg, k) => {
+      // segment k plays [start - lead, end - lead + xf]: its fade-in overlaps the previous
+      // segment's fade-out exactly (qsin in + qsin out = equal power), centred in the pause
+      // before the chapter's first beat
+      const first = k === 0;
+      const last = k === music.length - 1;
+      const x = L.bedXfadeS;
+      const s0 = first ? 0 : Math.max(0, seg.startS - L.bedXfadeLeadS);
+      const s1 = last ? durS : Math.min(durS, seg.endS - L.bedXfadeLeadS + x);
+      const len = Math.max(0.1, s1 - s0);
+      const f = [`[${idx + k}:a]${fmt},atrim=0:${len.toFixed(3)},asetpts=PTS-STARTPTS,volume=${(seg.gainDb ?? 0).toFixed(2)}dB`];
+      if (!first) f.push(`afade=t=in:st=0:d=${x}:curve=qsin`);
+      if (!last) f.push(`afade=t=out:st=${Math.max(0, len - x).toFixed(3)}:d=${x}:curve=qsin`);
+      const ms = Math.round(s0 * 1000);
+      if (ms > 0) f.push(`adelay=${ms}|${ms}`);
+      g.push(`${f.join(',')}[m${k}]`);
+      return `[m${k}]`;
+    });
+    const sum = segs.length > 1 ? `${segs.join('')}amix=inputs=${segs.length}:normalize=0:duration=longest,` : `${segs[0]}`;
     g.push(
-      `[1:a]${fmt},atrim=0:${d},asetpts=PTS-STARTPTS,volume=${L.bed}dB,` +
+      `${sum}${segs.length > 1 ? '' : 'anull,'}atrim=0:${d},asetpts=PTS-STARTPTS,volume=${L.bed}dB,` +
         `afade=t=in:st=0:d=${L.fadeInS},afade=t=out:st=${fo}:d=${L.fadeOutS}[bed]`
     );
     const k = L.duck;
     g.push(`[bed][key]sidechaincompress=threshold=${k.threshold}:ratio=${k.ratio}:attack=${k.attack}:release=${k.release}[bedd]`);
     mixIn.push('[bedd]');
-    idx = 2;
+    idx += music.length;
   }
   const kinds = SFX_KINDS.filter((k) => events.some((e) => e.kind === k));
   for (const k of kinds) {
@@ -249,6 +358,107 @@ export function mixGraph({ durS, music, events }) {
       `alimiter=limit=${L.limit}:level=0:attack=${LIM_S * 1000},atrim=start=${LIM_S},asetpts=PTS-STARTPTS,atrim=0:${d}[out]`
   );
   return { graph: g.join(';\n'), kinds };
+}
+
+// ---------- loudness mastering: two-pass EBU R128 loudnorm to the YouTube reference.
+// YouTube only turns loud uploads DOWN (never quiet ones up), so a -17 LUFS mix plays ~3 LU
+// quieter than everything around it. -14 LUFS / -1 dBTP is the usual target (a convention,
+// not a published YouTube rule — research_notes voice_audio_captions.md §e).
+//   pass 1  measure            loudnorm=…:print_format=json → input_i/tp/lra/thresh
+//   (pre)   only when the gain would push true peaks over the ceiling: volume + alimiter
+//           into a temp wav, measured again — so pass 2 can stay LINEAR (one static gain,
+//           no loudnorm "dynamic mode" pumping on speech)
+//   pass 2  apply              loudnorm=…:measured_*=…:linear=true, resampled to 48 kHz
+// Also used by the Urdu lane (urdu-render/build-episode.mjs) on its rendered mp4s.
+export const LOUDNESS = { I: -14, TP: -1, LRA: 11 };
+const PRELIMIT_MARGIN_DB = 1.0; // sample-peak ceiling sits this far under TP (inter-sample overs)
+const SILENT_LUFS = -60; // quieter than this = nothing to normalise (silent / broken input)
+
+const num = (x) => {
+  const v = parseFloat(x);
+  return Number.isFinite(v) ? v : null;
+};
+
+// loudnorm's JSON block is the LAST {...} in ffmpeg's stderr
+export function parseLoudnorm(stderr) {
+  const m = /\{[^{}]*"input_i"[^{}]*\}/g;
+  const all = String(stderr).match(m);
+  if (!all) throw new Error('loudnorm: no measurement JSON in ffmpeg output');
+  const j = JSON.parse(all[all.length - 1]);
+  return {
+    i: num(j.input_i), tp: num(j.input_tp), lra: num(j.input_lra), thresh: num(j.input_thresh),
+    outI: num(j.output_i), outTp: num(j.output_tp), offset: num(j.target_offset),
+    type: j.normalization_type ?? null,
+  };
+}
+
+const targetArgs = (t) => `I=${t.I}:TP=${t.TP}:LRA=${t.LRA}`;
+export const loudnormMeasureFilter = (t = LOUDNESS) => `loudnorm=${targetArgs(t)}:print_format=json`;
+
+export function loudnormApplyFilter(m, t = LOUDNESS) {
+  const f = (v) => Number(v).toFixed(2);
+  return `loudnorm=${targetArgs(t)}:measured_I=${f(m.i)}:measured_TP=${f(m.tp)}:` +
+    `measured_LRA=${f(m.lra)}:measured_thresh=${f(m.thresh)}:offset=${f(m.offset ?? 0)}:linear=true:print_format=json`;
+}
+
+// what to do with a measured input: the static gain to the target, and whether that gain
+// would push true peaks over TP (→ peak-limit first so pass 2 stays linear)
+export function loudnessPlan(m, t = LOUDNESS) {
+  if (m.i === null || m.i < SILENT_LUFS) return { skip: true, gainDb: 0, prelimit: false };
+  const gainDb = t.I - m.i;
+  const prelimit = m.tp === null || m.tp + gainDb > t.TP;
+  const ceilingDb = t.TP - PRELIMIT_MARGIN_DB;
+  return { skip: false, gainDb, prelimit, ceilingDb, ceiling: Math.pow(10, ceilingDb / 20) };
+}
+
+// volume + lookahead limiter, delay-compensated the same way as mixGraph (pad 5 ms, cut 5 ms)
+export function prelimitFilter(plan) {
+  return `volume=${plan.gainDb.toFixed(2)}dB,apad=pad_dur=0.005,` +
+    `alimiter=limit=${plan.ceiling.toFixed(4)}:level=0:attack=5:release=60,atrim=start=0.005,asetpts=PTS-STARTPTS`;
+}
+
+// run ffmpeg (no shell: the graphs are plain argv here) and return stderr
+function ffRun(ffmpeg, args) {
+  const r = spawnSync(ffmpeg, ['-hide_banner', '-nostats', '-y', ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  if (r.status !== 0) throw new Error(`ffmpeg failed (${r.status}): ${args.join(' ')}\n${(r.stderr || r.error || '').toString().slice(-1500)}`);
+  return r.stderr;
+}
+
+export const measureLoudness = (ffmpeg, input, t = LOUDNESS) =>
+  parseLoudnorm(ffRun(ffmpeg, ['-i', input, '-map', '0:a:0', '-af', loudnormMeasureFilter(t), '-f', 'null', '-']));
+
+// input: wav or mp4 (first audio stream). video:true → copy the input's video stream and
+// encode AAC (an mp4 output); otherwise a 48 kHz 16-bit wav. Returns { before, after, plan }.
+export function masterLoudness({ input, output, ffmpeg = 'ffmpeg', video = false, target = LOUDNESS, tmp, log = console.log }) {
+  const before = measureLoudness(ffmpeg, input, target);
+  const plan = loudnessPlan(before, target);
+  const enc = video
+    ? ['-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart']
+    : ['-c:a', 'pcm_s16le'];
+  if (plan.skip) {
+    log(`[loudness] input ${before.i} LUFS — silent, left as is`);
+    ffRun(ffmpeg, ['-i', input, ...(video ? ['-map', '0:v:0', '-map', '0:a:0', '-c', 'copy'] : ['-map', '0:a:0', '-c:a', 'pcm_s16le']), output]);
+    return { before, after: before, plan };
+  }
+  let src = input;
+  let m = before;
+  const tmpWav = tmp || `${output}.prelimit.wav`;
+  if (plan.prelimit) {
+    ffRun(ffmpeg, ['-i', input, '-map', '0:a:0', '-af', prelimitFilter(plan), '-c:a', 'pcm_f32le', tmpWav]);
+    src = tmpWav;
+    m = measureLoudness(ffmpeg, tmpWav, target);
+  }
+  // video comes from the ORIGINAL input (stream 0), audio from src (stream 1 when prelimited)
+  const ins = video && src !== input ? ['-i', input, '-i', src] : ['-i', src];
+  const aIdx = ins.length / 2 - 1;
+  const p2 = parseLoudnorm(ffRun(ffmpeg, [...ins, ...(video ? ['-map', '0:v:0'] : []), '-map', `${aIdx}:a:0`, '-af', loudnormApplyFilter(m, target),
+    '-ar', '48000', ...enc, output]));
+  if (src !== input) fs.rmSync(src, { force: true });
+  const after = measureLoudness(ffmpeg, output, target);
+  log(`[loudness] in ${before.i} LUFS / ${before.tp} dBTP / LRA ${before.lra} → out ${after.i} LUFS / ` +
+    `${after.tp} dBTP / LRA ${after.lra} (target ${target.I} LUFS, ${target.TP} dBTP; ` +
+    `${plan.prelimit ? `peak-limited at ${plan.ceilingDb} dBFS first, ` : ''}${p2.type ?? '?'} pass 2)`);
+  return { before, after, plan, pass2: p2 };
 }
 
 // ---------- ffmpeg with a filtergraph FILE (never argv: on Windows shell:true would parse "|").

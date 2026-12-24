@@ -17,6 +17,28 @@ node make.mjs specs/2026-10-05-btree.json --render   # + muted render + premix/m
 Render flags that matter (env): `CONCURRENCY` (default 1 — raise on a runner
 with free RAM), plus the Robustness Law baked in: **muted jpeg render +
 ffmpeg premix/mux** — the audio mix never runs inside the browser.
+Picture quality is explicit: `--jpeg-quality=95` (Remotion's default 80 rings around
+the thin borders, small mono text and glows on the dark UI) and H.264 `--crf=17`
+(default 18); override with `JPEG_QUALITY` / `CRF`. The mux copies this video stream,
+so it is the final picture YouTube receives. `LOUDNORM=off` skips the loudness master.
+
+## Narration pacing (`beatGapMs()` in `audio.mjs`)
+
+The silence after each beat is no longer a fixed 350 ms: a narrator breathes longer
+before a new section and lets a question or a number land. Derived from the spec (no
+new fields), first match wins:
+
+| after beat *i* … | gap |
+|---|---|
+| beat *i+1* starts a chapter (`chapters[].beat`) | 800 ms |
+| beat *i+1* is an element's `until` (exit fade must fit — EXIT_FRAMES = 10) | 400 ms |
+| beat *i* ends with `?`, or reveals a counter / compare | 500 ms |
+| otherwise | `spec.gapMs` ?? 300 ms |
+
+`spec.gapMs` still sets the normal gap (the long rules never go below it). Captions,
+animation, SFX and the narration premix all read the same `beats[].startMs` from
+`buildTimeline()`, so they stay in sync. Episode length barely moves (SSH spec: 30.9 s of
+gaps vs 31.5 s fixed). make.mjs logs the gap histogram.
 
 ## Music bed + SFX (`audio.mjs`, `make-sfx.mjs`, `sfx/`)
 
@@ -34,8 +56,31 @@ Both off → the narration wav is muxed exactly as before (same files, same comm
   lavfi `aevalsrc` + a seeded `anoisesrc`; no samples, no licences). Committed, so a
   render never regenerates them; re-run the script only to change a sound. `pop`
   (element appears), `whoosh` (chapter change), `tick` (typing reaches a new line),
-  `chime` (status badge / outro), `pad` (24 s stereo loop, seamless by construction —
-  every frequency is a whole number of cycles per loop).
+  `chime` (status badge / outro).
+- **Music beds** — `BEDS` in `make-sfx.mjs`: 7 calm loops, all procedurally synthesized
+  in plain JS (licence-clean), seamless by construction (every frequency a whole number
+  of cycles per loop, every envelope periodic), content mostly under ~600 Hz:
+
+  | bed | key / progression | loop | texture |
+  |---|---|---|---|
+  | `drift` | Dmaj9 ⇄ Bm9 | 24 s | the original pad (same math) |
+  | `harbor` | Cmaj9 – Am9 – Fmaj9 – G6/9 | 32 s | slow walk, no rhythm |
+  | `lantern` | Am9 – Fmaj7 – Cmaj7 – Em7 | 32 s | soft eighth-note arpeggio (60 bpm feel) |
+  | `orbit` | Ebmaj9 ⇄ Abmaj7 (lydian) | 24 s | wide detune, slow upper-partial swell |
+  | `circuit` | Gm9 – Ebmaj7 – Bbmaj7 – Fsus2 | 32 s | root heartbeat at 75 bpm |
+  | `dawn` | Fadd9 – Dm7 – Bbmaj7 – Csus4 | 32 s | sparse pentatonic bells |
+  | `still` | D open fifths, F#4 ⇄ B3 colour | 24 s | minimal drone |
+
+  Not committed: `ensureBed()` synthesizes a bed into `out/beds/<name>-<hash>.wav` the
+  first time a render needs it (~1–2.5 s; the hash covers the definition, so an edit never
+  reuses a stale wav). `node make-sfx.mjs --beds` writes all of them to listen to.
+  **Which bed** — `bedPlan()` in `audio.mjs`: an FNV-1a hash of `spec.id` picks bed A and a
+  different bed B (stable across re-renders, spread across episodes); with chapters the bed
+  alternates A/B at each chapter start (skipped when < 20 s from the previous switch or
+  the end), with a 3 s equal-power (`qsin`) crossfade starting 2 s before the chapter's
+  first beat — i.e. inside the 800 ms chapter pause and the whoosh. Each bed is trimmed
+  to the old pad's loudness (`LEVELS.bedRefLufs`, measured with loudnorm at mix time), so
+  `LEVELS.bed` means the same level whichever bed plays; ducking is unchanged.
 - **When** — `sfxEvents()` mirrors the composition's timing rules (beat start,
   `atWord`, `STAGGER_FRAMES`, status landing, window typing span, takeaways, outro,
   chapter starts; without chapters, a headline swap that changes the accent colour).
@@ -53,6 +98,19 @@ Both off → the narration wav is muxed exactly as before (same files, same comm
   filters only (`sidechaincompress`, `amix`, `adelay`, `afade`, `pan`, `alimiter`) —
   works on the runner's apt ffmpeg; the `-filter_complex_script` → `-/filter_complex`
   (ffmpeg 8+) fallback applies to this pass too.
+- **Loudness master** (`masterLoudness()` in `audio.mjs`) — the soundtrack (mix, or the
+  bare narration when both layers are off) is mastered to **-14 LUFS integrated, -1 dBTP**
+  with a two-pass `loudnorm` before the mux (YouTube turns loud uploads down but never
+  quiet ones up; -17 LUFS played ~3 LU quieter than its neighbours). Pass 1 measures;
+  if the static gain would push true peaks past -1 dBTP, a `volume` + `alimiter` at
+  -2 dBFS runs first (delay-compensated) and is measured again, so pass 2 stays
+  **linear** (one static gain, no loudnorm dynamic-mode pumping); output 48 kHz. The log
+  prints input → output LUFS/dBTP/LRA, then the final mp4's loudness after AAC.
+  `LOUDNORM=off` skips it. The Urdu lane uses the same function on its rendered mp4s.
+  Measured on the 6-beat fixture (real edge-tts, bed + SFX on): mix -16.5 LUFS /
+  -1.8 dBTP → master -14.0 LUFS / -1.8 dBTP (linear).
+- **Audio only** — `node make.mjs specs/<id>.json --audio-only` runs TTS + premix + mix +
+  master and stops at `out/<id>-master.wav` (no Remotion render) — for tuning the mix.
 
 ## Spec format (see check-spec.mjs for the enforced rules)
 

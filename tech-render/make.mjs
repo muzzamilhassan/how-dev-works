@@ -1,6 +1,8 @@
 // tech-render make — one command per episode:
 //   node make.mjs specs/<id>.json            → TTS + timeline + shape-check → props.json
 //   node make.mjs specs/<id>.json --render   → + muted Remotion render + ffmpeg premix/mux → out/<id>.mp4
+//   node make.mjs specs/<id>.json --audio-only → TTS + premix + music/SFX + loudness master
+//                                                → out/<id>-master.wav (no video; for tuning the mix)
 //
 // Why muted render + manual mux: Remotion's audio mixer needs more RAM than a busy
 // dev machine (or a shared runner) can spare; silent jpeg render at low concurrency
@@ -8,12 +10,16 @@
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
-import { audioSettings, sfxEvents, durationFrames, mixInputs, mixGraph, ffmpegGraph } from './audio.mjs';
+import {
+  audioSettings, sfxEvents, durationFrames, mixInputs, mixGraph, ffmpegGraph, masterLoudness, measureLoudness, LOUDNESS, buildTimeline, bedPlan, LEVELS,
+} from './audio.mjs';
+import { BED_NAMES, ensureBed } from './make-sfx.mjs';
 
 const specFile = process.argv[2];
-const RENDER = process.argv.includes('--render');
+const AUDIO_ONLY = process.argv.includes('--audio-only');
+const RENDER = process.argv.includes('--render') || AUDIO_ONLY;
 if (!specFile || !fs.existsSync(specFile)) {
-  console.error('usage: node make.mjs specs/<id>.json [--render]');
+  console.error('usage: node make.mjs specs/<id>.json [--render | --audio-only]');
   process.exit(1);
 }
 const spec = JSON.parse(fs.readFileSync(specFile, 'utf8'));
@@ -39,16 +45,15 @@ run('python', ['tts/tts.py', 'public/tts'], {
   env: { ...process.env, TTS_VOICE: spec.voice || 'en-US-GuyNeural', TTS_RATE: spec.rate || '+6%' },
 });
 
-// 3. absolute timeline: lead + cumsum(ms + gap)
+// 3. absolute timeline: lead + cumsum(ms + gap) — the gap after each beat follows the
+// pacing rules in audio.mjs beatGapMs() (longer before a chapter, after a question/reveal).
+// Captions, animation, SFX and the narration premix all read these startMs.
 const dur = JSON.parse(fs.readFileSync('public/tts/tts-durations.json', 'utf8'));
-let t = spec.leadMs ?? 300;
-const beats = dur.map((b) => {
-  const o = { i: b.i, startMs: t, ms: b.ms, words: b.words };
-  t += b.ms + (spec.gapMs ?? 350);
-  return o;
-});
+const { beats, totalMs: t } = buildTimeline(spec, dur);
 fs.writeFileSync('props.json', JSON.stringify({ spec, beats, totalMs: t, fps: spec.fps || 30 }, null, 2));
-console.log(`[make] props.json: ${beats.length} beats, total ${(t / 1000).toFixed(1)}s`);
+const gaps = beats.slice(1).map((b, k) => b.startMs - beats[k].startMs - beats[k].ms);
+const hist = [...new Set(gaps)].sort((a, b) => a - b).map((g) => `${gaps.filter((x) => x === g).length}×${g}`).join(' ');
+console.log(`[make] props.json: ${beats.length} beats, total ${(t / 1000).toFixed(1)}s (gaps ms: ${hist || '-'})`);
 
 // 4. shape-check — bad spec never reaches the renderer
 run('node', ['check-spec.mjs', specFile]);
@@ -58,13 +63,20 @@ if (!RENDER) {
   process.exit(0);
 }
 
-// 5. muted render — jpeg intermediates + low concurrency = robust under memory pressure
+// 5. muted render — jpeg intermediates + low concurrency = robust under memory pressure.
+// Quality is explicit: Remotion's defaults are jpeg 80 (ringing around thin 1.5 px borders,
+// small mono text and glows on the flat dark UI) and H.264 CRF 18. JPEG_QUALITY / CRF env
+// override. The mux below copies this video stream as-is, so this is the final picture.
 const port = 4700 + Math.floor(Math.random() * 90);
 const conc = process.env.CONCURRENCY || '1';
+const jpegQ = process.env.JPEG_QUALITY || '95';
+const crf = process.env.CRF || '17';
 const silent = `out/${spec.id}-silent.mp4`;
-run('npx', [
+fs.mkdirSync('out', { recursive: true });
+if (!AUDIO_ONLY) run('npx', [
   'remotion', 'render', 'remotion/index.ts', 'DiagramExplainer', silent,
   '--props=props.json', `--port=${port}`, `--concurrency=${conc}`, '--image-format=jpeg', '--muted',
+  `--jpeg-quality=${jpegQ}`, `--crf=${crf}`,
 ]);
 
 // 6. premix narration at exact beat offsets, then mux.
@@ -101,20 +113,49 @@ if (AUDIO.music || AUDIO.sfx) {
   const fps = spec.fps || 30;
   const durS = durationFrames(spec, t, fps) / fps;
   const events = AUDIO.sfx ? sfxEvents(spec, beats, fps, t) : [];
-  const { graph, kinds } = mixGraph({ durS, music: AUDIO.music, events });
+  // music: the episode's bed(s) — hash-picked, switching at chapter starts — each one
+  // synthesized once into out/beds/ and trimmed to the reference loudness
+  let music = false;
+  if (AUDIO.music) {
+    const lufs = new Map();
+    music = bedPlan(spec, beats, durS, BED_NAMES).map((seg) => {
+      const file = ensureBed(seg.bed);
+      if (!lufs.has(file)) lufs.set(file, measureLoudness('ffmpeg', file).i ?? LEVELS.bedRefLufs);
+      return { ...seg, file, gainDb: LEVELS.bedRefLufs - lufs.get(file) };
+    });
+    console.log(`[make] music: ${music.map((m) => `${m.bed}@${m.startS.toFixed(0)}s`).join(' → ')}`);
+  }
+  const { graph, kinds } = mixGraph({ durS, music, events });
   const mfx = `out/${spec.id}-mixfx.txt`;
   fs.writeFileSync(mfx, graph);
   soundtrack = `out/${spec.id}-mix.wav`;
   const count = (k) => events.filter((e) => e.kind === k).length;
   console.log(`[make] audio: music ${AUDIO.music ? 'on' : 'off'} · sfx ${events.length} cues` +
     (events.length ? ` (${kinds.map((k) => `${count(k)} ${k}`).join(', ')})` : ''));
-  if (!ffmpegGraph(mixInputs({ narration, music: AUDIO.music, kinds }), mfx, ['-map', '[out]', '-ar', '44100', soundtrack])) {
+  if (!ffmpegGraph(mixInputs({ narration, music, kinds }), mfx, ['-map', '[out]', '-ar', '44100', soundtrack])) {
     console.error('[make] FAILED: music/SFX mix');
     process.exit(1);
   }
 }
+// 8. loudness master: two-pass loudnorm to -14 LUFS / -1 dBTP (audio.mjs masterLoudness) —
+// YouTube turns loud uploads down but never quiet ones up. LOUDNORM=off skips it.
+if (process.env.LOUDNORM !== 'off') {
+  const master = `out/${spec.id}-master.wav`;
+  masterLoudness({ input: soundtrack, output: master, log: (m) => console.log(`[make] ${m}`) });
+  soundtrack = master;
+}
+if (AUDIO_ONLY) {
+  console.log(`[make] DONE (audio only) ${soundtrack}`);
+  process.exit(0);
+}
 const final = `out/${spec.id}.mp4`;
 run('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', soundtrack,
-  '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', final]);
+  '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', final]);
+try {
+  const m = measureLoudness('ffmpeg', final);
+  console.log(`[make] final mp4 audio: ${m.i} LUFS, ${m.tp} dBTP, LRA ${m.lra} (target ${LOUDNESS.I} LUFS)`);
+} catch (e) {
+  console.log(`[make] (could not measure final loudness: ${e.message.split('\n')[0]})`);
+}
 const durOut = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', final], { encoding: 'utf8' });
 console.log(`[make] DONE ${final} (${(parseFloat(durOut.stdout) || 0).toFixed(1)}s)`);

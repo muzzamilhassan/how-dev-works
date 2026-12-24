@@ -7,11 +7,15 @@
 //           (legacy: { start, end } in absolute timeline seconds; check-episode.mjs validates)
 // Pipeline: TTS (python tts.py, edge-tts) → clips (fetch-clips.mjs --script, Pexels/Pixabay)
 //           → props.json → `npx remotion render DocShort` (concurrency 1 — parallel
-//           OffthreadVideo extraction races to black frames).
+//           OffthreadVideo extraction races to black frames) → two-pass loudnorm on each
+//           rendered mp4 (-14 LUFS / -1 dBTP, video stream copied; LOUDNORM=off skips it).
 import fs from 'fs';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'node:url';
+// shared with the tech lane: two-pass EBU R128 loudnorm (no npm deps, plain ffmpeg)
+import { masterLoudness } from '../tech-render/audio.mjs';
+import { duckKeyframes } from './duck.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(HERE, 'public');
@@ -20,6 +24,20 @@ const argVal = (name, def) => {
   return (i !== -1 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--')) ? process.argv[i + 1] : def;
 };
 const log = (m) => console.log('[episode] ' + m);
+// Remotion mixes voice + ducked music into the mp4; YouTube never turns a quiet upload UP,
+// so master each rendered file to -14 LUFS in place (audio re-encoded, video copied)
+const FFMPEG = process.env.FFMPEG || 'ffmpeg';
+const master = (file) => {
+  if (process.env.LOUDNORM === 'off') return;
+  const tmp = file.replace(/\.mp4$/i, '') + '.loud.mp4';
+  try {
+    masterLoudness({ input: file, output: tmp, ffmpeg: FFMPEG, video: true, log });
+  } catch (e) {
+    console.error('FAIL: loudness master of ' + file + ': ' + e.message);
+    process.exit(1);
+  }
+  fs.renameSync(tmp, file);
+};
 
 const scriptPath = argVal('script');
 if (!scriptPath || !fs.existsSync(scriptPath)) { console.error('FAIL: --script <file> required'); process.exit(1); }
@@ -80,6 +98,7 @@ S.phrases.forEach((p, i) => {
     headline: p.headline || '', era: p.era || '',
     dur: Math.round(dur * 100) / 100,
     audio: 'audio-' + slug + '/beat-' + String(i + 1).padStart(2, '0') + '.mp3',
+    voiceMs: ms, // narration length — the music ducks under it (duck.mjs)
     captions: chunkCaptions(p.text, ms, byI.get(i + 1)?.words),
     zoomDir: p.zoom || (i % 2 === 0 ? 1 : -1),
   });
@@ -96,6 +115,7 @@ log('timeline: ' + scenes.length + ' scenes, ' + totalS + 's, avg cut ' + Math.r
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(path.join(PUB, 'props-' + slug + '.json'), JSON.stringify({
   scenes, totalMs: totalS * 1000, fps: 30, music: 'audio/music.mp3',
+  musicDuck: duckKeyframes(scenes), // volume envelope: 0.16 alone, ~-10 dB under the voice
 }, null, 2));
 const spawnOpts = { stdio: 'inherit', shell: process.platform === 'win32', cwd: HERE };
 const propsFile = path.join(PUB, 'props-' + slug + '.json');
@@ -106,6 +126,7 @@ if (ensure.status !== 0) { console.error('FAIL: browser ensure'); process.exit(1
 const r = spawnSync('npx', ['remotion', 'render', 'remotion/index.ts', 'DocWide', OUT,
   `--props=${propsFile}`, '--concurrency=1', '--timeout=240000', '--port=3495', '--crf=21'], spawnOpts);
 if (r.status !== 0) { console.error('FAIL: render'); process.exit(1); }
+master(OUT);
 // Promo Shorts stay VERTICAL 9:16 for the Shorts feed — a landscape master
 // can't be ffmpeg-cut into 9:16, so re-render each short natively from the
 // same timeline via the DocShort composition (--frames keeps absolute audio).
@@ -130,5 +151,6 @@ for (const [n, sh] of spans.entries()) {
   const rs = spawnSync('npx', ['remotion', 'render', 'remotion/index.ts', 'DocShort', out,
     `--props=${propsFile}`, `--frames=${a}-${b}`, '--concurrency=1', '--timeout=240000', '--port=3495', '--crf=21'], spawnOpts);
   if (rs.status !== 0) { console.error('FAIL: short render ' + (n + 1)); process.exit(1); }
+  master(out);
 }
 log('DONE: ' + OUT + ' (' + (fs.statSync(OUT).size / 1048576).toFixed(1) + ' MB, ' + totalS + 's, voice ' + VOICE + ')');
