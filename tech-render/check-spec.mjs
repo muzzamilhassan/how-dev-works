@@ -464,6 +464,45 @@ const cmpIds = new Set();
   }
 }
 
+// pacing (scene mode): the picture must keep up with the narration. Two failure modes seen in
+// AI specs: a scene that narrates over an empty canvas, and one diagram left unchanged for
+// minutes while the voice moves on. Headline swaps and agenda badges don't count — only content.
+// Messages start with "scene"/"pacing" (never "chapters[i]") so the repair loop treats them as
+// whole-spec problems: the next attempt rewrites with them as lessons, no item patching.
+const SCENE_FIRST_CONTENT = 2;   // a scene shows content within its first 3 beats (start + 2)
+const MAX_STILL_BEATS = 8;       // something new appears at least every 8 beats (~35 s)
+if (spec.scenes === true && nBeats >= 2) {
+  const beatsOf = (keys) => keys.flatMap((k) => (spec[k] || []).map((e) => e?.beat));
+  const takeaways = (spec.takeaways || []).length ? [spec.takeawaysBeat] : [];
+  const valid = (list) => new Set(list.filter((b) => Number.isInteger(b) && b >= 0 && b < nBeats));
+  // anything new on screen (pacing) vs. what can open a scene (a whole card, not an arrow or label)
+  const contentAt = valid([...beatsOf(['panels', 'edges', 'counters', 'statuses', 'compares']), ...takeaways]);
+  const sceneShows = valid([...beatsOf(['panels', 'compares']), ...takeaways, spec.hook?.beat]);
+
+  const starts = (spec.chapters || []).map((c) => c?.beat).filter((b) => Number.isInteger(b));
+  starts.forEach((s0, i) => {
+    const end = i + 1 < starts.length ? starts[i + 1] : nBeats;
+    const last = Math.min(s0 + SCENE_FIRST_CONTENT, end - 1);
+    let ok = false;
+    for (let b = s0; b <= last; b++) if (sceneShows.has(b)) { ok = true; break; }
+    if (!ok) {
+      const label = spec.chapters[i]?.label || `#${i + 1}`;
+      errors.push(`scene "${label}" (beats ${s0}–${end - 1}): no panel, compare or takeaways card in its first ${SCENE_FIRST_CONTENT + 1} beats — the narration plays over an empty canvas. Open every scene with a panel the narration names.`);
+    }
+  });
+
+  const beats = [...contentAt].sort((a, b) => a - b);
+  let prev = beats.length ? beats[0] : 0;
+  const stills = [];
+  for (const b of [...beats.slice(1), nBeats - 1]) {
+    if (b - prev > MAX_STILL_BEATS) stills.push(`${prev}–${b}`);
+    prev = Math.max(prev, b);
+  }
+  if (stills.length) {
+    errors.push(`pacing: nothing new appears on screen for more than ${MAX_STILL_BEATS} beats at beats ${stills.join(', ')} — add a panel, edge, status or counter every few beats, and give a long mechanism its own scenes instead of narrating over one finished diagram.`);
+  }
+}
+
 for (const w of warns) console.log('[check] WARN: ' + w);
 if (errors.length) {
   for (const e of errors) console.error('[check] ERROR: ' + e);

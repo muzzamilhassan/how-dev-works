@@ -29,7 +29,8 @@ const panel = (s, id) => s.panels.find((p) => p.id === id);
 
 test('every spec in tech-render/specs/index.json passes', () => {
   const index = readJson(path.join(RENDER, 'specs', 'index.json'));
-  const files = index.specs.map((e) => e.file).filter((f) => fs.existsSync(path.join(RENDER, f)));
+  // status "rejected" = kept for the record, failed a later rule, never picked for render
+  const files = index.specs.filter((e) => e.status !== 'rejected').map((e) => e.file).filter((f) => fs.existsSync(path.join(RENDER, f)));
   assert.ok(files.length > 0, 'no committed specs found');
   for (const f of files) {
     const r = runNode(CHECK, [f], { cwd: RENDER });
@@ -65,6 +66,10 @@ const FAILURES = [
   ['unknown color', (s) => { panel(s, 'db').color = 'teal'; }, /color "teal" not in/],
   ['panel overflows the frame', (s) => { panel(s, 'db').x = 1800; }, /x\+w=2040 overflows width/],
   ['panel covers the captions', (s) => { panel(s, 'term').y = 820; }, /panels\[2\]\(term\): y\+h=980 enters the caption band .* keep y\+h ≤ 940/],
+  ['scene opens on an empty canvas', (s) => { s.chapters[1].beat = 2; panel(s, 'term').beat = 5; }, /scene "THE PROOF" \(beats 2–5\): no panel, compare or takeaways card in its first 3 beats/],
+  ['nothing new on screen for too long', (s) => {
+    for (let k = 0; k < 10; k++) { s.beats.push({ i: s.beats.length, text: 'The order row waits on disk while the lock is held.' }); s.accentPerBeat?.push(s.accentPerBeat.at(-1)); }
+  }, /pacing: nothing new appears on screen for more than 8 beats at beats 5–15/],
   ['duplicate panel id', (s) => { panel(s, 'db').id = 'api'; s.statuses = []; s.edges = []; }, /duplicate id/],
 ];
 

@@ -85,6 +85,10 @@ HOUSE LAW (from channel research — never violate):
   LAYOUT LAW: left third = the outside world/client/table; center-right = the mechanism built chapter by chapter;
   chips/facts go far right (x 1580-1820). NOTHING below y=920 (captions live there).
   Panels pop on the beat where narration names them — panel.beat must match the sentence that introduces it.
+  PACING LAW (scenes:true, checked): EVERY chapter — problem, why-it-matters and recap included — opens with a
+  panel or compare within its first 3 beats; the canvas is never empty while the narrator talks. Something new
+  (panel, edge, status, counter) appears at least every 8 beats: a long mechanism is split into several
+  chapters of 8-15 beats each, never one diagram narrated for 40 beats.
 - atWord: a panel/edge/status pops as the narrator NAMES it: atWord = 0-based index of the naming word in that
   beat's text, counting whitespace-separated words (beat "Without an index, the database scans the whole table."
   → panel TABLE HEAP atWord 8 ("table."), edge "scan" atWord 5). Give atWord to every element whose name or action
