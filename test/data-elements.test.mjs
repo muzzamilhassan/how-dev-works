@@ -279,3 +279,16 @@ test('an edge can attach to a data panel border', () => {
   assert.equal(r.code, 0, r.out);
   assert.ok(!/e-arr-tbl.*touches no panel/.test(r.out));
 });
+
+test('layout v2: a status pill on a data panel that shows step notes is a collision (same corner)', async () => {
+  const { runNode, tmpDir, writeJson } = await import('./helpers.mjs');
+  const pathM = (await import('node:path')).default;
+  const s = JSON.parse((await import('node:fs')).default.readFileSync(pathM.join(ROOT, 'test', 'fixtures', 'spec-data.json'), 'utf8'));
+  s.layoutVersion = 2;
+  const p = s.panels.find((q) => ['table', 'array', 'tree', 'bars'].includes(q.kind) && (q.steps || []).some((st) => st.note));
+  const noted = p.steps.find((st) => st.note);
+  s.statuses = [...(s.statuses || []), { panel: p.id, beat: noted.beat, t: 'HOT', tone: 'info' }];
+  const dir = tmpDir('hdw-pillnote-'); const file = pathM.join(dir, 's.json'); writeJson(file, s);
+  const r = runNode(pathM.join(ROOT, 'tech-render', 'check-spec.mjs'), [file], { cwd: pathM.join(ROOT, 'tech-render') });
+  assert.match(r.out, new RegExp(`statuses\\[\\d+\\]: pill "HOT" on ${p.kind} panel ${p.id} covers its step note`));
+});

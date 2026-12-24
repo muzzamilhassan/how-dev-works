@@ -646,6 +646,9 @@ const boxes = [
     const pill = { x: p.x + p.w + STATUS.gapX - pw, y: p.y - STATUS.rise, w: pw, h: ph, beat: from, until: to };
     const hit = listHits(pill, (b) => b.what === 'panel' && b.id === p.id);
     if (hit.length) vis.push(`statuses[${i}]: pill "${s.t}" (${pw}x${ph}, over the top-right corner of ${p.id} at x ${pill.x}–${pill.x + pw}, y ${pill.y}–${pill.y + ph}) covers ${hit.join(', ')} while both are on screen — shorten t, put it on another panel, or drop it`);
+    // data panels (table/array/tree/bars) show their step notes in the same top-right corner
+    if (DATA_KINDS.includes(p.kind) && (p.steps || []).some((st) => st && st.note && Number.isInteger(st.beat) && st.beat < to && (st.beat >= from || (p.steps || []).every((o) => !(o && Number.isInteger(o.beat) && o.beat > st.beat && o.beat <= from)))))
+      vis.push(`statuses[${i}]: pill "${s.t}" on ${p.kind} panel ${p.id} covers its step note (both sit in the top-right corner) while both are on screen — put the status on another panel, drop it, or drop the step notes`);
   });
 }
 

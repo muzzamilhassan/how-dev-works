@@ -6,7 +6,8 @@ import { DATA_KINDS, DATA_LIMITS, dataPanelSize, treeProblems } from '../src/ele
 
 export { DATA_KINDS };
 
-const BASE_KEYS = ['id', 'kind', 'title', 'x', 'y', 'w', 'h', 'beat', 'atWord', 'color', 'until', 'keep'];
+// "auto" = layout.mjs bookkeeping (the fields it filled in), so a re-run can strip and re-place them
+const BASE_KEYS = ['id', 'kind', 'title', 'x', 'y', 'w', 'h', 'beat', 'atWord', 'color', 'until', 'keep', 'auto'];
 const KIND_KEYS = {
   table: ['columns', 'rows', 'steps'],
   array: ['cells', 'steps'],

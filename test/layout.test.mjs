@@ -304,3 +304,13 @@ test('write-spec: an auto edge timed before its panel is fixed by autoRepair, no
   assert.equal(requests, 1);
   assert.equal(saved.edges[3].beat, 4);
 });
+
+test('auto-laid code and data panels pass check-spec (the "auto" bookkeeping field is allowed on every kind)', () => {
+  const s = readJson(path.join(ROOT, 'test', 'fixtures', 'spec-data.json'));
+  for (const p of s.panels) if (['table', 'array', 'tree', 'bars'].includes(p.kind)) { delete p.x; delete p.y; delete p.w; delete p.h; }
+  const laid = layoutSpec(s);
+  const auto = laid.panels.filter((p) => Array.isArray(p.auto) && p.auto.length);
+  assert.ok(auto.some((p) => ['table', 'array', 'tree', 'bars'].includes(p.kind)), 'layout placed the data panels');
+  const r = check(laid);
+  assert.doesNotMatch(r.out, /does not belong/, r.out);
+});
