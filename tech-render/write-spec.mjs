@@ -10,6 +10,7 @@ import { spawnSync } from 'child_process';
 import https from 'https';
 import { UNIVERSE_PROMPT } from './universe.mjs';
 import { parseCheckErrors, buildRepairPrompt, applyRepair, splitGlobal, wordsNeeded, buildExtendPrompt, applyExtend, MAX_EXTEND_SEC } from './repair-spec.mjs';
+import { buildOutlineMessages, buildChapterMessages, validateOutline, validateChapter, mergeChapters, chaptersForErrors } from './chapter-spec.mjs';
 
 const arg = (name, def) => {
   const i = process.argv.indexOf('--' + name);
@@ -329,53 +330,54 @@ function runCheck(s) {
   return { ok: chk.status === 0, out: (chk.stderr || '') + (chk.stdout || ''), stdout: chk.stdout || '' };
 }
 
-// ---------- main: up to 3 fresh generations; each gets up to 3 targeted repair rounds
+// ---------- main: up to 3 fresh generations; each gets up to 3 targeted repair rounds.
+// Longform specs that still fail fall back to chapter-by-chapter writing (chapter-spec.mjs);
+// SPEC_MODE=chapters goes there directly.
 const GENERATIONS = 3;
 const REPAIR_ROUNDS = 3;
+const CHAPTER_ROUNDS = 2;   // chapter mode: rewrite the chapters a pacing/scene error points at, twice at most
 const specPath = outArg || path.join('specs', `${today}-${slug(topic)}.json`);
+const specId = path.basename(specPath, '.json');
+const SYSTEM = 'You are a senior engineer + YouTube scriptwriter for a diagram-animation channel.\n' + STYLE_RULES + '\n' + UNIVERSE_PROMPT;
+// chapter requests need the element field lists, but not the whole-spec shape around them:
+// cut the statuses … compares lines out of SCHEMA_RULES (hook/badges/headlines come from the outline)
+const ELEMENT_SHAPES = (() => {
+  const ls = SCHEMA_RULES.split(/\r?\n/);
+  const from = ls.findIndex((l) => l.trimStart().startsWith('"statuses"'));
+  const panels = ls.findIndex((l) => l.trimStart().startsWith('"panels"'));
+  const to = ls.findIndex((l) => l.trimStart().startsWith('"takeaways"'));
+  return 'ELEMENT SHAPES (exact fields):\n' + [ls[from], ...ls.slice(panels, to)].join('\n');
+})();
 let spec = null;
 let lessons = '';
-for (let attempt = 0; attempt < GENERATIONS && !spec; attempt++) {
-  process.stdout.write(`[write-spec] generating (attempt ${attempt + 1})...\n`);
-  let raw, cand;
-  try {
-    raw = await generate(topic, lessons);
-  } catch (e) {
-    // a provider/API failure is not the model's fault — don't turn it into a "lesson"
-    console.error('[write-spec] model call failed: ' + String(e.message).slice(0, 300));
-    continue;
-  }
-  try {
-    cand = parseJSONLoose(raw);
-  } catch (e) {
-    lessons = '- The reply was not complete valid JSON (' + String(e.message).slice(0, 80) + ', ' + String(raw || '').length
-      + ' chars). Reply with minified JSON only, and keep it compact so it finishes.';
-    console.error('[write-spec] ' + lessons.slice(2));
-    continue;
-  }
+
+function prepare(cand) {
   // the id names the rendered video file — never trust the model's (it wrote "2026-12-08-how-ssh-works")
-  cand.id = path.basename(specPath, '.json');
+  cand.id = specId;
   cand.voice = cand.voice || 'en-US-GuyNeural';
   cand.rate = cand.rate || '+6%';
   if (waveNote) cand.waveNote = waveNote;
+  return cand;
+}
 
+// check → (extend | targeted repair) → check …  Returns { spec } when it passes, else
+// { lessons, global } with the whole-spec problems that patches cannot fix.
+async function settle(cand) {
   for (let round = 0; ; round++) {
     const chk = runCheck(cand);
-    if (chk.ok) { console.log(chk.stdout.trim()); spec = cand; break; }
+    if (chk.ok) { console.log(chk.stdout.trim()); return { spec: cand }; }
     const { targeted, global } = parseCheckErrors(chk.out);
     const { shortfall, other } = splitGlobal(global);
     console.error('[write-spec] check failed:\n' + chk.out.trim().split(/\r?\n/).filter((l) => l.includes('ERROR')).slice(0, 12).join('\n'));
     const tooShortToExtend = shortfall && shortfall.min - shortfall.est > MAX_EXTEND_SEC;
     if (other.length || tooShortToExtend || (!targeted.size && !shortfall)) {
       // whole-spec problem (structure, or far too short): patches cannot fix it → rewrite
-      lessons = (global.length ? global : ['check-spec failed']).map((m) => '- ' + m).join('\n').slice(0, 1500);
       console.error('[write-spec] not repairable in place — next attempt rewrites the spec');
-      break;
+      return { cand, global, lessons: (global.length ? global : ['check-spec failed']).map((m) => '- ' + m).join('\n').slice(0, 1500) };
     }
     if (round >= REPAIR_ROUNDS) {
-      lessons = '- errors that in-place repairs could not fix: ' + [...targeted.keys(), ...(shortfall ? ['too short'] : [])].join(', ');
       console.error('[write-spec] repairs exhausted — next attempt rewrites the spec');
-      break;
+      return { cand, global, lessons: '- errors that in-place repairs could not fix: ' + [...targeted.keys(), ...(shortfall ? ['too short'] : [])].join(', ') };
     }
     // too short (but close): append sentences to existing beats — indices and atWords stay valid
     if (shortfall) {
@@ -401,6 +403,87 @@ for (let attempt = 0; attempt < GENERATIONS && !spec; attempt++) {
         console.error('[write-spec] repair reply unusable: ' + String(e.message).slice(0, 160));
       }
     }
+  }
+}
+
+// one chapter, up to 3 tries (a reply with the wrong sentence count or bad JSON is retried)
+async function writeChapter(outline, k, prevTail, chLessons) {
+  let note = chLessons || '';
+  for (let i = 0; i < 3; i++) {
+    try {
+      const raw = await callLLM(buildChapterMessages({ system: SYSTEM + '\n' + ELEMENT_SHAPES, topic, outline, k, prevTail, lessons: note }));
+      return validateChapter(parseJSONLoose(raw), outline.chapters[k].beats);
+    } catch (e) {
+      note = (chLessons ? chLessons + '\n' : '') + '- ' + String(e.message).slice(0, 160);
+      console.error(`[write-spec] chapter ${k + 1} try ${i + 1} unusable: ${String(e.message).slice(0, 160)}`);
+    }
+  }
+  throw new Error(`chapter ${k + 1} failed 3 times`);
+}
+
+async function chapterMode(prevLessons) {
+  process.stdout.write('[write-spec] chapter mode: outline first, then one request per chapter\n');
+  let outline;
+  for (let i = 0; i < 3 && !outline; i++) {
+    try {
+      outline = validateOutline(parseJSONLoose(await callLLM(buildOutlineMessages({ system: SYSTEM, topic, beatTarget: BEAT_TARGET, waveNote, lessons: prevLessons }))));
+    } catch (e) {
+      console.error(`[write-spec] outline try ${i + 1} unusable: ${String(e.message).slice(0, 160)}`);
+    }
+  }
+  if (!outline) return null;
+  const total = outline.chapters.reduce((s, c) => s + c.beats, 0);
+  process.stdout.write(`[write-spec] outline: ${outline.chapters.length} chapters, ${total} beats — ${outline.chapters.map((c) => c.label + ' ' + c.beats).join(' · ')}\n`);
+  const chapters = [];
+  for (let k = 0; k < outline.chapters.length; k++) {
+    chapters[k] = await writeChapter(outline, k, k ? chapters[k - 1].beats.at(-1) : '');
+    process.stdout.write(`[write-spec] chapter ${k + 1}/${outline.chapters.length} "${outline.chapters[k].label}": ${chapters[k].beats.length} beats, ${(chapters[k].panels || []).length} panels\n`);
+  }
+  for (let round = 0; ; round++) {
+    const r = await settle(prepare(mergeChapters(outline, chapters, { id: specId, longform })));
+    if (r.spec) return r.spec;
+    const redo = chaptersForErrors(r.cand, r.global || []);
+    const rest = (r.global || []).filter((m) => !/^(scene "|pacing:)/.test(m));
+    if (!redo.length || rest.length || round >= CHAPTER_ROUNDS) {
+      console.error('[write-spec] chapter mode: errors are not chapter-local (or rounds used up) — giving up');
+      return null;
+    }
+    for (const k of redo) {
+      process.stdout.write(`[write-spec] rewriting chapter ${k + 1} "${outline.chapters[k].label}" (pacing/scene)\n`);
+      const why = (r.global || []).filter((m) => /^(scene "|pacing:)/.test(m)).map((m) => '- ' + m).join('\n').slice(0, 800);
+      chapters[k] = await writeChapter(outline, k, k ? chapters[k - 1].beats.at(-1) : '', why);
+    }
+  }
+}
+
+const chaptersOnly = (process.env.SPEC_MODE || '').trim().toLowerCase() === 'chapters';
+for (let attempt = 0; attempt < GENERATIONS && !spec && !chaptersOnly; attempt++) {
+  process.stdout.write(`[write-spec] generating (attempt ${attempt + 1})...\n`);
+  let raw, cand;
+  try {
+    raw = await generate(topic, lessons);
+  } catch (e) {
+    // a provider/API failure is not the model's fault — don't turn it into a "lesson"
+    console.error('[write-spec] model call failed: ' + String(e.message).slice(0, 300));
+    continue;
+  }
+  try {
+    cand = parseJSONLoose(raw);
+  } catch (e) {
+    lessons = '- The reply was not complete valid JSON (' + String(e.message).slice(0, 80) + ', ' + String(raw || '').length
+      + ' chars). Reply with minified JSON only, and keep it compact so it finishes.';
+    console.error('[write-spec] ' + lessons.slice(2));
+    continue;
+  }
+  const r = await settle(prepare(cand));
+  if (r.spec) spec = r.spec;
+  else lessons = r.lessons;
+}
+if (!spec && longform && (chaptersOnly || process.env.SPEC_CHAPTER_FALLBACK !== '0')) {
+  try {
+    spec = await chapterMode(lessons);
+  } catch (e) {
+    console.error('[write-spec] chapter mode failed: ' + String(e.message).slice(0, 300));
   }
 }
 if (!spec) { console.error('[write-spec] spec still failing after retries'); process.exit(1); }

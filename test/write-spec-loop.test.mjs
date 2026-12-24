@@ -20,7 +20,7 @@ function setup(replies, env = {}) {
   const work = tmpDir('hdw-ws-');
   const mock = tmpDir('hdw-mock-');
   dirs.push(work, mock);
-  for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs']) fs.copyFileSync(path.join(RENDER, f), path.join(work, f));
+  for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs', 'chapter-spec.mjs']) fs.copyFileSync(path.join(RENDER, f), path.join(work, f));
   writeJson(path.join(work, 'specs', 'index.json'), { specs: [] });
   // null = no reply file → the mock answers HTTP 500 for that call
   // { __status, __body } = a scripted HTTP error for that call
@@ -30,7 +30,7 @@ function setup(replies, env = {}) {
     else fs.writeFileSync(path.join(mock, `reply-${i + 1}.txt`), typeof r === 'string' ? r : JSON.stringify(r));
   });
   const run = spawnSync(process.execPath, ['--import', MOCK, 'write-spec.mjs', '--topic', 'Why Is My Query Slow?', '--longform', '--out', 'specs/t.json'], {
-    cwd: work, encoding: 'utf8', env: { ...process.env, GROQ_API_KEY: 'test-key', GEMINI_API_KEY: '', GEMINI_MODEL: '', MOCK_DIR: mock, ...env },
+    cwd: work, encoding: 'utf8', env: { ...process.env, GROQ_API_KEY: 'test-key', GEMINI_API_KEY: '', GEMINI_MODEL: '', SPEC_CHAPTER_FALLBACK: '0', SPEC_MODE: '', MOCK_DIR: mock, ...env },
   });
   const requests = fs.readdirSync(mock).filter((f) => f.startsWith('request-')).sort().map((f) => JSON.parse(fs.readFileSync(path.join(mock, f), 'utf8')));
   const urls = fs.readdirSync(mock).filter((f) => f.startsWith('url-')).sort((a, b) => parseInt(a.slice(4)) - parseInt(b.slice(4))).map((f) => fs.readFileSync(path.join(mock, f), 'utf8'));

@@ -28,6 +28,14 @@ on:
         description: "true = render + validate ONLY, no upload"
         required: false
         default: "false"
+      spec_mode:
+        description: "AI spec writing: whole (one reply, chapter fallback) or chapters (outline + one request per chapter)"
+        required: false
+        default: "whole"
+      llm:
+        description: "AI provider for the spec: auto (Gemini first if its key is set), gemini or groq"
+        required: false
+        default: "auto"
 
 concurrency:
   group: publish-diagram
@@ -91,6 +99,8 @@ jobs:
           IN_TEST: ${{ inputs.test }}
           IN_DEMO: ${{ inputs.demo }}
           IN_SPEC: ${{ inputs.spec }}
+          SPEC_MODE: ${{ inputs.spec_mode == 'chapters' && 'chapters' || '' }}
+          SPEC_LLM: ${{ (inputs.llm == 'gemini' || inputs.llm == 'groq') && inputs.llm || '' }}
         run: |
           args=()
           if [ "$IN_TEST" = "true" ]; then args+=(--test); fi
