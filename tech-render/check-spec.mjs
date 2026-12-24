@@ -1,9 +1,40 @@
 // tech-render shape-check — a bad spec never reaches the renderer.
-// usage: node check-spec.mjs specs/<id>.json   (exit 1 on errors, warnings allowed)
+// usage: node check-spec.mjs specs/<id>.json [--layout-stats]   (exit 1 on errors, warnings allowed)
+//   --layout-stats prints the per-scene coverage / balance numbers the layout rules measure
 import fs from 'fs';
 import { BANNED_EXAMPLE_TERMS } from './universe.mjs';
 
+// ===== TYPE METRICS — keep in step with DiagramExplainer.tsx =====================================
+// Sizes the visual-quality rules (LAYOUT v2, end of file) measure text with. They are the
+// renderer's sizes after the 2026-12 type enlargement; when the renderer changes a font size,
+// padding or offset below, change it here too.
+const TYPE = {
+  // card title: Inter — only the Black cut ships (public/fonts), so every sans weight renders as
+  // Black; padL = card paddingLeft, border = 1.5px both sides, padR = breathing room on the right
+  cardTitle: { font: 30, track: 0.4, padL: 22, border: 3, padR: 12 },
+  // optional "01" badge left of the card title (MONO), then a gap before the title
+  cardBadge: { font: 13, padX: 7, border: 2, gap: 10 },
+  // status pill: MONO, pinned with its right edge at panel x+w+dx and its top at panel y+dy
+  status: { font: 22, track: 0.6, padX: 11, padY: 4, lineH: 1.32, dx: 10, dy: -14 },
+  // edge label chip: MONO, centred on lx/ly; width = chars × font × MONO_ADV + 2 padX + 2 border + 2
+  chip: { font: 20, padX: 10, border: 1.5, h: 40 },
+  // headline (top 62, 46px Inter, ~56px line → bottom ~118) + the status pill that rises 14px
+  // above its panel: content boxes start at y ≥ headlineBand
+  headlineBand: 140,
+};
+// Inter Black advance widths (1/1000 em) for ASCII 32..126, read from the hmtx table of
+// public/fonts/inter-black.woff2 (kerning ignored → a slight overestimate). Other characters
+// fall back to the renderer's fallback font: 0.8 em is a safe guess.
+const INTER_ADV = [199,381,625,662,666,1044,695,372,388,388,608,693,373,475,373,412,711,452,646,669,702,646,675,595,679,675,373,378,693,693,693,601,1059,795,668,748,723,613,584,754,750,291,596,759,565,956,770,775,656,787,668,666,687,722,795,1082,786,775,694,388,412,388,500,493,401,597,646,603,646,606,422,647,649,296,296,606,296,943,649,625,646,646,434,588,399,649,632,877,609,636,590,505,405,505,693];
+const INTER_ADV_OTHER = 800;
+const sansWidth = (s, font, track = 0) => Array.from(String(s)).reduce((w, ch) => {
+  const c = ch.codePointAt(0);
+  return w + ((c >= 32 && c < 127 ? INTER_ADV[c - 32] : INTER_ADV_OTHER) / 1000) * font + track;
+}, 0);
+// =================================================================================================
+
 const file = process.argv[2];
+const layoutStats = process.argv.includes('--layout-stats');
 if (!file || !fs.existsSync(file)) {
   console.error('[check] no spec file given');
   process.exit(1);
@@ -324,7 +355,7 @@ if (spec.counters !== undefined && !Array.isArray(spec.counters)) errors.push('c
   const size = counterSize(c);
   if (c.x + size.w > W) errors.push(`${w}: chip is ${size.w}px wide, x+w=${c.x + size.w} overflows the 1920 canvas — move it left (x ≤ ${W - size.w})`);
   if (c.y + size.h > CAPTION_TOP) errors.push(`${w}: chip y+h=${c.y + size.h} enters the caption band (captions would be hidden) — move it up (y ≤ ${CAPTION_TOP - size.h})`);
-  counterRects.push({ id: c.id, x: c.x, y: c.y, w: size.w, h: size.h, beat: c.beat, until: c.until, keep: c.keep });
+  counterRects.push({ id: c.id, i, x: c.x, y: c.y, w: size.w, h: size.h, beat: c.beat, until: c.until, keep: c.keep });
 });
 // counters must not sit on a panel or another counter while both are on screen
 for (let i = 0; i < counterRects.length; i++)
@@ -390,6 +421,7 @@ const compareNeeds = (cm) => {
   return { h: B + 2 * CMP.padY + CMP.head + n * CMP.rowH, w: 2 * colW + CMP.gap };
 };
 const cmpIds = new Set();
+const cmpRects = []; // compare boxes, for the layout rules at the end
 (spec.compares || []).forEach((cm, i) => {
   const w = `compares[${i}](${cm?.id})`;
   if (!cm || typeof cm !== 'object') { errors.push(`compares[${i}]: must be an object`); return; }
@@ -433,6 +465,7 @@ const cmpIds = new Set();
   if (shapeOk && typeof cm.x === 'number' && typeof cm.y === 'number' && typeof cm.w === 'number') {
     const need = compareNeeds(cm);
     const nw = Math.ceil(need.w), nh = Math.ceil(need.h);
+    if (Number.isInteger(cm.beat)) cmpRects.push({ id: cm.id, i, x: cm.x, y: cm.y, w: cm.w, h: nh, beat: cm.beat, until: cm.until, keep: cm.keep });
     if (cm.w < nw) errors.push(`${w}: needs w ≥ ${nw} for its longest row/title (has ${cm.w}) — widen it or shorten the text`);
     if (cm.x + cm.w > W) errors.push(`${w}: x+w=${cm.x + cm.w} overflows width ${W}`);
     if (cm.y + nh > H) errors.push(`${w}: y+h=${cm.y + nh} overflows height ${H} (h=${nh} for ${cm.left.rows.length} rows)`);
@@ -501,6 +534,164 @@ if (spec.scenes === true && nBeats >= 2) {
   if (stills.length) {
     errors.push(`pacing: nothing new appears on screen for more than ${MAX_STILL_BEATS} beats at beats ${stills.join(', ')} — add a panel, edge, status or counter every few beats, and give a long mechanism its own scenes instead of narrating over one finished diagram.`);
   }
+}
+
+// ---------- LAYOUT v2: visual-quality rules
+// The 2026-12 audit (research_notes/Video animation improvement research/project_audit.md) found
+// AI specs filling 2-14% of the usable canvas, nothing right of x≈1460, panels under the
+// headline, titles too wide for their cards and narration that reads code aloud. These rules are
+// ERRORS for specs with "layoutVersion": 2 or higher (write-spec stamps every spec it writes)
+// and WARNINGS for older specs, which were approved and render as they are.
+// Routing in the repair loop (repair-spec.mjs parseCheckErrors): per-item messages start with the
+// item ("panels[i](id)", "edges[i](id)", "statuses[i]", "counters[i](id)", "compares[i](id)",
+// "beats[i]") → targeted repair of that item. Per-scene coverage and balance start with
+// 'scene "LABEL"' → a whole-spec problem: the next generation rewrites with it as a lesson, and
+// chapter mode rewrites just that chapter (chapter-spec.mjs chaptersForErrors).
+if (spec.layoutVersion !== undefined && (!Number.isInteger(spec.layoutVersion) || spec.layoutVersion < 1))
+  errors.push(`layoutVersion: ${JSON.stringify(spec.layoutVersion)} must be an integer ≥ 1 (2 = the layout rules are errors)`);
+const LAYOUT_V = Number.isInteger(spec.layoutVersion) ? spec.layoutVersion : 1;
+const vis = LAYOUT_V >= 2 ? errors : warns;
+// coverage: union of the content boxes on screen at a scene's busiest beat, over the usable
+// canvas (1920 x 940, above the captions). The hand-written query-slow episode measures 13-23%
+// in its middle scenes, its hook 11.7%; the AI ssh/locks specs 3-14%. Hook and recap scenes
+// (first and last chapter) carry the hook line / takeaways card instead, so their floor is lower.
+const COVER_MIN = 0.12;
+const COVER_MIN_EDGE = 0.06;
+// balance: at the busiest beat the content must reach into BOTH outer quarters of the width
+// (something starts left of x 480 and something ends right of x 1440), OR be a compact group
+// centred on the frame (its left-right extent centred within ±5% = 96px of x 960, e.g. one big
+// compare). What it catches is a scene living in the left 3/4 with the right quarter empty —
+// the ssh spec's middle scenes (x 140-1400), the locks spec's ACQUISITION (x 200-1100). The
+// hand-written query-slow episode reaches x 100-130 … 1680-1820 in every scene.
+const QUARTER = W / 4;
+const CENTRED_TOL = 0.05;
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const boxOk = (b) => b && isNum(b.x) && isNum(b.y) && isNum(b.w) && isNum(b.h) && Number.isInteger(b.beat);
+const hits = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const together = (a, b) => { const [a0, a1] = lifetime(a), [b0, b1] = lifetime(b); return a0 < b1 && b0 < a1; };
+// every content box: panels (cards + windows), compares, counters
+const boxes = [
+  ...rects.filter(boxOk).map((b) => ({ ...b, what: 'panel' })),
+  ...cmpRects.filter(boxOk).map((b) => ({ ...b, what: 'compare' })),
+  ...counterRects.filter(boxOk).map((b) => ({ ...b, what: 'counter' })),
+];
+
+// (1) headline band: nothing starts under the headline
+{
+  const band = TYPE.headlineBand;
+  const msg = (w, y) => `${w}: y=${y} is in the headline band — content boxes start at y ≥ ${band} (the headline and status pills live above): move it down`;
+  (spec.panels || []).forEach((p, i) => { if (p && isNum(p.y) && p.y < band) vis.push(msg(`panels[${i}](${p.id})`, p.y)); });
+  (spec.compares || []).forEach((c, i) => { if (c && isNum(c.y) && c.y < band) vis.push(msg(`compares[${i}](${c.id})`, c.y)); });
+  (Array.isArray(spec.counters) ? spec.counters : []).forEach((c, i) => { if (c && isNum(c.y) && c.y < band) vis.push(msg(`counters[${i}](${c.id})`, c.y)); });
+}
+
+// (2) card title fit: the title runs on one line — past the card's right edge it wraps or clips
+(spec.panels || []).forEach((p, i) => {
+  if (!p || (p.kind !== undefined && p.kind !== 'card') || !isNum(p.w) || typeof p.title !== 'string' || !p.title) return;
+  const T = TYPE.cardTitle, B = TYPE.cardBadge;
+  const badge = p.badge ? Array.from(String(p.badge)).length * B.font * MONO_ADV + 2 * B.padX + B.border + B.gap : 0;
+  const need = badge + sansWidth(p.title, T.font, T.track);
+  const room = p.w - T.padL - T.border - T.padR;
+  if (need > room) vis.push(`panels[${i}](${p.id}): title "${p.title}" needs ~${Math.ceil(need)}px at ${T.font}px${p.badge ? ' (with badge)' : ''} but the card has ~${Math.floor(room)}px — widen w to ≥ ${Math.ceil(need + T.padL + T.border + T.padR)} or shorten the title`);
+});
+
+// (3) collisions: an edge label chip or a status pill must not cover a box it does not belong
+// to while both are on screen
+{
+  const listHits = (box, skip) => boxes.filter((b) => !skip(b) && together(box, b) && hits(box, b)).map((b) => `${b.what} ${b.id}`);
+  (spec.edges || []).forEach((e, i) => {
+    if (!e || !e.label || !isNum(e.lx) || !isNum(e.ly) || !Number.isInteger(e.beat)) return;
+    const C = TYPE.chip;
+    const cw = Math.ceil(Array.from(String(e.label)).length * C.font * MONO_ADV + 2 * C.padX + 2 * C.border + 2);
+    const chip = { x: e.lx - cw / 2, y: e.ly - C.h / 2, w: cw, h: C.h, beat: e.beat, until: e.until, keep: e.keep };
+    // the panels the arrow starts/ends on may sit under their own label
+    const nums = String(e.path || '').match(/-?\d+(\.\d+)?/g)?.map(Number) || [];
+    const ends = nums.length >= 4 ? [[nums[0], nums[1]], [nums[nums.length - 2], nums[nums.length - 1]]] : [];
+    const attached = new Set(rects.filter((p) => isNum(p.x) && ends.some(([x, y]) => nearRect(x, y, p))).map((p) => p.id));
+    const hit = listHits(chip, (b) => b.what === 'panel' && attached.has(b.id));
+    if (hit.length) vis.push(`edges[${i}](${e.id}): label "${e.label}" (chip ${cw}x${C.h} centred on ${e.lx},${e.ly}) covers ${hit.join(', ')} while both are on screen — move lx/ly into free space beside the arrow`);
+  });
+  (spec.statuses || []).forEach((s, i) => {
+    const p = panelById.get(s?.panel);
+    if (!p || !boxOk(p) || !Number.isInteger(s.beat) || typeof s.t !== 'string') return;
+    const [pFrom, pTo] = lifetime(p);
+    // the pill shows until its panel leaves or a later status on the same panel replaces it
+    const next = (spec.statuses || []).filter((o) => o?.panel === s.panel && Number.isInteger(o.beat) && o.beat > s.beat).map((o) => o.beat);
+    const from = Math.max(s.beat, pFrom), to = Math.min(pTo, ...next);
+    if (from >= to) return;
+    const S = TYPE.status;
+    const pw = Math.ceil(Array.from(s.t).length * (S.font * MONO_ADV + S.track) + 2 * S.padX);
+    const ph = Math.ceil(S.font * S.lineH + 2 * S.padY);
+    const pill = { x: p.x + p.w + S.dx - pw, y: p.y + S.dy, w: pw, h: ph, beat: from, until: to };
+    const hit = listHits(pill, (b) => b.what === 'panel' && b.id === p.id);
+    if (hit.length) vis.push(`statuses[${i}]: pill "${s.t}" (${pw}x${ph}, over the top-right corner of ${p.id} at x ${pill.x}–${pill.x + pw}, y ${pill.y}–${pill.y + ph}) covers ${hit.join(', ')} while both are on screen — shorten t, put it on another panel, or drop it`);
+  });
+}
+
+// (4) narration lint: TTS reads every character, so code on a beat is read out symbol by symbol
+// ("SELECT star FROM orders WHERE id equals …"). Code belongs on screen (hook, terminal window);
+// the narration says it in words.
+const CODE_IN_SPEECH = [
+  [/\b(SELECT|INSERT|UPDATE|DELETE)\b[^.?!]*\b(FROM|WHERE|SET|INTO|VALUES)\b[^.?!]*[=*;()<>'"]/, 'a SQL statement'],
+  [/\b(SELECT|INSERT|UPDATE|DELETE)\s+\*/, 'a SQL statement'],
+  [/(^|\s)\$\s*[a-z]/, 'a shell command'],
+  [/https?:\/\/|\bwww\.\w/i, 'a URL'],
+  [/[{}`]|==|!=|->|=>|::|&&|\|\|/, 'code symbols'],
+  [/;\s*$|;\S/, 'a code semicolon'],
+  [/[A-Za-z_]\w*\s*=\s*['"\w]/, 'an assignment'],
+  [/\b[A-Za-z0-9]+_[A-Za-z0-9_]+\b/, 'a snake_case identifier'],
+  [/(^|\s)~?\.?\/[\w.-]+\/[\w./-]*/, 'a file path'],
+];
+(spec.beats || []).forEach((b, i) => {
+  const t = String(b?.text || '');
+  for (const [re, what] of CODE_IN_SPEECH) {
+    const m = t.match(re);
+    if (!m) continue;
+    vis.push(`beats[${i}].text: reads ${what} aloud ("${m[0].trim().slice(0, 40)}") — the voice speaks every symbol. Show the code on screen (hook or a terminal window) and say it in plain words here; keep the words that elements' atWord point at`);
+    break;
+  }
+});
+
+// (5) coverage + balance per scene, at its busiest beat
+if (spec.scenes === true && Array.isArray(spec.chapters) && nBeats >= 2) {
+  const CELL = 10;
+  const GW = W / CELL, GH = CAPTION_TOP / CELL;
+  const total = GW * GH;
+  const lives = boxes.map((b) => ({ b, life: lifetime(b) }));
+  const measure = (beat) => {
+    const grid = new Uint8Array(total);
+    let cells = 0, minX = Infinity, maxX = -Infinity;
+    for (const { b, life } of lives) {
+      if (beat < life[0] || beat >= life[1]) continue;
+      const x0 = Math.max(0, Math.floor(b.x / CELL)), x1 = Math.min(GW, Math.ceil((b.x + b.w) / CELL));
+      const y0 = Math.max(0, Math.floor(b.y / CELL)), y1 = Math.min(GH, Math.ceil((b.y + b.h) / CELL));
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++)
+          if (!grid[y * GW + x]) { grid[y * GW + x] = 1; cells++; minX = Math.min(minX, x); maxX = Math.max(maxX, x + 1); }
+    }
+    return cells ? { cover: cells / total, left: minX * CELL, right: maxX * CELL } : { cover: 0 };
+  };
+  const starts = spec.chapters.map((c) => c?.beat);
+  const last = starts.length - 1;
+  starts.forEach((s0, k) => {
+    if (!Number.isInteger(s0)) return;
+    const end = Number.isInteger(starts[k + 1]) ? Math.min(starts[k + 1], nBeats) : nBeats;
+    let best = { cover: -1 }, beat = s0;
+    for (let b = s0; b < end; b++) { const m = measure(b); if (m.cover > best.cover) { best = m; beat = b; } }
+    if (best.cover < 0) return;
+    const label = spec.chapters[k]?.label || `#${k + 1}`;
+    const where = `scene "${label}" (beats ${s0}–${end - 1})`;
+    const floor = k === 0 || k === last ? COVER_MIN_EDGE : COVER_MIN;
+    const pct = (v) => `${Math.round(v * 1000) / 10}%`;
+    const mid = (best.left + best.right) / 2;
+    if (layoutStats) console.log(`[check] LAYOUT ${where}: busiest beat ${beat}, coverage ${pct(best.cover)}` + (best.cover ? `, x ${best.left}–${best.right} (mid ${Math.round(mid)})` : ''));
+    if (best.cover < floor) {
+      vis.push(`${where}: content covers only ${pct(best.cover)} of the 1920x940 canvas even at its busiest beat (beat ${beat}) — needs ≥ ${pct(floor)}. Use bigger cards (320-520 wide, 120-180 tall), windows sized to their lines, and more of the width (x 1400-1840 is free space).`);
+    }
+    const wide = best.left < QUARTER && best.right > W - QUARTER;
+    if (!wide && Math.abs(mid - W / 2) > CENTRED_TOL * W)
+      vis.push(`${where}: content is lopsided at its busiest beat (beat ${beat}): it spans x ${best.left}–${best.right}, leaving the ${best.left >= QUARTER ? 'left' : 'right'} quarter of the frame empty. Use the whole width: something left of x ${QUARTER} and something ending right of x ${W - QUARTER} (x 1400-1840 is valid space, e.g. a card, counter or window) — or centre one compact group on x ${W / 2}.`);
+  });
 }
 
 for (const w of warns) console.log('[check] WARN: ' + w);

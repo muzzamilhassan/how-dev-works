@@ -8,11 +8,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { ROOT, runNode, tmpDir, readJson, writeJson, clone } from './helpers.mjs';
+import { ROOT, runNode, tmpDir, readJson, writeJson, clone, asLayoutV2 } from './helpers.mjs';
 import { mergeChapters, chaptersForErrors, validateChapter, validateOutline, buildChapterMessages } from '../tech-render/chapter-spec.mjs';
 
 const RENDER = path.join(ROOT, 'tech-render');
-const SPEC = readJson(path.join(RENDER, 'specs', '2026-12-24-why-is-my-query-slow.json'));
+// write-spec stamps layoutVersion 2 → feed it the episode brought up to the v2 layout rules
+const SPEC = asLayoutV2(readJson(path.join(RENDER, 'specs', '2026-12-24-why-is-my-query-slow.json')));
 const MOCK = pathToFileURL(path.join(ROOT, 'test', 'fixtures', 'mock-groq.mjs')).href;
 const dirs = [];
 after(() => { for (const d of dirs) fs.rmSync(d, { recursive: true, force: true }); });
@@ -84,6 +85,11 @@ test('scene and pacing errors map to the chapters they are in', () => {
   assert.deepEqual(chaptersForErrors(spec, ['scene "THE PROBLEM" (beats 3–12): no panel']), [1]);
   assert.deepEqual(chaptersForErrors(spec, ['pacing: nothing new … at beats 26–42, 50–71 — add']), [2, 3]);
   assert.deepEqual(chaptersForErrors(spec, ['longform: estimated ~200s']), []);
+  // layout v2: coverage / balance are scene errors too → that chapter is rewritten
+  assert.deepEqual(chaptersForErrors(spec, [
+    'scene "MECHANISM" (beats 13–70): content covers only 5.8% of the 1920x940 canvas even at its busiest beat (beat 20) — needs ≥ 12%.',
+    'scene "RECAP" (beats 71–89): content is lopsided at its busiest beat (beat 80): it spans x 300–640, leaving the right quarter of the frame empty.',
+  ]), [2, 3]);
 });
 
 test('a chapter request carries the arc and its own goal, not the other chapters\' JSON', () => {
@@ -122,5 +128,7 @@ test('write-spec SPEC_MODE=chapters: outline → one request per chapter → mer
   assert.ok(!chSys.includes('"takeawaysBeat"'), 'but not the whole-spec shape');
   const saved = readJson(path.join(work, 'specs', 'c.json'));
   assert.equal(saved.id, 'c');
+  assert.equal(saved.layoutVersion, 2, 'chapter-mode specs are held to the layout rules too');
+  assert.ok(!saved.panels.some((p) => p.keep), 'chapter mode drops keep');
   assert.equal(saved.beats.length, SPEC.beats.length);
 });

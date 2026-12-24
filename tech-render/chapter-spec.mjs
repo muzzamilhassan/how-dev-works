@@ -34,7 +34,9 @@ Element shapes and rules are the ones above (panels, windows, edges, flow, statu
 - A panel or compare pops on beat 0 or 1. Something new (panel, edge, status, counter) appears at least every
   4 beats — the picture moves with the words. 2-6 panels, 1-8 edges, 0-4 statuses, 0-2 counters.
 - No "keep" (the next chapter gets a fresh canvas). Edges and statuses only refer to panels in THIS chapter.
-- ids unique inside the chapter. Nothing below y=920. Sentences 6-20 words, continuing from the previous chapter.`;
+- FILL THE FRAME applies to this chapter alone: >= 12% covered at its busiest beat (hook/recap >= 6%), reaching
+  x < 480 and x > 1440 (or one group centred on x 960). Boxes between y=140 and y=920.
+- ids unique inside the chapter. Sentences 6-20 words, continuing from the previous chapter, no code read aloud.`;
 
 export function buildOutlineMessages({ system, topic, beatTarget, waveNote, brief, lessons }) {
   const user = [
