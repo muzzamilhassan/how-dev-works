@@ -23,7 +23,11 @@ export type Cam = { tx: number; ty: number; s: number }; // screen = s · p + t
 
 export type StagePlan = {
   camAt: (frame: number) => Cam;
-  dimAt: (key: string, frame: number) => number; // 0 = full, 1 = fully dimmed
+  // 0 = full, 1 = fully dimmed; the change at a beat start fades in from fadeStart (default: the
+  // beat start) — pass the frame the beat's focus element actually pops, so the rest of the
+  // diagram does not dim while the thing being introduced is not on screen yet
+  dimAt: (key: string, frame: number, fadeStart?: number) => number;
+  focusKeys: (b: number) => string[]; // elements newly in focus on beat b
   focusedAt: (key: string, frame: number) => boolean;
 };
 
@@ -101,6 +105,7 @@ export const planStage = (o: {
   startF: (b: number) => number;
   sceneStarts: number[]; // beats that open a scene (chapter starts); beat 0 always counts
   safe: (b: number) => SafeArea;
+  dimAllFrom?: number; // from this beat on (takeaways) every diagram element dims
 }): StagePlan => {
   const { els, nBeats, startF } = o;
   const scenes = new Set([0, ...o.sceneStarts]);
@@ -143,6 +148,7 @@ export const planStage = (o: {
   // ---- dimming: per beat, which on-screen elements are out of focus
   const dimT: Set<string>[] = sets.map((set, b) => {
     const out = new Set<string>();
+    if (o.dimAllFrom !== undefined && b >= o.dimAllFrom) return new Set(set.map((e) => e.key));
     if (scenes.has(b)) return out;
     if (set.filter((e) => e.major).length <= DIM.maxOnScreen) return out;
     const isFocus = (e: StageEl) => e.focus.some((f) => f === b || f === b - 1);
@@ -155,13 +161,13 @@ export const planStage = (o: {
     for (let i = 0; i < nBeats; i++) if (frame >= startF(i)) b = i;
     return b;
   };
-  const dimAt = (key: string, frame: number): number => {
+  const dimAt = (key: string, frame: number, fadeStart?: number): number => {
     if (!nBeats) return 0;
     const b = beatAt(frame);
     const now = dimT[b].has(key) ? 1 : 0;
     const before = b > 0 && dimT[b - 1].has(key) ? 1 : 0;
     if (now === before) return now;
-    const t = easeInOutCubic((frame - startF(b)) / DIM.frames);
+    const t = easeInOutCubic((frame - Math.max(startF(b), fadeStart ?? startF(b))) / DIM.frames);
     return before + (now - before) * t;
   };
   const byKey = new Map(els.map((e) => [e.key, e]));
@@ -169,5 +175,7 @@ export const planStage = (o: {
     const e = byKey.get(key);
     return !!e && e.focus.includes(beatAt(frame));
   };
-  return { camAt, dimAt, focusedAt };
+  const focusKeys = (b: number): string[] =>
+    b >= 0 && b < nBeats ? sets[b].filter((e) => e.focus.includes(b)).map((e) => e.key) : [];
+  return { camAt, dimAt, focusedAt, focusKeys };
 };

@@ -66,3 +66,23 @@ test('out-of-focus elements dim; never with ≤ 2 on screen, never on a scene\'s
   const half = plan.dimAt('a', 300 + DIM.frames / 2);
   assert.ok(half > 0 && half < 1); // fades in, no pop
 });
+
+test('the dim of a beat waits for its focus element to act (fadeStart)', () => {
+  const els = [
+    el('a', 0, box(100, 200, 200, 100)),
+    el('b', 0, box(400, 200, 200, 100)),
+    el('c', 0, box(700, 200, 200, 100)),
+    el('d', 2, box(700, 500, 200, 100)),
+  ];
+  const plan = planStage({ els, nBeats: 3, startF, sceneStarts: [], safe: () => SAFE, dimAllFrom: undefined });
+  assert.deepEqual(plan.focusKeys(2), ['d']);
+  assert.equal(plan.dimAt('a', 220, 260), 0); // d pops at 260: nothing dims before
+  assert.equal(plan.dimAt('a', 260 + DIM.frames, 260), 1);
+});
+
+test('from dimAllFrom on (takeaways) every diagram element dims', () => {
+  const els = [el('a', 0, box(100, 200, 200, 100))];
+  const plan = planStage({ els, nBeats: 3, startF, sceneStarts: [], safe: () => SAFE, dimAllFrom: 2 });
+  assert.equal(plan.dimAt('a', 150), 0);
+  assert.equal(plan.dimAt('a', 200 + DIM.frames), 1);
+});

@@ -278,9 +278,6 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
   const emphasis = (text?: string): number =>
     spokenNow.size ? Math.max(0, ...labelKeys(text).map((k) => spokenNow.get(k) ?? 0)) : 0;
 
-  // focus dimming (stage.ts): 0..1 per element; saying an element's name lifts its dim
-  const dimOf = (key: string, label?: string): number => stage.dimAt(key, frame) * (1 - emphasis(label));
-
   const edgeColors = Array.from(new Set(["cyan", ...edges.map((e) => e.color || "cyan")]));
 
   // ---- data flow + counters (renderers: FlowDots / CounterChip at the end of the file)
@@ -295,6 +292,38 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
       seen.set(c.beat, n + 1);
     }
   }
+  // focus dimming (stage.ts): 0..1 per element; saying an element's name lifts its dim.
+  // The dim of a beat fades in when its focus element actually acts (a word-timed pop can be
+  // late in the beat), never while the thing being introduced is not on screen yet.
+  const actF = (key: string, b: number): number => {
+    const [kind, id] = [key.slice(0, 1), key.slice(2)];
+    if (kind === "p") {
+      const p = panels.find((x) => x.id === id);
+      if (!p) return startF(b);
+      if (p.beat === b) return appearF(p);
+      const st = (spec.statuses ?? []).find((x) => x.panel === id && x.beat === b);
+      return st ? Math.max(appearF(st), appearF(p) + 8) + 6 : startF(b);
+    }
+    if (kind === "e") {
+      const e = edges.find((x) => x.id === id);
+      return e && e.beat === b ? edgeF(e) : startF(b);
+    }
+    if (kind === "c") {
+      const c = counters.find((x) => x.id === id);
+      return c && c.beat === b ? appearF(c) : startF(b);
+    }
+    if (kind === "m") {
+      const m = (spec.compares ?? []).find((x) => x.id === id);
+      return m && m.beat === b ? appearF(m) : startF(b);
+    }
+    return startF(b);
+  };
+  const focusNow = stage.focusKeys(beatIdx);
+  const dimFadeF = focusNow.length ? Math.min(...focusNow.map((k) => actF(k, beatIdx))) : startF(beatIdx);
+  const dimOf = (key: string, label?: string): number =>
+    stage.dimAt(key, frame, dimFadeF) * (1 - emphasis(label));
+  const cam = stage.camAt(frame);
+
   const clamp = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
   // flow dots of an edge: start once the edge has drawn (and not before flow.beat), fade
   // out over EXIT_FRAMES before flow.until starts, and never outlive the edge (life)
@@ -554,19 +583,17 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           })()
         : null}
 
-      {/* diagram group (shrinks up when takeaways arrive) */}
+      {/* diagram group under the fit-to-content camera (stage.ts): each beat's on-screen
+          elements fill the safe area between headline and captions; it glides only when
+          that set changes (and clears the takeaway rows once they arrive) */}
       <div
         style={{
           position: "absolute",
           inset: 0,
-          transform: `translateY(${interpolate(pop(startF(shrinkBeat)), [0, 1], [0, -70], {
-            extrapolateRight: "clamp",
-          })}px) scale(${
-            interpolate(pop(startF(shrinkBeat)), [0, 1], [1, 0.88], {
-              extrapolateRight: "clamp",
-            }) * sceneScale
-          })`,
-          transformOrigin: "960px 300px",
+          transform: `translate(960px, 540px) scale(${sceneScale}) translate(-960px, -540px) translate(${cam.tx.toFixed(
+            2
+          )}px, ${cam.ty.toFixed(2)}px) scale(${cam.s.toFixed(4)})`,
+          transformOrigin: "0 0",
         }}
       >
         {/* edges (SVG) */}
@@ -1162,6 +1189,7 @@ export const buildStage = (spec: Spec, beats: Beat[], fps: number): StagePlan =>
     startF,
     sceneStarts: spec.scenes ? (spec.chapters ?? []).map((c) => c.beat) : [],
     safe,
+    dimAllFrom: Number.isFinite(takeawaysAt) ? takeawaysAt : undefined,
   });
 };
 
