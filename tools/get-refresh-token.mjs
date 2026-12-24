@@ -43,7 +43,9 @@ const oauth = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
 const url = oauth.generateAuthUrl({
   access_type: 'offline',
   prompt: 'consent',
-  scope: ['https://www.googleapis.com/auth/youtube']   // upload + thumbnails + playlists
+  // youtube = upload + thumbnails + playlists; youtube.force-ssl adds captions.insert (the exact
+  // SRT publish-diagram uploads with each episode). Re-mint after this change to get captions.
+  scope: ['https://www.googleapis.com/auth/youtube', 'https://www.googleapis.com/auth/youtube.force-ssl']
 });
 
 console.log('\n1) Open this URL in a browser signed in to the Google account that owns ' + channelLabel + ':\n');
