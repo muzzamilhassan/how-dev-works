@@ -10,6 +10,7 @@ import {
   useVideoConfig,
 } from "remotion";
 import { MONO, SANS } from "./fonts";
+import { CAPTION, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSize } from "./textFit";
 
 // Spec-driven diagram explainer — the whole video comes from props.spec
 // (see specs/*.json + check-spec.mjs). One composition renders ANY topic:
@@ -344,7 +345,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 right: 0,
                 textAlign: "center",
                 fontSize: 46,
-                fontWeight: 800,
+                fontWeight: 900,
                 letterSpacing: -0.5,
                 color: TEXT,
                 opacity,
@@ -471,13 +472,13 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                         transform: `scale(${0.6 + 0.4 * s})`,
                         opacity: s,
                         fontFamily: MONO,
-                        fontSize: 17,
+                        fontSize: 22,
                         fontWeight: 700,
                         color: c,
                         border: `1.5px solid ${c}55`,
                         background: `${c}14`,
                         borderRadius: 999,
-                        padding: "7px 16px",
+                        padding: "8px 18px",
                       }}
                     >
                       {bdg.t}
@@ -693,6 +694,9 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 accent={c}
               />
             );
+          // text sized to fit the card (see textFit.ts) — an old spec's narrow card shrinks
+          // its rows instead of overflowing
+          const fit = fitCard({ title: p.title, sub: p.sub, badge: p.badge, icon: !!(p.icon || p.db), w: p.w, h: p.h });
           return (
             <div
               key={p.id}
@@ -702,44 +706,75 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 top: p.y,
                 width: p.w,
                 height: p.h,
+                boxSizing: "border-box",
                 transform: `scale(${panelScale})`,
                 opacity: s * alive,
                 background: PANEL,
-                border: `1.5px solid ${flash > 0 ? c : BORDER}`,
+                border: `${CARD.border}px solid ${flash > 0 ? c : BORDER}`,
                 borderRadius: 14,
                 boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${c}55` : "0 6px 22px #00000066",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "center",
-                paddingLeft: 22,
-                gap: 5,
+                padding: `${CARD.padY}px ${CARD.padX}px`,
+                gap: CARD.gap,
+                overflow: "hidden",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: CARD.badgeGap, minWidth: 0 }}>
                 {p.badge ? (
                   <span
                     style={{
                       fontFamily: MONO,
-                      fontSize: 13,
+                      fontSize: fit.badgeFont,
                       fontWeight: 700,
+                      lineHeight: 1.2,
                       color: c,
                       background: `${c}16`,
-                      border: `1px solid ${c}44`,
+                      border: `${CARD.badgeBorder}px solid ${c}44`,
                       borderRadius: 6,
-                      padding: "2px 7px",
+                      padding: `1px ${(CARD.badgePadX * fit.titleFont) / CARD.titleFont}px`,
+                      flexShrink: 0,
                     }}
                   >
                     {p.badge}
                   </span>
                 ) : null}
-                <span style={{ fontSize: 19, fontWeight: 800, color: TEXT, letterSpacing: 0.4 }}>{p.title}</span>
+                <span
+                  style={{
+                    fontSize: fit.titleFont,
+                    fontWeight: 700,
+                    lineHeight: CARD.titleLineH,
+                    color: TEXT,
+                    letterSpacing: (CARD.titleTrack * fit.titleFont) / CARD.titleFont,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  {p.title}
+                </span>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                {p.icon || p.db ? <PanelIcon name={p.icon ?? "database"} /> : null}
-                {p.sub ? (
-                  <span style={{ fontFamily: MONO, fontSize: 14, color: SUB }}>{p.sub}</span>
-                ) : null}
-              </div>
+              {p.sub || p.icon || p.db ? (
+                <div style={{ display: "flex", alignItems: "center", gap: fit.iconGap, minWidth: 0 }}>
+                  {p.icon || p.db ? <PanelIcon name={p.icon ?? "database"} size={fit.icon} /> : null}
+                  {p.sub ? (
+                    <span
+                      style={{
+                        fontFamily: MONO,
+                        fontSize: fit.subFont,
+                        fontWeight: 400,
+                        lineHeight: CARD.subLineH,
+                        color: SUB,
+                        whiteSpace: fit.subWrap ? "pre-line" : "pre",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      {p.sub}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           );
         })}
@@ -762,25 +797,31 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             if (alive <= 0) return null;
             const s = pop(at) * alive;
             const c = TONE[st.tone ?? "info"] ?? TONE.info;
+            const size = statusSize(st.t);
             return (
               <div
                 key={`${st.panel}@${st.beat}:${st.t}`}
                 style={{
                   position: "absolute",
-                  left: p.x + p.w + 10,
-                  top: p.y - 14,
-                  transform: `translateX(-100%) scale(${0.5 + 0.5 * s})`,
+                  left: p.x + p.w + STATUS.gapX - size.w,
+                  top: p.y - STATUS.rise,
+                  width: size.w,
+                  height: size.h,
+                  boxSizing: "border-box",
+                  lineHeight: `${size.h}px`,
+                  textAlign: "center",
+                  transform: `scale(${0.5 + 0.5 * s})`,
                   transformOrigin: "right center",
                   opacity: s,
                   fontFamily: MONO,
-                  fontSize: 14,
+                  fontSize: STATUS.font,
                   fontWeight: 700,
-                  letterSpacing: 0.6,
+                  letterSpacing: STATUS.track,
                   whiteSpace: "nowrap",
                   color: DARK_TEXT,
                   background: c,
                   borderRadius: 999,
-                  padding: "4px 11px",
+                  padding: `0 ${STATUS.padX}px`,
                   boxShadow: `0 0 16px ${c}66`,
                 }}
               >
@@ -907,19 +948,29 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           position: "absolute",
           left: 0,
           right: 0,
-          bottom: 52,
+          bottom: CAPTION.bottom,
           display: "flex",
           justifyContent: "center",
+          alignContent: "flex-end",
           flexWrap: "wrap",
-          gap: 7,
-          padding: "0 120px",
+          columnGap: CAPTION.gap,
+          rowGap: CAPTION.rowGap,
+          padding: `0 ${CAPTION.sidePad}px`,
         }}
       >
         {(() => {
           const b = beats[beatIdx];
           // TTS boundaries drop punctuation — show the spec text's tokens where they align
           const shown = captionWords(b.words, spec.beats?.[beatIdx]?.text);
-          return b.words.map((w, i) => {
+          // at most CAPTION.lines lines: a long beat pages, switching as its first word is said
+          const pages = captionPages(shown);
+          let page = 0;
+          for (let k = 1; k < pages.length; k++)
+            if (msNow >= b.startMs + b.words[pages[k]].s - 40) page = k;
+          const from = pages[page];
+          const to = page + 1 < pages.length ? pages[page + 1] : b.words.length;
+          return b.words.slice(from, to).map((w, j) => {
+            const i = from + j;
             const abs = b.startMs + w.s;
             const end = abs + w.d;
             const active = msNow >= abs - 40 && msNow < end + 150;
@@ -929,12 +980,14 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 key={i}
                 style={{
                   fontFamily: MONO,
-                  fontSize: 24,
-                  fontWeight: active ? 700 : 500,
+                  fontSize: CAPTION.font,
+                  lineHeight: CAPTION.lineH,
+                  fontWeight: active ? 700 : 400,
                   color: active ? "#081018" : spoken ? TEXT : FAINT,
                   background: active ? accent : "transparent",
-                  borderRadius: 8,
-                  padding: "3px 9px",
+                  borderRadius: 10,
+                  padding: `${CAPTION.padY}px ${CAPTION.padX}px`,
+                  whiteSpace: "pre",
                 }}
               >
                 {shown[i]}
@@ -1671,10 +1724,10 @@ const ICON_PATHS: Record<IconName, React.ReactNode> = {
     </>
   ),
 };
-const PanelIcon: React.FC<{ name: IconName }> = ({ name }) => (
+const PanelIcon: React.FC<{ name: IconName; size?: number }> = ({ name, size = 20 }) => (
   <svg
-    width="20"
-    height="20"
+    width={size}
+    height={size}
     viewBox="0 0 24 24"
     fill="none"
     stroke={SUB}
@@ -1711,11 +1764,6 @@ const activeGlow = (
   const breath = 0.5 - 0.5 * Math.cos((2 * Math.PI * (frame - popF)) / BREATH_FRAMES);
   return { glow: act * (0.28 + 0.22 * breath), scale: 1 + 0.012 * act * breath };
 };
-
-// ---------- edge label chips: auto width from the text (MONO advance × code points)
-const CHIP = { font: 16, padX: 10, border: 1.5, h: 34 };
-const chipWidth = (label: string): number =>
-  Math.ceil(Array.from(label).length * CHIP.font * MONO_ADV + 2 * CHIP.padX + 2 * CHIP.border + 2);
 
 // ---------- edges wait for their panels
 // Same endpoint rule as check-spec.mjs's attachment check (ATTACH_PX, nearRect): for each end
