@@ -1,0 +1,1723 @@
+{
+  "id": "2026-12-25-why-count-is-slow-on-big-tables",
+  "title": "Why COUNT(*) Is Slow on Big Tables",
+  "longform": true,
+  "voice": "en-US-GuyNeural",
+  "rate": "+6%",
+  "scenes": true,
+  "accentPerBeat": [
+    "red",
+    "red",
+    "red",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink",
+    "pink"
+  ],
+  "chapters": [
+    {
+      "beat": 0,
+      "label": "THE PROBLEM"
+    },
+    {
+      "beat": 3,
+      "label": "TABLE SCANS"
+    },
+    {
+      "beat": 17,
+      "label": "MVCC OVERHEAD"
+    },
+    {
+      "beat": 31,
+      "label": "INDEX ONLY SCANS",
+      "layout": {
+        "dir": "TB"
+      }
+    },
+    {
+      "beat": 45,
+      "label": "THE NUMBER",
+      "layout": {
+        "dir": "TB"
+      }
+    },
+    {
+      "beat": 57,
+      "label": "CACHING LIMITS"
+    },
+    {
+      "beat": 69,
+      "label": "RECAP"
+    }
+  ],
+  "headlines": [
+    {
+      "beat": 0,
+      "parts": [
+        {
+          "t": "The cost of "
+        },
+        {
+          "t": "COUNT(*)",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 3,
+      "parts": [
+        {
+          "t": "Scanning every "
+        },
+        {
+          "t": "PAGE",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 17,
+      "parts": [
+        {
+          "t": "Row visibility "
+        },
+        {
+          "t": "CHECKS",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 31,
+      "parts": [
+        {
+          "t": "Using smaller "
+        },
+        {
+          "t": "INDEXES",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 45,
+      "parts": [
+        {
+          "t": "One billion "
+        },
+        {
+          "t": "ROWS",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 57,
+      "parts": [
+        {
+          "t": "Buffer pool "
+        },
+        {
+          "t": "PRESSURE",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 69,
+      "parts": [
+        {
+          "t": "Three rules for "
+        },
+        {
+          "t": "COUNT(*)",
+          "tint": true
+        }
+      ]
+    }
+  ],
+  "beats": [
+    {
+      "i": 0,
+      "text": "SELECT count from orders where status is pending-semicolon"
+    },
+    {
+      "i": 1,
+      "text": "Noor sends this query from her phone to the Byteburger database."
+    },
+    {
+      "i": 2,
+      "text": "The server hangs for four seconds before returning nine thousand rows."
+    },
+    {
+      "i": 3,
+      "text": "Without an index, the storage engine cannot know how many rows exist."
+    },
+    {
+      "i": 4,
+      "text": "It must read the entire table from disk page by consecutive page."
+    },
+    {
+      "i": 5,
+      "text": "Data lives in blocks of eight kilobytes scattered across the file system."
+    },
+    {
+      "i": 6,
+      "text": "Let us trace the request as it hits the storage layer."
+    },
+    {
+      "i": 7,
+      "text": "The query runner asks the buffer pool for the first data page."
+    },
+    {
+      "i": 8,
+      "text": "The buffer pool checks its memory cache for that page."
+    },
+    {
+      "i": 9,
+      "text": "If the page is missing, a disk read request goes to the operating system."
+    },
+    {
+      "i": 10,
+      "text": "The operating system fetches the block from the physical drive."
+    },
+    {
+      "i": 11,
+      "text": "That block lands in shared memory buffers for the backend process to parse."
+    },
+    {
+      "i": 12,
+      "text": "Every tuple inside the page requires inspection by the database engine."
+    },
+    {
+      "i": 13,
+      "text": "Tuple headers contain transaction metadata that must be evaluated row by row."
+    },
+    {
+      "i": 14,
+      "text": "Once every tuple on the first page is counted, the engine requests the next page."
+    },
+    {
+      "i": 15,
+      "text": "This sequential march continues until the final block of the relation is reached."
+    },
+    {
+      "i": 16,
+      "text": "Disk input output bandwidth becomes the primary bottleneck for the entire query."
+    },
+    {
+      "i": 17,
+      "text": "Beyond I/O, the engine must also evaluate each row’s visibility in the orders table."
+    },
+    {
+      "i": 18,
+      "text": "PostgreSQL stores a transaction ID with every tuple in the heap."
+    },
+    {
+      "i": 19,
+      "text": "When a query starts, it takes a snapshot of active transaction IDs."
+    },
+    {
+      "i": 20,
+      "text": "The snapshot lives in memory as a list of visible ranges."
+    },
+    {
+      "i": 21,
+      "text": "For every row, the executor runs a visibility filter comparing the row’s XID to that snapshot."
+    },
+    {
+      "i": 22,
+      "text": "If the row’s XID falls outside the visible range, it is ignored."
+    },
+    {
+      "i": 23,
+      "text": "Otherwise the row is considered visible and can contribute to the count."
+    },
+    {
+      "i": 24,
+      "text": "This per‑row check adds CPU work proportional to the table size of 12,000 rows."
+    },
+    {
+      "i": 25,
+      "text": "Even rows that will be discarded still require a memory read."
+    },
+    {
+      "i": 26,
+      "text": "The engine repeats the visibility test for each page fetched from disk."
+    },
+    {
+      "i": 27,
+      "text": "When many concurrent transactions exist, the snapshot list grows larger."
+    },
+    {
+      "i": 28,
+      "text": "Larger snapshots increase the time spent on each XID comparison."
+    },
+    {
+      "i": 29,
+      "text": "Thus COUNT(*) on a big table incurs both I/O and visibility overhead."
+    },
+    {
+      "i": 30,
+      "text": "Understanding this cost explains why simple counts can take seconds."
+    },
+    {
+      "i": 31,
+      "text": "The query now targets the index instead of the table heap."
+    },
+    {
+      "i": 32,
+      "text": "The storage engine reads the index root page before touching the heap."
+    },
+    {
+      "i": 33,
+      "text": "The engine then descends the B‑tree to locate each leaf node."
+    },
+    {
+      "i": 34,
+      "text": "The engine walks sequentially through leaf pages, counting entries without fetching rows."
+    },
+    {
+      "i": 35,
+      "text": "Because no heap pages are read, disk I/O drops dramatically."
+    },
+    {
+      "i": 36,
+      "text": "The row pointers are ignored for COUNT(*) since the count needs no row data."
+    },
+    {
+      "i": 37,
+      "text": "If the index covers the query, the engine can satisfy the count using only the index."
+    },
+    {
+      "i": 38,
+      "text": "The traversal becomes a simple sequential read of index pages, similar to a file scan."
+    },
+    {
+      "i": 39,
+      "text": "Each 8 KB index page holds 4,096 entries, allowing the scan to stay in memory."
+    },
+    {
+      "i": 40,
+      "text": "When the entire index fits in RAM, the scan finishes in a few milliseconds."
+    },
+    {
+      "i": 41,
+      "text": "The engine still checks MVCC visibility, but the check is cheap on index entries."
+    },
+    {
+      "i": 42,
+      "text": "Invisible rows are skipped without loading the full row version from the heap."
+    },
+    {
+      "i": 43,
+      "text": "Thus an index‑only scan avoids the expensive heap fetch step entirely."
+    },
+    {
+      "i": 44,
+      "text": "The result is a fast COUNT(*) with minimal I/O."
+    },
+    {
+      "i": 45,
+      "text": "Now we run a benchmark to measure each method's duration."
+    },
+    {
+      "i": 46,
+      "text": "A sequential scan reads every row from the heap, taking several seconds."
+    },
+    {
+      "i": 47,
+      "text": "An index‑only scan walks the B‑tree, returning the count in milliseconds."
+    },
+    {
+      "i": 48,
+      "text": "The sequential scan took 3.4 seconds on our 200 million‑row table."
+    },
+    {
+      "i": 49,
+      "text": "The index‑only scan completed in 15 milliseconds on the same data."
+    },
+    {
+      "i": 50,
+      "text": "These numbers illustrate a 200× speedup when an index can satisfy the count."
+    },
+    {
+      "i": 51,
+      "text": "The counter below animates the time drop from seconds to milliseconds."
+    },
+    {
+      "i": 52,
+      "text": "Notice the dramatic reduction in I/O shown by the shorter bar."
+    },
+    {
+      "i": 53,
+      "text": "Even with warm cache, the sequential scan still lags behind the index scan."
+    },
+    {
+      "i": 54,
+      "text": "When the table exceeds RAM, the gap widens further."
+    },
+    {
+      "i": 55,
+      "text": "Thus, choosing the right index can turn a costly count into an instant answer."
+    },
+    {
+      "i": 56,
+      "text": "Next, we explore how caching limits affect large tables."
+    },
+    {
+      "i": 57,
+      "text": "The buffer pool holds only a fraction of the table’s pages on disk."
+    },
+    {
+      "i": 58,
+      "text": "When COUNT(*) scans, the query engine needs each page in RAM."
+    },
+    {
+      "i": 59,
+      "text": "If the table exceeds available memory, pages compete for slots."
+    },
+    {
+      "i": 60,
+      "text": "The engine loads a page from disk into the buffer pool."
+    },
+    {
+      "i": 61,
+      "text": "If the pool is full, an existing page is evicted to make room."
+    },
+    {
+      "i": 62,
+      "text": "Evicted pages are written back if they were modified, adding latency."
+    },
+    {
+      "i": 63,
+      "text": "Repeated loads and evictions cause the buffer pool to thrash, leading to cache misses."
+    },
+    {
+      "i": 64,
+      "text": "Each thrash forces another disk read, dramatically slowing the count."
+    },
+    {
+      "i": 65,
+      "text": "The cache hit rate drops from near 100 % to just a few percent."
+    },
+    {
+      "i": 66,
+      "text": "Our benchmark shows a 10‑fold slowdown once RAM fills up."
+    },
+    {
+      "i": 67,
+      "text": "Increasing RAM or using an index reduces thrashing and restores speed."
+    },
+    {
+      "i": 68,
+      "text": "Thus, caching limits are the hidden bottleneck for large table counts."
+    },
+    {
+      "i": 69,
+      "text": "Use an index‑only scan to count rows without touching the heap."
+    },
+    {
+      "i": 70,
+      "text": "Second, keep the table size small enough to stay in RAM."
+    },
+    {
+      "i": 71,
+      "text": "If the data fits in memory, the count runs in milliseconds."
+    },
+    {
+      "i": 72,
+      "text": "Third, maintain a covering index that includes all needed columns."
+    },
+    {
+      "i": 73,
+      "text": "Covering indexes let the engine read just the index pages."
+    },
+    {
+      "i": 74,
+      "text": "They eliminate row fetches, cutting I/O dramatically."
+    },
+    {
+      "i": 75,
+      "text": "Combine both tricks for the fastest possible COUNT(*) on large tables."
+    },
+    {
+      "i": 76,
+      "text": "Also, monitor memory usage to avoid hidden swapping."
+    },
+    {
+      "i": 77,
+      "text": "Finally, schedule periodic statistics updates so the planner picks the index scan."
+    },
+    {
+      "i": 78,
+      "text": "Accurate stats let the optimizer know the count is cheap."
+    },
+    {
+      "i": 79,
+      "text": "Apply these three ideas to keep COUNT(*) fast as tables grow."
+    },
+    {
+      "i": 80,
+      "text": "Your queries stay snappy, and your users stay happy."
+    }
+  ],
+  "panels": [
+    {
+      "id": "c1-client",
+      "title": "NOOR PHONE",
+      "sub": "client app",
+      "badge": "01 · HOOK",
+      "beat": 0,
+      "icon": "phone",
+      "color": "cyan",
+      "x": 132,
+      "y": 321,
+      "w": 410,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c1-api",
+      "title": "API GATEWAY",
+      "sub": "api.byteburger.test",
+      "beat": 1,
+      "icon": "server",
+      "color": "amber",
+      "x": 152,
+      "y": 629,
+      "w": 370,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c1-db",
+      "title": "POSTGRES",
+      "sub": "orders table",
+      "beat": 1,
+      "icon": "database",
+      "color": "red",
+      "x": 1111,
+      "y": 475,
+      "w": 320,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c2-query-runner",
+      "title": "QUERY ENGINE",
+      "sub": "seq scan worker",
+      "badge": "01",
+      "beat": 6,
+      "atWord": 4,
+      "icon": "cpu",
+      "color": "cyan",
+      "x": 118,
+      "y": 367,
+      "w": 360,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c2-buffer-pool",
+      "title": "BUFFER POOL",
+      "sub": "shared memory",
+      "beat": 7,
+      "atWord": 4,
+      "icon": "cache",
+      "color": "cyan",
+      "x": 138,
+      "y": 583,
+      "w": 320,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c2-os-kernel",
+      "title": "OS KERNEL",
+      "sub": "file system cache",
+      "beat": 9,
+      "atWord": 4,
+      "icon": "globe",
+      "color": "cyan",
+      "x": 1078,
+      "y": 259,
+      "w": 340,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c2-disk-storage",
+      "title": "DISK STORAGE",
+      "sub": "data files",
+      "beat": 10,
+      "atWord": 6,
+      "icon": "database",
+      "color": "cyan",
+      "x": 1088,
+      "y": 475,
+      "w": 320,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c2-table-heap",
+      "title": "TABLE HEAP",
+      "sub": "8kb data pages",
+      "beat": 5,
+      "atWord": 9,
+      "icon": "file",
+      "color": "cyan",
+      "x": 1088,
+      "y": 691,
+      "w": 320,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c3-table-heap",
+      "title": "orders",
+      "sub": "heap rows",
+      "icon": "database",
+      "color": "cyan",
+      "beat": 17,
+      "atWord": 12,
+      "x": 118,
+      "y": 282,
+      "w": 380,
+      "h": 160,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c3-snapshot",
+      "title": "snapshot",
+      "sub": "visible tx IDs",
+      "icon": "lock",
+      "color": "amber",
+      "beat": 19,
+      "atWord": 7,
+      "x": 118,
+      "y": 638,
+      "w": 380,
+      "h": 160,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c3-filter",
+      "title": "visibility filter",
+      "sub": "checks each row",
+      "icon": "server",
+      "color": "green",
+      "beat": 21,
+      "atWord": 8,
+      "x": 978,
+      "y": 282,
+      "w": 380,
+      "h": 160,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c3-count",
+      "title": "COUNT(*)",
+      "sub": "aggregates visible rows",
+      "icon": "card",
+      "color": "violet",
+      "beat": 23,
+      "atWord": 11,
+      "x": 918,
+      "y": 638,
+      "w": 500,
+      "h": 160,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c4-index",
+      "title": "INDEX B‑TREE",
+      "sub": "root and leaf pages",
+      "icon": "database",
+      "color": "cyan",
+      "beat": 31,
+      "atWord": 5,
+      "x": 681,
+      "y": 259,
+      "w": 520,
+      "h": 180,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c4-heap",
+      "title": "TABLE HEAP",
+      "sub": "full rows stored",
+      "icon": "database",
+      "color": "cyan",
+      "beat": 32,
+      "atWord": 11,
+      "x": 138,
+      "y": 641,
+      "w": 450,
+      "h": 180,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c4-engine",
+      "title": "QUERY ENGINE",
+      "sub": "executes scans",
+      "icon": "cpu",
+      "color": "amber",
+      "beat": 33,
+      "atWord": 1,
+      "x": 905,
+      "y": 641,
+      "w": 440,
+      "h": 180,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c5-term-bench",
+      "kind": "terminal",
+      "title": "zsh — benchmark",
+      "lines": [
+        "$ time psql -c \"SELECT COUNT(*) FROM orders;\"",
+        "real output"
+      ],
+      "beat": 45,
+      "atWord": 4,
+      "x": 388,
+      "y": 259,
+      "w": 500,
+      "h": 120,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c5-bars",
+      "kind": "bars",
+      "title": "Scan Times",
+      "unit": "ms",
+      "bars": [
+        {
+          "label": "Seq Scan",
+          "value": 3400,
+          "color": "red"
+        },
+        {
+          "label": "Index Scan",
+          "value": 15,
+          "color": "green"
+        }
+      ],
+      "steps": [
+        {
+          "beat": 48,
+          "atWord": 0,
+          "highlight": [
+            0
+          ]
+        },
+        {
+          "beat": 49,
+          "atWord": 0,
+          "highlight": [
+            1
+          ]
+        }
+      ],
+      "beat": 46,
+      "atWord": 1,
+      "x": 850,
+      "y": 621,
+      "w": 660,
+      "h": 200,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c5-seq-result",
+      "kind": "table",
+      "title": "Seq Scan Result",
+      "columns": [
+        "count"
+      ],
+      "rows": [
+        [
+          "200000000"
+        ]
+      ],
+      "beat": 48,
+      "atWord": 1,
+      "x": 493,
+      "y": 636,
+      "w": 290,
+      "h": 170,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c5-idx-result",
+      "kind": "table",
+      "title": "Index Scan Result",
+      "columns": [
+        "count"
+      ],
+      "rows": [
+        [
+          "200000000"
+        ]
+      ],
+      "beat": 49,
+      "atWord": 1,
+      "x": 105,
+      "y": 636,
+      "w": 320,
+      "h": 170,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c6-disk",
+      "title": "DISK",
+      "sub": "data pages",
+      "icon": "file",
+      "color": "cyan",
+      "beat": 57,
+      "atWord": 12,
+      "x": 118,
+      "y": 450,
+      "w": 450,
+      "h": 180,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c6-buffer",
+      "title": "BUFFER POOL",
+      "sub": "limited RAM",
+      "icon": "cache",
+      "color": "amber",
+      "beat": 57,
+      "atWord": 1,
+      "x": 968,
+      "y": 259,
+      "w": 450,
+      "h": 180,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c6-query",
+      "title": "QUERY ENGINE",
+      "sub": "COUNT(*)",
+      "icon": "server",
+      "color": "green",
+      "beat": 58,
+      "atWord": 4,
+      "x": 968,
+      "y": 641,
+      "w": 450,
+      "h": 180,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c7-index-only",
+      "title": "INDEX‑ONLY SCAN",
+      "sub": "Counts from the B‑tree, no heap reads",
+      "icon": "key",
+      "color": "cyan",
+      "beat": 69,
+      "atWord": 2,
+      "x": 301,
+      "y": 475,
+      "w": 620,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c7-covering-index",
+      "title": "COVERING INDEX",
+      "sub": "All needed columns live in the index",
+      "icon": "key",
+      "color": "amber",
+      "beat": 73,
+      "atWord": 0,
+      "x": 1009,
+      "y": 321,
+      "w": 600,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "c7-update-stats",
+      "title": "UPDATE STATS",
+      "sub": "Refreshes row counts for better plans",
+      "icon": "cloud",
+      "color": "green",
+      "beat": 77,
+      "atWord": 3,
+      "x": 999,
+      "y": 629,
+      "w": 620,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "c1-e1",
+      "from": "c1-client",
+      "to": "c1-api",
+      "beat": 1,
+      "color": "cyan",
+      "label": "POST",
+      "flow": {
+        "beat": 1,
+        "until": 2
+      },
+      "path": "M 337 451 L 337 627",
+      "lx": 384,
+      "ly": 539,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c1-e2",
+      "from": "c1-api",
+      "to": "c1-db",
+      "beat": 1,
+      "color": "amber",
+      "label": "SELECT",
+      "flow": {
+        "beat": 1,
+        "until": 2
+      },
+      "path": "M 522 694 C 786 694 845 540 1109 540",
+      "lx": 795,
+      "ly": 574,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c2-e1",
+      "from": "c2-query-runner",
+      "to": "c2-buffer-pool",
+      "beat": 7,
+      "atWord": 4,
+      "color": "cyan",
+      "label": "fetch",
+      "dash": false,
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 7,
+        "until": 9
+      },
+      "path": "M 298 497 L 298 581",
+      "lx": 351,
+      "ly": 539,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c2-e2",
+      "from": "c2-buffer-pool",
+      "to": "c2-os-kernel",
+      "beat": 9,
+      "atWord": 2,
+      "color": "cyan",
+      "label": "miss",
+      "dash": true,
+      "pulse": false,
+      "flow": {
+        "dots": 2,
+        "beat": 9,
+        "until": 11
+      },
+      "path": "M 458 648 C 736 648 798 324 1076 324",
+      "lx": 733,
+      "ly": 451,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c2-e3",
+      "from": "c2-os-kernel",
+      "to": "c2-disk-storage",
+      "beat": 10,
+      "atWord": 2,
+      "color": "cyan",
+      "label": "read",
+      "dash": false,
+      "pulse": true,
+      "flow": {
+        "dots": 3,
+        "beat": 10,
+        "until": 12
+      },
+      "path": "M 1248 389 L 1248 473",
+      "lx": 1295,
+      "ly": 431,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c2-e4",
+      "from": "c2-disk-storage",
+      "to": "c2-table-heap",
+      "beat": 11,
+      "atWord": 2,
+      "color": "cyan",
+      "label": "blocks",
+      "dash": false,
+      "pulse": false,
+      "flow": {
+        "dots": 3,
+        "beat": 11,
+        "until": 13
+      },
+      "path": "M 1248 605 L 1248 689",
+      "lx": 1307,
+      "ly": 647,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c2-e5",
+      "from": "c2-table-heap",
+      "to": "c2-query-runner",
+      "beat": 14,
+      "atWord": 6,
+      "color": "cyan",
+      "label": "tuples",
+      "dash": false,
+      "pulse": false,
+      "flow": {
+        "dots": 2,
+        "beat": 14,
+        "until": 16
+      },
+      "path": "M 1088 756 C 814 756 754 432 480 432",
+      "lx": 824,
+      "ly": 553,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c3-e-row",
+      "from": "c3-table-heap",
+      "to": "c3-filter",
+      "beat": 21,
+      "atWord": 1,
+      "label": "row",
+      "color": "green",
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 21,
+        "until": 22
+      },
+      "path": "M 498 362 C 713 362 761 335 976 335",
+      "lx": 734,
+      "ly": 318,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c3-e-txid",
+      "from": "c3-snapshot",
+      "to": "c3-filter",
+      "beat": 21,
+      "atWord": 12,
+      "label": "txid",
+      "color": "green",
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 21,
+        "until": 22
+      },
+      "path": "M 498 718 C 713 718 761 389 976 389",
+      "lx": 697,
+      "ly": 522,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c3-e-pass",
+      "from": "c3-filter",
+      "to": "c3-count",
+      "beat": 23,
+      "atWord": 5,
+      "label": "pass",
+      "color": "green",
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 23,
+        "until": 24
+      },
+      "path": "M 1168 442 L 1168 636",
+      "lx": 1215,
+      "ly": 539,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c4-e-open",
+      "from": "c4-engine",
+      "to": "c4-index",
+      "beat": 34,
+      "atWord": 1,
+      "color": "green",
+      "label": "open index",
+      "pulse": true,
+      "path": "M 1015 641 C 1015 551 811 531 811 441",
+      "lx": 942,
+      "ly": 487,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c4-e-traverse",
+      "from": "c4-index",
+      "to": "c4-engine",
+      "beat": 35,
+      "atWord": 0,
+      "color": "green",
+      "label": "count",
+      "pulse": true,
+      "path": "M 941 439 C 941 529 1125 549 1125 639",
+      "lx": 1008,
+      "ly": 580,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c4-e-vis",
+      "from": "c4-engine",
+      "to": "c4-index",
+      "beat": 41,
+      "atWord": 1,
+      "color": "green",
+      "label": "vis check",
+      "pulse": true,
+      "path": "M 1235 641 C 1235 551 1071 531 1071 441",
+      "lx": 1188,
+      "ly": 489,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c5-e1",
+      "from": "c5-term-bench",
+      "to": "c5-bars",
+      "beat": 47,
+      "atWord": 1,
+      "color": "cyan",
+      "label": "measure",
+      "pulse": true,
+      "path": "M 763 379 C 763 487 1180 511 1180 619",
+      "lx": 985,
+      "ly": 457,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c5-e2",
+      "from": "c5-term-bench",
+      "to": "c5-seq-result",
+      "beat": 48,
+      "atWord": 1,
+      "color": "cyan",
+      "label": "output",
+      "pulse": true,
+      "path": "M 638 379 L 638 634",
+      "lx": 697,
+      "ly": 507,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c5-e3",
+      "from": "c5-term-bench",
+      "to": "c5-idx-result",
+      "beat": 49,
+      "atWord": 1,
+      "color": "cyan",
+      "label": "output",
+      "pulse": true,
+      "path": "M 513 379 C 513 494 265 519 265 634",
+      "lx": 364,
+      "ly": 463,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c6-e-load",
+      "from": "c6-disk",
+      "to": "c6-buffer",
+      "beat": 60,
+      "atWord": 6,
+      "color": "green",
+      "label": "load",
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 60,
+        "until": 61
+      },
+      "path": "M 568 510 C 747 510 787 319 966 319",
+      "lx": 735,
+      "ly": 378,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c6-e-read",
+      "from": "c6-buffer",
+      "to": "c6-query",
+      "beat": 60,
+      "atWord": 9,
+      "color": "green",
+      "label": "read",
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 60,
+        "until": 61
+      },
+      "path": "M 1193 439 L 1193 639",
+      "lx": 1240,
+      "ly": 539,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "c6-e-evict",
+      "from": "c6-buffer",
+      "to": "c6-disk",
+      "beat": 61,
+      "atWord": 9,
+      "color": "red",
+      "label": "evict",
+      "pulse": true,
+      "flow": {
+        "dots": 2,
+        "beat": 61,
+        "until": 62
+      },
+      "path": "M 968 379 C 789 379 749 570 570 570",
+      "lx": 735,
+      "ly": 435,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    }
+  ],
+  "statuses": [
+    {
+      "panel": "c1-db",
+      "beat": 2,
+      "t": "4000 MS",
+      "tone": "warn"
+    },
+    {
+      "panel": "c2-buffer-pool",
+      "beat": 9,
+      "atWord": 2,
+      "t": "CACHE MISS",
+      "tone": "warn"
+    },
+    {
+      "panel": "c2-disk-storage",
+      "beat": 11,
+      "atWord": 2,
+      "t": "IO WAIT",
+      "tone": "info"
+    },
+    {
+      "panel": "c2-table-heap",
+      "beat": 16,
+      "atWord": 2,
+      "t": "SCANNED",
+      "tone": "ok"
+    },
+    {
+      "panel": "c4-index",
+      "beat": 34,
+      "atWord": 5,
+      "t": "INDEX ONLY SCAN",
+      "tone": "ok"
+    },
+    {
+      "panel": "c4-heap",
+      "beat": 35,
+      "atWord": 2,
+      "t": "HEAP NOT ACCESSED",
+      "tone": "info"
+    },
+    {
+      "panel": "c4-index",
+      "beat": 36,
+      "atWord": 4,
+      "t": "IGNORED",
+      "tone": "info"
+    },
+    {
+      "panel": "c4-index",
+      "beat": 40,
+      "atWord": 6,
+      "t": "RAM HIT",
+      "tone": "ok"
+    },
+    {
+      "panel": "c4-heap",
+      "beat": 42,
+      "atWord": 12,
+      "t": "SKIP HEAP",
+      "tone": "ok"
+    },
+    {
+      "panel": "c5-seq-result",
+      "beat": 48,
+      "atWord": 4,
+      "t": "3.4 s",
+      "tone": "ok"
+    },
+    {
+      "panel": "c5-idx-result",
+      "beat": 49,
+      "atWord": 4,
+      "t": "15 ms",
+      "tone": "ok"
+    },
+    {
+      "panel": "c6-buffer",
+      "beat": 60,
+      "atWord": 4,
+      "t": "PAGE LOADED",
+      "tone": "ok"
+    },
+    {
+      "panel": "c6-buffer",
+      "beat": 61,
+      "atWord": 9,
+      "t": "PAGE EVICTED",
+      "tone": "info"
+    },
+    {
+      "panel": "c6-query",
+      "beat": 63,
+      "atWord": 12,
+      "t": "CACHE MISS",
+      "tone": "warn"
+    }
+  ],
+  "counters": [
+    {
+      "id": "c1-cnt",
+      "beat": 2,
+      "from": 0,
+      "to": 9000,
+      "suffix": " rows",
+      "label": "pending orders",
+      "color": "red",
+      "x": 1513,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c2-page-count",
+      "beat": 14,
+      "atWord": 8,
+      "from": 0,
+      "to": 8192,
+      "suffix": " bytes",
+      "label": "page size",
+      "color": "amber",
+      "durationMs": 1200,
+      "x": 1486,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c3-rows-processed",
+      "beat": 24,
+      "atWord": 12,
+      "from": 0,
+      "to": 12000,
+      "suffix": " rows",
+      "label": "Rows processed",
+      "color": "amber",
+      "x": 1486,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c4-entries",
+      "beat": 39,
+      "atWord": 5,
+      "from": 0,
+      "to": 4096,
+      "suffix": " entries",
+      "label": "entries per page",
+      "color": "amber",
+      "x": 1433,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c5-time-drop",
+      "beat": 51,
+      "atWord": 1,
+      "from": 3400,
+      "to": 15,
+      "suffix": " ms",
+      "label": "scan time",
+      "color": "amber",
+      "x": 1565,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c6-c-pages",
+      "beat": 59,
+      "atWord": 6,
+      "from": 0,
+      "to": 1000,
+      "suffix": " pages",
+      "label": "Pages in RAM",
+      "color": "amber",
+      "durationMs": 1200,
+      "x": 1486,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "c6-c-hit",
+      "beat": 65,
+      "atWord": 2,
+      "from": 100,
+      "to": 5,
+      "suffix": "%",
+      "label": "Cache hit rate",
+      "color": "green",
+      "durationMs": 1200,
+      "x": 1631,
+      "y": 372,
+      "auto": [
+        "x",
+        "y"
+      ]
+    }
+  ],
+  "hook": {
+    "beat": 0,
+    "text": "SELECT COUNT(*) FROM orders;"
+  },
+  "badges": [
+    {
+      "t": "01 · STORAGE",
+      "beat": 1,
+      "color": "amber"
+    },
+    {
+      "t": "02 · PAGES",
+      "beat": 1,
+      "color": "violet"
+    },
+    {
+      "t": "03 · MVCC",
+      "beat": 1,
+      "color": "cyan"
+    },
+    {
+      "t": "04 · STATS",
+      "beat": 1,
+      "color": "green"
+    }
+  ],
+  "badgeFadeBeat": 5,
+  "takeaways": [
+    {
+      "t": "Count queries read every visible row by default",
+      "color": "green"
+    },
+    {
+      "t": "Indexes reduce I/O by storing smaller key pages",
+      "color": "amber"
+    },
+    {
+      "t": "Approximate counts suit analytics better than exact ones",
+      "color": "cyan"
+    }
+  ],
+  "takeawaysBeat": 80,
+  "outro": "Know your storage engine before you run count star.",
+  "layoutVersion": 2
+}

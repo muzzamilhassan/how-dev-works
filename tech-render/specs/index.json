@@ -1,7 +1,19 @@
 {
-  "updated": "2026-12-24T20:49:48.274Z",
+  "updated": "2026-12-25T08:12:48.415Z",
   "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
+    {
+      "file": "specs/2026-12-25-why-count-is-slow-on-big-tables.json",
+      "topic": "Why COUNT(*) Is Slow on Big Tables",
+      "status": "done",
+      "longform": true,
+      "generated": "2026-12-25T08:12:48.415Z",
+      "claimedAt": "2026-12-25T08:12:48.422Z",
+      "rendered": {
+        "at": "2026-12-25T08:19:47.977Z",
+        "dur": 325
+      }
+    },
     {
       "file": "specs/2026-12-24-how-hash-indexes-work.json",
       "topic": "How Hash Indexes Work",
