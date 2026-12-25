@@ -36,7 +36,7 @@ const H = 1080;
 const CAPTION_TOP = H - 140;       // karaoke captions sit below this line — nothing may cover them
 const COLORS = ['cyan', 'amber', 'green', 'violet', 'red', 'orange', 'pink'];
 const TONES = ['ok', 'err', 'warn', 'info'];
-// panel icons — same set as IconName in src/DiagramExplainer.tsx
+// panel icons — same set as IconName in src/elements/icons.ts (test/lottie-icons.test.mjs checks)
 const ICONS = ['server', 'database', 'user', 'phone', 'cache', 'queue', 'lock', 'cloud', 'globe', 'cpu', 'file', 'key', 'bell', 'card'];
 const MAX_BEATS = 130;              // longform episodes run ~85-110 beats (7-9 min)
 const WPM_AT_0 = 170;               // see the length estimate below

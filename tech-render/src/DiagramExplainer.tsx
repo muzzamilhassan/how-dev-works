@@ -10,7 +10,9 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { Lottie, type LottieAnimationData } from "@remotion/lottie";
 import { MONO, SANS } from "./fonts";
+import { ICON_GEOMETRY, ICON_STROKE, RING_PAD, freshIconLottie, freshRingLottie, type IconName } from "./elements/icons";
 import { CAPTION, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSize } from "./textFit";
 import { planStage, union, type Box, type Cam, type SafeArea, type StageEl, type StagePlan } from "./stage";
 import { CodeBlock } from "./elements/CodeBlock"; // panel kind "code"
@@ -892,7 +894,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               </div>
               {p.sub || p.icon || p.db ? (
                 <div style={{ display: "flex", alignItems: "center", gap: fit.iconGap, minWidth: 0 }}>
-                  {p.icon || p.db ? <PanelIcon name={p.icon ?? "database"} size={fit.icon} /> : null}
+                  {p.icon || p.db ? <PanelIcon name={p.icon ?? "database"} size={fit.icon} drawFrom={appearF(p) + ICON_DRAW_DELAY} /> : null}
                   {p.sub ? (
                     <span
                       style={{
@@ -963,6 +965,9 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 }}
               >
                 {st.t}
+                {/* landing ring (Lottie overlay): grows out of the pill and fades; it never
+                    changes the pill's size, so check-spec/layout geometry stays exact */}
+                <StatusRing w={size.w} h={size.h} color={c} from={at} />
               </div>
             );
           });
@@ -1900,108 +1905,48 @@ const CounterChip: React.FC<{
 };
 
 // ---------- panel icons (`icon` on a card; `db: true` = "database")
-// Our own minimal line glyphs on a 24-unit grid, stroked in SUB like the old db cylinder.
-export type IconName =
-  | "server"
-  | "database"
-  | "user"
-  | "phone"
-  | "cache"
-  | "queue"
-  | "lock"
-  | "cloud"
-  | "globe"
-  | "cpu"
-  | "file"
-  | "key"
-  | "bell"
-  | "card";
-const ICON_PATHS: Record<IconName, React.ReactNode> = {
-  server: (
-    <>
-      <rect x="3" y="3" width="18" height="7.5" rx="2" />
-      <rect x="3" y="13.5" width="18" height="7.5" rx="2" />
-      <path d="M7 6.75 H7.01 M7 17.25 H7.01 M11 6.75 H17 M11 17.25 H17" />
-    </>
-  ),
-  database: (
-    <>
-      <ellipse cx="12" cy="5.5" rx="7.5" ry="3" />
-      <path d="M4.5 5.5 V18.5 A7.5 3 0 0 0 19.5 18.5 V5.5 M4.5 12 A7.5 3 0 0 0 19.5 12" />
-    </>
-  ),
-  user: (
-    <>
-      <circle cx="12" cy="8" r="4" />
-      <path d="M4 21 C4 16.5 7.5 14 12 14 C16.5 14 20 16.5 20 21" />
-    </>
-  ),
-  phone: (
-    <>
-      <rect x="6" y="2" width="12" height="20" rx="2.5" />
-      <path d="M10.5 18.5 H13.5" />
-    </>
-  ),
-  cache: <path d="M13 2 L5 13.5 H11 L10 22 L19 10 H13 Z" />,
-  queue: (
-    <>
-      <rect x="1.5" y="8" width="4.5" height="8" rx="1" />
-      <rect x="7.5" y="8" width="4.5" height="8" rx="1" />
-      <rect x="13.5" y="8" width="4.5" height="8" rx="1" />
-      <path d="M19.5 12 H23 M21 9.5 L23 12 L21 14.5" />
-    </>
-  ),
-  lock: (
-    <>
-      <rect x="5" y="11" width="14" height="10" rx="2" />
-      <path d="M8 11 V7.5 A4 4 0 0 1 16 7.5 V11 M12 15 V17" />
-    </>
-  ),
-  cloud: <path d="M7 18.5 A4 4 0 0 1 6.5 10.5 A5.5 5.5 0 0 1 17.2 10 A4.3 4.3 0 0 1 17 18.5 Z" />,
-  globe: (
-    <>
-      <circle cx="12" cy="12" r="9" />
-      <ellipse cx="12" cy="12" rx="4" ry="9" />
-      <path d="M3 12 H21" />
-    </>
-  ),
-  cpu: (
-    <>
-      <rect x="6" y="6" width="12" height="12" rx="1.5" />
-      <rect x="9.5" y="9.5" width="5" height="5" />
-      <path d="M9.5 2 V6 M14.5 2 V6 M9.5 18 V22 M14.5 18 V22 M2 9.5 H6 M2 14.5 H6 M18 9.5 H22 M18 14.5 H22" />
-    </>
-  ),
-  file: <path d="M6 2 H14 L19 7 V22 H6 Z M14 2 V7 H19 M9 13 H16 M9 17 H16" />,
-  key: (
-    <>
-      <circle cx="7.5" cy="16" r="4.5" />
-      <path d="M10.7 12.8 L20.5 3 M16.5 7 L19.5 10 M14 9.5 L16.5 12" />
-    </>
-  ),
-  bell: <path d="M6 17 V11 A6 6 0 0 1 18 11 V17 L20 19 H4 Z M10 21.5 A2.2 2.2 0 0 0 14 21.5" />,
-  card: (
-    <>
-      <rect x="2" y="5" width="20" height="14" rx="2" />
-      <path d="M2 10 H22 M6 15 H10" />
-    </>
-  ),
+// Our own minimal line glyphs on a 24-unit grid, stroked in SUB like the old db cylinder. The
+// geometry lives in elements/icons.ts: the static SVG below and the Lottie draw-on share it.
+export type { IconName };
+const ICON_DRAW_DELAY = 4; // frames after the card pops before its icon starts drawing itself in
+const IconPrimSvg: React.FC<{ p: (typeof ICON_GEOMETRY)[IconName][number] }> = ({ p }) =>
+  "rect" in p ? <rect {...p.rect} /> : "ellipse" in p ? <ellipse {...p.ellipse} /> : "circle" in p ? <circle {...p.circle} /> : <path d={p.path} />;
+// drawFrom: the frame the draw-on starts (a Lottie played by @remotion/lottie, built from the same
+// geometry); without it the icon is the plain static SVG
+const PanelIcon: React.FC<{ name: IconName; size?: number; drawFrom?: number }> = ({ name, size = 20, drawFrom }) => {
+  const data = React.useMemo(() => (drawFrom === undefined ? null : (freshIconLottie(name, SUB) as LottieAnimationData)), [name, drawFrom]);
+  if (data && drawFrom !== undefined)
+    return (
+      <div style={{ width: size, height: size, flexShrink: 0 }}>
+        <Lottie animationData={data} from={drawFrom} loop={false} style={{ width: size, height: size }} />
+      </div>
+    );
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke={SUB}
+      strokeWidth={ICON_STROKE}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      style={{ flexShrink: 0 }}
+    >
+      {(ICON_GEOMETRY[name] ?? ICON_GEOMETRY.database).map((p, i) => <IconPrimSvg key={i} p={p} />)}
+    </svg>
+  );
 };
-const PanelIcon: React.FC<{ name: IconName; size?: number }> = ({ name, size = 20 }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke={SUB}
-    strokeWidth="1.7"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    style={{ flexShrink: 0 }}
-  >
-    {ICON_PATHS[name] ?? ICON_PATHS.database}
-  </svg>
-);
+
+// status landing ring: a Lottie over the pill (its canvas reaches RING_PAD past every edge)
+const StatusRing: React.FC<{ w: number; h: number; color: string; from: number }> = ({ w, h, color, from }) => {
+  const data = React.useMemo(() => freshRingLottie(w, h, color) as LottieAnimationData, [w, h, color]);
+  return (
+    <div style={{ position: "absolute", left: -RING_PAD, top: -RING_PAD, width: w + 2 * RING_PAD, height: h + 2 * RING_PAD, pointerEvents: "none" }}>
+      <Lottie animationData={data} from={from} loop={false} style={{ width: w + 2 * RING_PAD, height: h + 2 * RING_PAD }} />
+    </div>
+  );
+};
 
 // ---------- active state: the panel being talked about breathes
 // Active while its own beat plays (fades in after the pop, out over the last frames before
