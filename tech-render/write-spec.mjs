@@ -10,7 +10,7 @@ import { spawnSync } from 'child_process';
 import https from 'https';
 import { UNIVERSE_PROMPT } from './universe.mjs';
 import { VOICE_RULES } from './voice-rules.mjs';
-import { parseCheckErrors, buildRepairPrompt, applyRepair, autoRepair, splitGlobal, wordsNeeded, buildExtendPrompt, applyExtend, MAX_EXTEND_SEC } from './repair-spec.mjs';
+import { parseCheckErrors, parseVoiceWarnings, buildRepairPrompt, applyRepair, autoRepair, splitGlobal, wordsNeeded, buildExtendPrompt, applyExtend, MAX_EXTEND_SEC } from './repair-spec.mjs';
 import { layoutSpec } from './layout.mjs';
 import { buildOutlineMessages, buildChapterMessages, validateOutline, validateChapter, mergeChapters, chaptersForErrors } from './chapter-spec.mjs';
 
@@ -566,6 +566,31 @@ if (!spec && longform && (chaptersOnly || process.env.SPEC_CHAPTER_FALLBACK !== 
   }
 }
 if (!spec) { console.error('[write-spec] spec still failing after retries'); process.exit(1); }
+
+// Voice polish: check-spec's voice lint (AI-script tells) only warns. One targeted rewrite of
+// the flagged beats/takeaways; the result is kept only when it still passes every check AND has
+// fewer voice warnings — otherwise the passing spec stays as it was. Never blocks an episode.
+async function polishVoice(s) {
+  const issues = parseVoiceWarnings(runCheck(s).out);
+  if (!issues.size || process.env.SPEC_VOICE_POLISH === '0') return s;
+  process.stdout.write(`[write-spec] voice polish: ${[...issues.keys()].join(', ')}\n`);
+  try {
+    const r = applyRepair(s, [...issues.keys()], parseJSONLoose(await callLLM(buildRepairPrompt(s, issues))));
+    const cand = layoutSpec(r.spec);
+    const after = runCheck(cand);
+    const left = parseVoiceWarnings(after.out).size;
+    if (after.ok && left < issues.size) {
+      console.error(`[write-spec] voice polish: ${issues.size} → ${left} flagged item(s)`);
+      return cand;
+    }
+    console.error(`[write-spec] voice polish not kept (${after.ok ? left + ' still flagged' : 'it broke the check'}) — keeping the passing spec`);
+  } catch (e) {
+    console.error('[write-spec] voice polish skipped: ' + String(e.message).slice(0, 160));
+  }
+  runCheck(s); // runCheck writes the spec file: put the passing version back
+  return s;
+}
+spec = await polishVoice(spec);
 
 // register in the ledger (publish-diagram picks status:"new")
 const INDEX = path.join('specs', 'index.json');

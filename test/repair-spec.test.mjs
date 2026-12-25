@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, runNode, tmpDir, readJson, writeJson, clone, asLayoutV2 } from './helpers.mjs';
-import { parseCheckErrors, buildRepairPrompt, applyRepair, lifetime, splitGlobal, wordsNeeded, applyExtend } from '../tech-render/repair-spec.mjs';
+import { parseCheckErrors, parseVoiceWarnings, buildRepairPrompt, applyRepair, lifetime, splitGlobal, wordsNeeded, applyExtend } from '../tech-render/repair-spec.mjs';
 
 const RENDER = path.join(ROOT, 'tech-render');
 const CHECK = path.join(RENDER, 'check-spec.mjs');
@@ -150,4 +150,26 @@ test('applyExtend appends after the existing words, adds a full stop if missing,
   assert.deepEqual(r.used, [0, 1]);
   assert.equal(r.added, 4);
   assert.equal(s.beats[0].text, 'First beat.', 'input spec is not mutated');
+});
+
+test('voice warnings become item repairs for beats/takeaways only; errors and outro are not picked up', () => {
+  const out = [
+    "[check] WARN: beats[35].text: voice: a hype intensifier (\"dramatically\") — give the number instead; keep the words that elements' atWord point at",
+    '[check] WARN: takeaways[1]: voice: an AI buzzword ("crucial") — use the plain word or the number',
+    '[check] WARN: outro: voice: a moral one-liner ("simple, right") — cut it',
+    '[check] WARN: edges[0](e-api-db): end point (1500,900) touches no panel',
+    '[check] ERROR: beats[2].text: reads a code semicolon aloud (";")',
+  ].join('\n');
+  const v = parseVoiceWarnings(out);
+  assert.deepEqual([...v.keys()], ['beats[35]', 'takeaways[1]']);
+  assert.match(v.get('beats[35]')[0], /^beats\[35\]\.text: voice: a hype intensifier/);
+  assert.deepEqual(parseCheckErrors(out).targeted.has('beats[35]'), false, 'a warning is never an error repair');
+});
+
+test('the repair prompt asks for code in plain words and never for spelled-out symbols', () => {
+  const s = clone(SPEC);
+  const prompt = buildRepairPrompt(s, new Map([['beats[0]', ['beats[0].text: reads a code semicolon aloud (";")']]]))[1].content;
+  assert.match(prompt, /never name a symbol \("semicolon"/);
+  assert.match(prompt, /say what it does in plain words/);
+  assert.doesNotMatch(prompt, /say code, paths, URLs and snake_case names in plain words/);
 });

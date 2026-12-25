@@ -159,6 +159,9 @@ test('layout v2: narration lint catches code, not prose', () => {
     ['The query ends with LIMIT 10;', /a code semicolon/],
     ['The planner reads id = 42 and picks the index.', /an assignment/],
     ['The key lives in ~/.ssh/id_ed25519 on your laptop.', /a snake_case identifier|a file path/],
+    // run 51751573533: lower-case SQL read aloud, then a repair spelled its ";" out
+    ['SELECT count from orders where status is pending.', /a SQL statement/],
+    ['You count the orders where status is pending-semicolon', /a code symbol spelled out/],
   ];
   for (const [text, rule] of CODE) {
     const r = checkV2((s) => { s.beats[3].text = text; });
@@ -170,10 +173,40 @@ test('layout v2: narration lint catches code, not prose', () => {
     'You run select star from orders, and the database scans every row.',
     'The first lock is held; the second transaction waits in line.',
     'Two hundred one means created, and the row is safe on disk.',
+    'A SELECT reads rows from the heap, one page at a time.',
   ];
   for (const text of PROSE) {
     const r = checkV2((s) => { s.beats[3].text = text; });
     assert.equal(r.code, 0, `${text}\n${r.out}`);
+  }
+});
+
+test('voice lint: AI-script tells are warnings (never block), plain technical prose is clean', () => {
+  const TELLS = [
+    ["Here's the catch: the index is never used.", /a staged setup/],
+    ["Let's dive into the buffer pool.", /a staged run-up/],
+    ['Let that sink in.', /a moral one-liner/],
+    ["It's not a bug, it's the planner doing its job.", /a staged "not X but Y" contrast/],
+    ['The cache is a crucial piece of the read path.', /an AI buzzword/],
+    ['Disk reads drop dramatically after that.', /a hype intensifier/],
+    ['Imagine a table with a billion rows.', /"imagine"/],
+    ['The rollout — delayed twice — starts Monday.', /an em-dash/],
+  ];
+  for (const [text, rule] of TELLS) {
+    const r = checkV2((s) => { s.beats[3].text = text; });
+    assert.equal(r.code, 0, `voice tells must never fail the check: ${text}\n${r.out}`);
+    assert.match(r.stdout, new RegExp('WARN: beats\\[3\\]\\.text: voice: ' + rule.source));
+  }
+  const takeaway = checkV2((s) => { s.takeaways[0].t = 'A truly fast lookup'; });
+  assert.match(takeaway.stdout, /WARN: takeaways\[0\]: voice: a hype intensifier/);
+  const CLEAN = [
+    'The second transaction waits until the first one releases its lock.',
+    'The secret key never leaves the server.',
+    'Unlock the row, and the waiting query runs in 2 ms.',
+  ];
+  for (const text of CLEAN) {
+    const r = checkV2((s) => { s.beats[3].text = text; });
+    assert.doesNotMatch(r.stdout, /voice:/, text);
   }
 });
 

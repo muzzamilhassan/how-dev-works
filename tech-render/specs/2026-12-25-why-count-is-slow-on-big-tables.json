@@ -213,7 +213,7 @@
   "beats": [
     {
       "i": 0,
-      "text": "SELECT count from orders where status is pending-semicolon"
+      "text": "You ask the database how many orders are still pending."
     },
     {
       "i": 1,

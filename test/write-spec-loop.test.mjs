@@ -195,3 +195,38 @@ test('only a Cloudflare key: whole-episode attempts find no provider and point t
   assert.equal(run.status, 1, out);
   assert.match(out, /no provider for a whole-episode request/);
 });
+
+// voice polish (after the spec passes): check-spec's voice lint only warns; one rewrite of the
+// flagged beats is kept only if it still passes and has fewer warnings
+const withTell = () => { const s = clone(SPEC); s.beats[5].text = s.beats[5].text.replace(/[.!?]?$/, '') + ', dramatically.'; return s; };
+
+test('voice polish: a rewrite that clears the tell is kept', () => {
+  const { work, run, out, requests } = setup([JSON.stringify(withTell()), { 'beats[5]': SPEC.beats[5] }]);
+  assert.equal(run.status, 0, out);
+  assert.match(out, /voice polish: beats\[5\]/);
+  assert.match(out, /voice polish: 1 → 0 flagged item\(s\)/);
+  assert.equal(requests.length, 2);
+  assert.match(requests[1].messages.map((m) => m.content).join(''), /voice: a hype intensifier \("dramatically"\)/);
+  assert.equal(readJson(path.join(work, 'specs', 't.json')).beats[5].text, SPEC.beats[5].text);
+});
+
+test('voice polish: a rewrite that keeps the tell is dropped and the passing spec stays', () => {
+  const tell = withTell();
+  const { work, run, out } = setup([JSON.stringify(tell), { 'beats[5]': tell.beats[5] }]);
+  assert.equal(run.status, 0, out);
+  assert.match(out, /voice polish not kept \(1 still flagged\)/);
+  assert.equal(readJson(path.join(work, 'specs', 't.json')).beats[5].text, tell.beats[5].text);
+  assert.equal(readJson(path.join(work, 'specs', 'index.json')).specs[0].status, 'new');
+});
+
+test('voice polish never blocks: a failed call keeps the spec; SPEC_VOICE_POLISH=0 skips the call', () => {
+  const tell = withTell();
+  const failed = setup([JSON.stringify(tell)]);   // no reply 2 → the mock answers 500
+  assert.equal(failed.run.status, 0, failed.out);
+  assert.match(failed.out, /voice polish skipped/);
+  assert.equal(readJson(path.join(failed.work, 'specs', 't.json')).beats[5].text, tell.beats[5].text);
+  const off = setup([JSON.stringify(tell)], { SPEC_VOICE_POLISH: '0' });
+  assert.equal(off.run.status, 0, off.out);
+  assert.equal(off.requests.length, 1);
+  assert.doesNotMatch(off.out, /voice polish/);
+});

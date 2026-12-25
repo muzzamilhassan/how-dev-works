@@ -662,6 +662,12 @@ const CODE_IN_SPEECH = [
   [/https?:\/\/|\bwww\.\w/i, 'a URL'],
   [/[{}`]|==|!=|->|=>|::|&&|\|\|/, 'code symbols'],
   [/;\s*$|;\S/, 'a code semicolon'],
+  // SQL read word for word in lower case ("SELECT count from orders where status is pending");
+  // "from <table> where" keeps an ordinary sentence about a SELECT query out of it
+  [/\b(SELECT|DELETE)\b[^.?!]*\b(from|FROM)\s+\w+\s+(where|WHERE)\b/, 'a SQL statement'],
+  // a symbol spelled out is still code read aloud: a repair once turned "pending;" into
+  // "pending-semicolon" (run 51751573533)
+  [/\b(semicolon|asterisk|underscore|backslash|backtick|open paren(thesis)?|close paren(thesis)?|curly brace|equals sign)\b/i, 'a code symbol spelled out'],
   [/[A-Za-z_]\w*\s*=\s*['"\w]/, 'an assignment'],
   [/\b[A-Za-z0-9]+_[A-Za-z0-9_]+\b/, 'a snake_case identifier'],
   [/(^|\s)~?\.?\/[\w.-]+\/[\w./-]*/, 'a file path'],
@@ -675,6 +681,30 @@ const CODE_IN_SPEECH = [
     break;
   }
 });
+
+// (4b) voice lint: AI-script tells (tech-render/voice-rules.mjs has the prompt side). Always
+// WARNINGS, never errors, so a tell can never block an episode: write-spec runs one
+// rewrite pass on the flagged items (repair-spec.mjs parseVoiceWarnings) after the spec passes.
+// High-precision phrases only — "unlock", "magic", "the secret" are real words in this niche.
+const VOICE_TELLS = [
+  [/\bhere'?s the (thing|catch|kicker|twist|deal)\b|\bbut wait\b|\bspoiler\b/i, 'a staged setup', 'state the point directly'],
+  [/\blet(?:'s| us) (dive|unpack|explore|break (it|this) down|take a (closer )?look)\b|\bdive (in|into|deep)\b/i, 'a staged run-up', 'start with the point itself'],
+  [/\blet that sink in\b|\bthat'?s the power of\b|\b(that|this) changes everything\b|\bsimple,? right\b|\bwhy (it|this|that) matters\b/i, 'a moral one-liner', 'cut it or replace it with the next concrete fact'],
+  [/\bnot just\b[^.?!]*\bbut\b|\b(it|this)(?:'s| is) not [^.,?!]{1,40}, (it|this)(?:'s| is)\b/i, 'a staged "not X but Y" contrast', 'say what it is, with the reason'],
+  [/\b(delve|delves|tapestry|testament|game[- ]changer|supercharge[sd]?|revolutionar(y|ize)|seamless(ly)?|robust|leverag(e|es|ing)|crucial|pivotal|landscape)\b/i, 'an AI buzzword', 'use the plain word or the number'],
+  [/\b(incredibly|truly|dramatically|blazing(ly)? fast|lightning[- ]fast)\b/i, 'a hype intensifier', 'give the number instead'],
+  [/\bimagine\b/i, '"imagine" (house law)', 'describe the real situation'],
+  [/—/, 'an em-dash (house law)', 'use a period or a comma'],
+];
+const voiceLint = (where, text) => {
+  for (const [re, what, fix] of VOICE_TELLS) {
+    const m = String(text || '').match(re);
+    if (m) { warns.push(`${where}: voice: ${what} ("${m[0].trim().slice(0, 40)}") — ${fix}; keep the words that elements' atWord point at`); return; }
+  }
+};
+(spec.beats || []).forEach((b, i) => voiceLint(`beats[${i}].text`, b?.text));
+(spec.takeaways || []).forEach((t, i) => voiceLint(`takeaways[${i}]`, t?.t));
+if (typeof spec.outro === 'string') voiceLint('outro', spec.outro);
 
 // (5) coverage + balance per scene, at its busiest beat
 if (spec.scenes === true && Array.isArray(spec.chapters) && nBeats >= 2) {

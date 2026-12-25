@@ -30,6 +30,20 @@ export function parseCheckErrors(text) {
   return { targeted, global };
 }
 
+// "[check] WARN: beats[3].text: voice: ..." → Map("beats[3]" → [msgs]) — check-spec's voice
+// lint (always warnings). Only repairable collections; "outro: voice: ..." stays a warning.
+export function parseVoiceWarnings(text) {
+  const out = new Map();
+  for (const line of String(text).split(/\r?\n/)) {
+    const m = line.match(/^\[check\] WARN: (([a-zA-Z]+)\[(\d+)\][^:]*: voice: .*)$/);
+    if (!m || !ITEM_COLLECTIONS.includes(m[2])) continue;
+    const key = `${m[2]}[${m[3]}]`;
+    if (!out.has(key)) out.set(key, []);
+    out.get(key).push(m[1]);
+  }
+  return out;
+}
+
 // Same rule as lifetime() in check-spec.mjs and endBeat() in src/DiagramExplainer.tsx — keep
 // the three in step: explicit until, else in scene mode the next chapter start (unless keep),
 // else the end of the video. On screen for beats [from, to).
@@ -147,7 +161,8 @@ export function buildRepairPrompt(spec, targeted) {
       + '- A status\'s beat must be while its panel is on screen. Its pill sits over the panel\'s top-right corner.\n'
       + '- Boxes (panels, compares, counters) start at y >= 140 (headline above), end by y+h <= 940 (captions below) and x+w <= 1920. When an error names a size or position, use it.\n'
       + '- A label chip is centred on lx,ly: move it into free space beside its arrow, off every other box.\n'
-      + '- beats[i] text is spoken by a voice that reads every symbol: say code, paths, URLs and snake_case names in plain words. Reply {"i":<i>,"text":"..."}, keeping the words before any atWord-named word in place.\n'
+      + '- beats[i] text is spoken by a voice that reads every symbol. Never read code, a path, a URL or a snake_case name, not even word by word: say what it does in plain words ("You ask the database how many orders are still pending."), and never name a symbol ("semicolon", "asterisk", "underscore"). Reply {"i":<i>,"text":"..."}, keeping the words before any atWord-named word in place.\n'
+      + '- ' + VOICE_SHORT + '\n'
       + (autoItems ? '- Items without x/y, and edges with "from"/"to", are placed by auto-layout: never add x, y, w, h, path, lx or ly to them — fix their text, timing (beat/until) or from/to; the layout redraws them.\n' : '')
       + '- Keep ids, colors and wording unless an error is about them.',
     'REPLY FORMAT: {"<item key>": <fixed item JSON>, ...} with exactly these keys: ' + [...targeted.keys()].join(', ')

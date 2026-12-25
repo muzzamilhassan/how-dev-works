@@ -58,8 +58,8 @@ export function buildChapterMessages({ system, topic, outline, k, prevTail, brie
     brief ? 'EDITORIAL BRIEF: ' + brief : '',
     'ARC:\n' + arc,
     `THIS CHAPTER: "${ch.label}", exactly ${ch.beats} sentences. Goal: ${ch.goal}\nOn screen: ${ch.visual}`,
-    k === 0 ? 'This is the hook: the first sentence grabs attention with the concrete problem.' : '',
-    k === outline.chapters.length - 1 ? 'This is the recap: restate the 3 takeaways in plain words and land the payoff.' : '',
+    k === 0 ? 'This is the hook: the first sentence grabs attention with the concrete problem. The hook query is shown on screen; the narration says what it asks in plain words, never the query itself.' : '',
+    k === outline.chapters.length - 1 ? 'This is the recap: restate the 3 takeaways in plain words and end on the concrete result (a number, or what the viewer can now do), never a slogan or a rhyme.' : '',
     prevTail ? 'The previous chapter ended with: "' + prevTail + '" — continue naturally from there.' : '',
     lessons ? 'Your last draft of this chapter was rejected for these reasons — fix them:\n' + lessons : '',
   ].filter(Boolean).join('\n\n');
