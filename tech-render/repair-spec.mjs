@@ -5,6 +5,7 @@
 // episode — over Groq's free-tier 8000 tokens/request — and it was cut at 24000 chars, so
 // the model saw a JSON with its end missing. A targeted request is ~1-3k tokens.
 // Pure functions only (no network, no files) so they are unit-tested in test/.
+import { VOICE_SHORT } from './voice-rules.mjs';
 
 // top-level arrays whose items can be replaced one by one
 export const ITEM_COLLECTIONS = ['panels', 'edges', 'counters', 'statuses', 'compares', 'headlines', 'takeaways', 'chapters', 'beats', 'badges'];
@@ -188,6 +189,7 @@ export function buildExtendPrompt(spec, words) {
   const user = [
     `The narration is about ${words} words too short. Add at least ${words} words in total by appending ONE short sentence (8-16 words) to each of about ${n} beats.`,
     'Each added sentence continues that beat\'s own thought: a concrete detail, number or consequence of what was just said. Same calm voice; no new topics, no "subscribe", no questions to the viewer.',
+    VOICE_SHORT,
     'Spread the additions across the episode (the mechanism and the proof chapters are best); skip the first beat and the last beat.',
     `A beat's text including the addition must stay under ${BEAT_MAX_CHARS} characters.`,
     'NARRATION (index: text):\n' + beats.join('\n'),

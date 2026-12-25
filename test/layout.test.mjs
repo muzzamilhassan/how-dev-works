@@ -273,7 +273,7 @@ test('autoRepair: what the layout owns is fixed without a model call', () => {
 // appears is fixed by autoRepair without a second model call
 function writeSpec(replies) {
   const work = tmpDir('hdw-wsl-'), mock = tmpDir('hdw-wslm-');
-  for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'repair-spec.mjs', 'chapter-spec.mjs', 'layout.mjs', 'src/textFit.ts', 'src/codeLayout.ts', 'checks/code.mjs', 'checks/data.mjs', 'src/elements/dataLayout.ts']) { fs.mkdirSync(path.dirname(path.join(work, f)), { recursive: true }); fs.copyFileSync(path.join(RENDER, f), path.join(work, f)); }
+  for (const f of ['write-spec.mjs', 'check-spec.mjs', 'universe.mjs', 'voice-rules.mjs', 'repair-spec.mjs', 'chapter-spec.mjs', 'layout.mjs', 'src/textFit.ts', 'src/codeLayout.ts', 'checks/code.mjs', 'checks/data.mjs', 'src/elements/dataLayout.ts']) { fs.mkdirSync(path.dirname(path.join(work, f)), { recursive: true }); fs.copyFileSync(path.join(RENDER, f), path.join(work, f)); }
   writeJson(path.join(work, 'specs', 'index.json'), { specs: [] });
   replies.forEach((r, i) => fs.writeFileSync(path.join(mock, `reply-${i + 1}.txt`), JSON.stringify(r)));
   const MOCK = new URL('./fixtures/mock-groq.mjs', import.meta.url).href;

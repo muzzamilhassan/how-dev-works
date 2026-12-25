@@ -9,6 +9,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import https from 'https';
 import { UNIVERSE_PROMPT } from './universe.mjs';
+import { VOICE_RULES } from './voice-rules.mjs';
 import { parseCheckErrors, buildRepairPrompt, applyRepair, autoRepair, splitGlobal, wordsNeeded, buildExtendPrompt, applyExtend, MAX_EXTEND_SEC } from './repair-spec.mjs';
 import { layoutSpec } from './layout.mjs';
 import { buildOutlineMessages, buildChapterMessages, validateOutline, validateChapter, mergeChapters, chaptersForErrors } from './chapter-spec.mjs';
@@ -175,7 +176,8 @@ HOUSE LAW (from channel research — never violate):
   "prefix" (<= 4 chars: "$"); "label" (<= 24 chars) says what is counted. durationMs = roll length (default 1200).
   Placed automatically (right side). 1-2 per chapter. Same lifetime rules as panels (scene / until / keep).
 - ids: unique across panels, edges, counters and compares. Colors only: cyan amber green violet red orange pink.
-- Coordinates are an escape hatch only: an element WITH x/y (an edge with a "path") is left exactly where it is.`;
+- Coordinates are an escape hatch only: an element WITH x/y (an edge with a "path") is left exactly where it is.
+${VOICE_RULES}`;
 
 const FEWSHOT = `
 EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
