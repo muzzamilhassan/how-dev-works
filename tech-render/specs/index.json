@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T08:12:48.415Z",
+  "updated": "2026-12-25T08:20:46.929Z",
   "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
     {
@@ -53,7 +53,7 @@
     {
       "file": "specs/2026-12-24-how-ssh-actually-works.json",
       "topic": "How SSH Actually Works",
-      "status": "new",
+      "status": "retired",
       "longform": true,
       "generated": "2026-12-24T17:22:25.870Z",
       "note": "AI-written by Gemini (gemini-3.5-flash) — first AI spec to pass the pacing rules; test render 459s (run 51631083013); owner approved it on 2026-12-24 to publish as-is",
@@ -61,6 +61,10 @@
         "at": "2026-12-24T17:39:38.077Z",
         "dur": 459,
         "run": 51631083013
+      },
+      "retired": {
+        "at": "2026-12-25T08:20:46.929Z",
+        "why": "written before the narration voice rules (tech-render/voice-rules.mjs); owner asked 2026-12-25 for a fresh spec so the SSH episode gets them. File kept as a test fixture; set status back to new to publish it as-is."
       }
     },
     {
