@@ -3,6 +3,7 @@ import { Composition } from "remotion";
 import { DiagramExplainer, type TimelineProps } from "../src/DiagramExplainer";
 import { Thumbnail, type ThumbnailProps } from "../src/Thumbnail";
 import { DiagramShort, SHORT_H, SHORT_W, type ShortProps } from "../src/DiagramShort";
+import { ConceptShort, CONCEPT_H, CONCEPT_W, type ConceptProps } from "../src/ConceptShort";
 
 const EMPTY: TimelineProps = {
   spec: {} as TimelineProps["spec"],
@@ -72,6 +73,23 @@ export const RemotionRoot: React.FC = () => {
         fps: 30,
         width: SHORT_W,
         height: SHORT_H,
+        props,
+      })}
+    />
+    {/* standalone concept Short (shorts/<id>.json via make.mjs): narration length + tail */}
+    <Composition
+      id="ConceptShort"
+      component={ConceptShort}
+      durationInFrames={30}
+      fps={30}
+      width={CONCEPT_W}
+      height={CONCEPT_H}
+      defaultProps={{ spec: {} as ConceptProps["spec"], beats: [], totalMs: 1000, fps: 30 }}
+      calculateMetadata={({ props }) => ({
+        durationInFrames: Math.max(Math.ceil(((props.totalMs + (props.spec.tailMs ?? 900)) / 1000) * 30), 10),
+        fps: 30,
+        width: CONCEPT_W,
+        height: CONCEPT_H,
         props,
       })}
     />

@@ -16,11 +16,11 @@ on:
         required: false
         default: "false"
       source:
-        description: "quarry = landscape render letterboxed (classic); diagram = native 1080x1920 Short cut from the latest diagram episode"
+        description: "concept = standalone concept Short (AI script, ConceptShort); diagram = a chapter cut from the latest diagram episode; quarry = classic letterboxed render"
         required: false
         type: choice
-        options: [quarry, diagram]
-        default: quarry
+        options: [concept, diagram, quarry]
+        default: concept
 
 concurrency:
   group: publish-shorts
@@ -51,8 +51,8 @@ jobs:
           mkdir -p ~/.fonts && cp assets/fonts/*.ttf ~/.fonts/ && fc-cache -f >/dev/null
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
-      - name: 📦 Install the tech-render stack (diagram source only)
-        if: ${{ env.SHORT_SOURCE == 'diagram' }}
+      - name: 📦 Install the tech-render stack (diagram / concept sources)
+        if: ${{ env.SHORT_SOURCE == 'diagram' || env.SHORT_SOURCE == 'concept' }}
         run: |
           cd tech-render && npm ci --no-audit --no-fund
           pip install edge-tts==7.4.2   # exact pin: Microsoft breaks old clients (fixed in 7.3.0)
@@ -65,7 +65,12 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          CONCURRENCY: "3"   # diagram source: Remotion render tabs
+          # concept source: write-short.mjs writes the script (free tiers, tried in this order)
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          CONCURRENCY: "3"   # diagram / concept source: Remotion render tabs
           IN_TEST: ${{ inputs.test }}   # env, never spliced into the script text
         run: |
           args=()
@@ -74,12 +79,15 @@ jobs:
 
       # a test diagram Short never reaches YouTube — keep it on the run (Summary → Artifacts)
       # so it can be watched before flipping SHORT_SOURCE
-      - name: 📼 Keep the test Short (diagram source, 7 days)
-        if: ${{ success() && inputs.test == 'true' && env.SHORT_SOURCE == 'diagram' }}
+      - name: 📼 Keep the test Short (diagram / concept source, 7 days)
+        if: ${{ success() && inputs.test == 'true' && (env.SHORT_SOURCE == 'diagram' || env.SHORT_SOURCE == 'concept') }}
         uses: actions/upload-artifact@v7
         with:
           name: test-short
-          path: tech-render/out/*-short.mp4
+          path: |
+            tech-render/out/*-short.mp4
+            tech-render/out/*-short-thumb.jpg
+            tech-render/shorts/*.json
           retention-days: 7
           if-no-files-found: warn
           compression-level: 0
@@ -87,10 +95,13 @@ jobs:
       - name: 💾 Commit ledger
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          IN_TEST: ${{ inputs.test }}
         run: |
           git config user.name "shorts-bot"
           git config user.email "shorts@howdevworks"
           git add state/shorts-published.json || true
+          # concept source: the written script + the idea marked used (a test run keeps neither)
+          if [ "$IN_TEST" != "true" ]; then git add tech-render/shorts || true; fi
           git diff --cached --quiet || git commit -m "shorts state [skip ci]"
           # pull --rebase + push, up to 3 tries. A failed rebase is aborted (never left
           # mid-rebase, which made the old `|| true` push fail confusingly); --autostash keeps

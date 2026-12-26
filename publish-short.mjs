@@ -21,6 +21,7 @@ import { research } from './tools/yt-research.mjs';
 import { pickShortTopic } from './tools/bank-rules.mjs';
 import { pickDiagramSource } from './tech-render/short-slice.mjs';
 import { setShortThumbnail } from './tools/short-thumbnail.mjs';
+import { pickConceptIdea } from './tech-render/write-short.mjs';
 
 const RENDER_REPO = 'muzzamilhassan/quarry-render';
 const RENDER_WORKFLOW = 'tech-video.yml';           // same workflow — minutes=1 switches it to short scripts
@@ -232,12 +233,90 @@ async function mainDiagram(isTest, topicArg) {
   notify('How Dev Works - SHORT live', topic + ' (' + (info.chapter?.label || 'diagram') + ')\nhttps://youtube.com/shorts/' + videoId);
 }
 
+// ---------- SHORT_SOURCE=concept: a standalone concept Short (tech-render/shorts/, ConceptShort)
+// The first status:"new" idea in shorts/ideas.json (or the idea/topic named by --topic): its
+// ready-made "spec", else write-short.mjs writes one (LLM + check-short repair loop). Then
+// make.mjs renders it (TTS, music bed, -14 LUFS), the cover frame becomes the thumbnail.
+const IDEAS_FILE = path.join(DIAGRAM_DIR, 'shorts', 'ideas.json');
+
+async function mainConcept(isTest, topicArg) {
+  const shorts = loadJson(SHORTS_FILE, { uploads: [] });
+  const ideasDoc = loadJson(IDEAS_FILE, { ideas: [] });
+  const idea = pickConceptIdea(ideasDoc.ideas, shorts.uploads, topicArg);
+  if (!idea) {
+    log('GAP: no new concept ideas left in ' + IDEAS_FILE + '.');
+    notify('How Dev Works - GAP', 'Shorts run (concept) skipped: shorts/ideas.json has no new ideas.');
+    return;
+  }
+  log('Concept: "' + idea.topic + '" [' + idea.id + ']');
+  let specRel = idea.spec && fs.existsSync(path.join(DIAGRAM_DIR, idea.spec)) ? idea.spec : null;
+  if (!specRel) {
+    const w = spawnSync('node', ['write-short.mjs', '--topic', idea.topic], {
+      cwd: DIAGRAM_DIR, encoding: 'utf8', timeout: 20 * 60 * 1000, killSignal: 'SIGKILL', env: process.env,
+    });
+    process.stdout.write(w.stdout || '');
+    process.stderr.write(w.stderr || '');
+    const m = /WROTE (\S+)/.exec(w.stdout || '');
+    if (w.status !== 0 || !m) throw new Error('write-short failed (exit ' + w.status + ')');
+    specRel = m[1];
+  }
+  const spec = loadJson(path.join(DIAGRAM_DIR, specRel), null);
+  if (!spec?.id) throw new Error('unreadable concept spec: ' + specRel);
+  const r = spawnSync('node', ['make.mjs', specRel, '--render'], {
+    cwd: DIAGRAM_DIR, stdio: 'inherit', timeout: 45 * 60 * 1000, killSignal: 'SIGKILL',
+    env: { ...process.env, CONCURRENCY: process.env.CONCURRENCY || '3' },
+  });
+  if (r.error || r.status !== 0) throw new Error('make.mjs failed (exit ' + r.status + ')' + (r.error ? ': ' + r.error.message : ''));
+  const videoFile = path.join(DIAGRAM_DIR, 'out', spec.id + '-short.mp4');
+  fs.copyFileSync(path.join(DIAGRAM_DIR, 'out', spec.id + '.mp4'), videoFile);
+  const dur = durationSec(videoFile);
+  log('Short ready: ' + dur + 's, ' + Math.round(fs.statSync(videoFile).size / 1048576) + ' MB');
+  if (dur < MIN_DUR || dur > MAX_DUR) {
+    log('GAP: short is ' + dur + 's (window ' + MIN_DUR + '-' + MAX_DUR + 's). NOT publishing.');
+    notify('How Dev Works - GAP', 'Concept short "' + idea.topic + '" came out ' + dur + 's — outside Shorts window, not published.');
+    return;
+  }
+  // cover = frame 0 of the same render (props.json is make.mjs's output for this spec)
+  const thumbRel = 'out/' + spec.id + '-short-thumb.jpg';
+  const t = spawnSync('npx', ['remotion', 'still', 'remotion/index.ts', 'ConceptShort', thumbRel, '--props=props.json',
+    '--frame=0', '--image-format=jpeg', '--jpeg-quality=90', '--timeout=120000'],
+    { cwd: DIAGRAM_DIR, stdio: 'inherit', shell: process.platform === 'win32', timeout: 5 * 60 * 1000 });
+  const thumb = t.status === 0 ? path.join(DIAGRAM_DIR, thumbRel) : null;
+  log(thumb ? 'cover ' + thumbRel : '(cover still failed — the Short still opens on its cover frame)');
+  if (isTest) { log('TEST mode — concept short rendered + guarded, upload skipped (' + videoFile + ').'); return; }
+
+  let meta = null;
+  try {
+    meta = await research(idea.topic);
+    log('research: phrase="' + meta.searchPhrase + '" · ' + meta.tags.length + ' tags');
+  } catch (e) {
+    log('WARN research failed (using topic as-is): ' + String(e.message || e).slice(0, 100));
+  }
+  const { videoId, title: usedTitle, youtube } = await uploadYouTube(videoFile, idea.topic, { ...(meta || {}), title: spec.title || idea.topic, tags: meta?.tags });
+  log('SHORT LIVE: https://youtube.com/shorts/' + videoId);
+  const thumbRes = await setShortThumbnail(youtube, videoId, thumb, { log });
+
+  shorts.uploads.push({
+    date: new Date().toISOString().slice(0, 10),
+    title: usedTitle, topic: idea.topic, videoId, searchPhrase: meta?.searchPhrase || '',
+    artifactId: 'concept:' + spec.id, source: 'concept', spec: specRel, idea: idea.id, durationS: dur,
+    thumbnail: thumbRes.ok ? 'cover' : 'first-frame',
+  });
+  saveJson(SHORTS_FILE, shorts);
+  const stored = ideasDoc.ideas.find((i) => i.id === idea.id);
+  if (stored) Object.assign(stored, { status: 'used', spec: specRel, videoId });
+  ideasDoc.updated = new Date().toISOString();
+  saveJson(IDEAS_FILE, ideasDoc);
+  notify('How Dev Works - SHORT live', idea.topic + ' (concept)\nhttps://youtube.com/shorts/' + videoId);
+}
+
 async function main() {
   const isTest = arg('test') === true || arg('test') === 'true';
   const tArg = arg('topic', '');
   const topicArg = typeof tArg === 'string' && tArg.trim() ? tArg.trim() : (process.env.INPUT_TOPIC || '').trim();
   const source = (process.env.SHORT_SOURCE || 'quarry').trim().toLowerCase();
   if (source === 'diagram') return mainDiagram(isTest, topicArg);
+  if (source === 'concept') return mainConcept(isTest, topicArg);
   if (source !== 'quarry' && source !== '') log('WARN unknown SHORT_SOURCE "' + source + '" — using quarry');
 
   const shorts = loadJson(SHORTS_FILE, { uploads: [] });

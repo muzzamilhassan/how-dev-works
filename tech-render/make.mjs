@@ -23,6 +23,12 @@ if (!specFile || !fs.existsSync(specFile)) {
   process.exit(1);
 }
 const spec = JSON.parse(fs.readFileSync(specFile, 'utf8'));
+// a standalone concept Short (shorts/<id>.json) renders the vertical ConceptShort composition and
+// is checked by check-short.mjs; its narration starts after the 0.4 s cover frame
+const CONCEPT = spec.kind === 'concept-short';
+if (CONCEPT) spec.leadMs = spec.leadMs ?? 550;
+const COMPOSITION = CONCEPT ? 'ConceptShort' : 'DiagramExplainer';
+const CHECKER = CONCEPT ? 'check-short.mjs' : 'check-spec.mjs';
 const AUDIO = audioSettings(spec); // music bed + SFX switch (audio.mjs) — fails fast on a bad spec.audio
 
 function run(cmd, args, opts = {}) {
@@ -56,7 +62,7 @@ const hist = [...new Set(gaps)].sort((a, b) => a - b).map((g) => `${gaps.filter(
 console.log(`[make] props.json: ${beats.length} beats, total ${(t / 1000).toFixed(1)}s (gaps ms: ${hist || '-'})`);
 
 // 4. shape-check — bad spec never reaches the renderer
-run('node', ['check-spec.mjs', specFile]);
+run('node', [CHECKER, specFile]);
 
 if (!RENDER) {
   console.log('[make] prep done (add --render to render the video)');
@@ -74,7 +80,7 @@ const crf = process.env.CRF || '17';
 const silent = `out/${spec.id}-silent.mp4`;
 fs.mkdirSync('out', { recursive: true });
 if (!AUDIO_ONLY) run('npx', [
-  'remotion', 'render', 'remotion/index.ts', 'DiagramExplainer', silent,
+  'remotion', 'render', 'remotion/index.ts', COMPOSITION, silent,
   '--props=props.json', `--port=${port}`, `--concurrency=${conc}`, '--image-format=jpeg', '--muted',
   `--jpeg-quality=${jpegQ}`, `--crf=${crf}`,
 ]);

@@ -1,0 +1,56 @@
+{
+  "id": "read-replicas",
+  "kind": "concept-short",
+  "title": "Read Replicas: How Databases Handle More Reads",
+  "cover": "Why big apps use *read replicas*",
+  "tag": ["DATABASE", "READ REPLICAS"],
+  "voice": "en-US-AndrewNeural",
+  "rate": "+0%",
+  "audio": { "music": true, "sfx": false },
+  "beats": [
+    { "text": "Your app sends every query to one database." },
+    { "text": "Writes, reads, reports: all of it lands on the same machine." },
+    { "text": "Then traffic grows, and you get a thousand reads every second." },
+    { "text": "Most of those queries only read data. They never change anything." },
+    { "text": "But they still wait in line behind every write, and the database slows down." },
+    { "text": "So you keep copies of the database on other machines. These are read replicas." },
+    { "text": "The primary sends every change to its replicas, a moment after it happens." },
+    { "text": "Now every write still goes to the primary." },
+    { "text": "And the reads are spread across the replicas instead." },
+    { "text": "Three replicas share the reading, so nothing waits in line anymore." },
+    { "text": "There is one catch. A replica can be a few milliseconds behind the primary." },
+    { "text": "So right after you save something, read it back from the primary." },
+    { "text": "One place to write, many places to read. That is a read replica." }
+  ],
+  "heads": [
+    { "beat": 0, "text": "One database does *everything*" },
+    { "beat": 2, "text": "Then the reads *pile up*" },
+    { "beat": 5, "text": "Copy the data: *read replicas*" },
+    { "beat": 7, "text": "Writes go to the *primary*" },
+    { "beat": 8, "text": "Reads go to the *replicas*" },
+    { "beat": 10, "text": "The catch: a tiny *delay*" },
+    { "beat": 12, "text": "Write once, read *anywhere*" }
+  ],
+  "nodes": [
+    { "id": "app", "label": "APP", "sub": "your server", "icon": "server", "col": 0, "row": 1, "beat": 0 },
+    { "id": "primary", "label": "PRIMARY", "sub": "database", "icon": "database", "col": 2, "row": 0, "beat": 0 },
+    { "id": "replicas", "label": "REPLICAS", "col": 2, "row": 2, "beat": 5, "items": ["REPLICA 1", "REPLICA 2", "REPLICA 3"],
+      "hot": [ { "beat": 8, "until": 9, "item": 0 }, { "beat": 9, "item": 0 }, { "beat": 9, "item": 1 }, { "beat": 9, "item": 2 } ] }
+  ],
+  "links": [
+    { "id": "query", "from": "app", "to": "primary", "beat": 0, "until": 2, "label": "query", "pulse": true },
+    { "id": "flood", "from": "app", "to": "primary", "beat": 2, "until": 5, "many": 10 },
+    { "id": "copy", "from": "primary", "to": "replicas", "beat": 6, "label": "copy", "dash": true },
+    { "id": "write", "from": "app", "to": "primary", "beat": 7, "label": "write", "pulse": true },
+    { "id": "read", "from": "app", "to": "replicas", "beat": 8, "label": "read", "pulse": true }
+  ],
+  "tags": [
+    { "text": "1 APP · 1 DATABASE", "beat": 0, "until": 2 },
+    { "text": "1,000 READS / SEC", "beat": 2, "until": 5 },
+    { "text": "READS SPLIT 3 WAYS", "beat": 9, "at": "bottom" }
+  ],
+  "marks": [
+    { "node": "primary", "beat": 4, "until": 5, "kind": "bad", "note": "OVERLOADED" },
+    { "node": "primary", "beat": 9, "kind": "ok" }
+  ]
+}

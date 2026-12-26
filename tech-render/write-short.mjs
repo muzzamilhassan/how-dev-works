@@ -1,0 +1,189 @@
+// write-short — an AI-written standalone concept Short (shorts/<id>.json, rendered by
+// src/ConceptShort.tsx through make.mjs):
+//   node write-short.mjs --topic "Why Databases Use a Write-Ahead Log" [--brief "..."]
+// Prints the written file's path on the last line ("WROTE shorts/<id>.json").
+//
+// Loop: generate → check-short → (errors) one repair request with the error list and the
+// JSON → check again; up to MAX_ROUNDS model calls. Keys (free tiers): GEMINI_API_KEY,
+// CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, GROQ_API_KEY — tried in that order. A Short
+// is ~3k tokens, so this client skips write-spec.mjs's long-episode workarounds.
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { checkShort, SHORT_RULES as R, SHORT_ICONS } from './check-short.mjs';
+import { VOICE_RULES } from './voice-rules.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const SHORT_VOICE = 'en-US-AndrewNeural';
+export const MAX_ROUNDS = 4;
+
+export const SHORT_RULES_TEXT = `You write ONE standalone YouTube Short (60-80 s) that explains ONE software concept from
+start to finish for developers, as JSON for a renderer. The screen shows: a topic breadcrumb, a serif
+headline with ONE italic accent word, ONE diagram card that changes state through the whole Short, and
+captions. Story shape: the everyday setup → the problem (with a concrete number) → why it hurts → the fix,
+step by step on the same diagram → one catch or limit → a one-line recap that names the concept.
+
+JSON shape (minified, no comments):
+{"title":"<YouTube title, plain, ≤ 70 chars, the concept named>","cover":"<cover headline ≤ 40 chars with ONE *accent* word>",
+ "tag":["<AREA, e.g. DATABASE>","<CONCEPT, e.g. READ REPLICAS>"],
+ "beats":[{"text":"<one spoken sentence>"}, ...],
+ "heads":[{"beat":0,"text":"<headline ≤ ${R.headChars} chars with exactly ONE *accent* word>"}, ...],
+ "nodes":[{"id":"app","label":"APP","sub":"your server","icon":"server","col":0,"row":1,"beat":0}, ...],
+ "links":[{"id":"q","from":"app","to":"db","beat":1,"label":"query","pulse":true}, ...],
+ "tags":[{"text":"1,000 READS / SEC","beat":2,"until":5}, ...],
+ "marks":[{"node":"db","beat":4,"until":6,"kind":"bad","note":"OVERLOADED"}, ...]}
+
+Rules (checked by a program — a reply that breaks one is sent back):
+- beats: ${R.beats[0]}-${R.beats[1]} sentences, ${R.beatWords[0]}-${R.beatWords[1]} words each, ${R.words[0] + 20}-${R.words[1] - 20} words in total. Spoken
+  English for a developer: "you", concrete numbers, no code, no symbols, no snake_case read aloud.
+- heads: ${R.heads[0]}-${R.heads[1]}, the first at beat 0, a new one at each step of the story; each ≤ ${R.headChars} chars, exactly one
+  *accent* word or short phrase in stars. Short, punchy, like "Too many connections *overload* the DB".
+- nodes: ${R.nodes[0]}-${R.nodes[1]} boxes on a 3x3 grid inside the card: col 0-2 (left→right), row 0-2 (top→bottom). label ≤ ${R.nodeLabel}
+  chars in CAPS, sub ≤ ${R.nodeSub} chars lowercase, icon one of: ${SHORT_ICONS.join(', ')}.
+  A stack (pool, queue, replicas, shards) is ONE node with "items":["CONN 1","CONN 2","CONN 3"] (2-${R.items}, ≤ ${R.itemChars} chars) and
+  optional "hot":[{"beat":7,"item":0}] to light items up. A stack with 4 items must sit in row 1.
+  Each box pops on the beat whose sentence names it. At most ${R.maxNodesOnScreen} boxes at once, never two in one grid cell.
+  Use "until" to remove a box when the story is done with it.
+- links: from/to are node ids, both boxes on screen for the link's whole life. label ≤ ${R.linkLabel} chars. "dash":true for a
+  copy/async path, "pulse":true for something travelling now, "many":10 for a tangle (too many connections / requests).
+  At most ${R.maxLinksOnScreen} links at once: give finished ones an "until".
+- tags: pills with a number or state, ≤ ${R.tagChars} chars, "at":"top" (default) or "bottom" (the result line).
+- marks: kind "bad" (× badge: overloaded, failing), "ok" (✓ badge: fixed), "busy" (working); note ≤ ${R.noteChars} chars.
+- Something on screen changes at least every 2-3 beats: a head, box, link, tag, mark or hot item.
+- Keep the picture small and clear: one flow, left to right, 2-4 boxes. The card must make sense with the sound off.
+${VOICE_RULES}`;
+
+const EXAMPLE = JSON.stringify({
+  title: 'Read Replicas: How Databases Handle More Reads', cover: 'Why big apps use *read replicas*', tag: ['DATABASE', 'READ REPLICAS'],
+  beats: [{ text: 'Your app sends every query to one database.' }, { text: 'Then traffic grows, and you get a thousand reads every second.' }, { text: '…' }],
+  heads: [{ beat: 0, text: 'One database does *everything*' }, { beat: 1, text: 'Then the reads *pile up*' }],
+  nodes: [{ id: 'app', label: 'APP', sub: 'your server', icon: 'server', col: 0, row: 1, beat: 0 }, { id: 'primary', label: 'PRIMARY', sub: 'database', icon: 'database', col: 2, row: 0, beat: 0 },
+    { id: 'replicas', label: 'REPLICAS', col: 2, row: 2, beat: 5, items: ['REPLICA 1', 'REPLICA 2', 'REPLICA 3'], hot: [{ beat: 8, item: 0 }] }],
+  links: [{ id: 'flood', from: 'app', to: 'primary', beat: 1, until: 5, many: 10 }, { id: 'copy', from: 'primary', to: 'replicas', beat: 6, label: 'copy', dash: true }],
+  tags: [{ text: '1,000 READS / SEC', beat: 1, until: 5 }], marks: [{ node: 'primary', beat: 4, until: 5, kind: 'bad', note: 'OVERLOADED' }],
+});
+
+// next idea to make: the one named by topicArg (matched by topic, else a one-off), or the first
+// status:"new" idea whose topic has no Short yet
+const normT = (t) => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+export function pickConceptIdea(ideas, uploads, topicArg) {
+  const used = new Set((uploads ?? []).map((u) => normT(u.topic)));
+  if (topicArg) return (ideas ?? []).find((i) => normT(i.topic) === normT(topicArg)) || { id: 'manual', topic: topicArg, status: 'new' };
+  return (ideas ?? []).find((i) => i.status === 'new' && !used.has(normT(i.topic))) || null;
+}
+
+export const slugify = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+
+export function buildShortMessages(topic, brief) {
+  return [
+    { role: 'system', content: SHORT_RULES_TEXT + '\nA shortened example of the shape (write a FULL one):\n' + EXAMPLE },
+    { role: 'user', content: (brief ? 'EDITORIAL BRIEF: ' + brief + '\n' : '') + 'CONCEPT: ' + topic + '\nReply with the JSON only.' },
+  ];
+}
+export function buildRepairMessages(topic, spec, errors) {
+  const { id, kind, voice, rate, audio, ...body } = spec;
+  return [
+    { role: 'system', content: SHORT_RULES_TEXT },
+    { role: 'user', content: `CONCEPT: ${topic}\nThis Short was rejected by the checker. Fix EVERY error below and keep everything else. Reply with the full corrected JSON only.\nERRORS:\n- ${errors.join('\n- ')}\nJSON:\n${JSON.stringify(body)}` },
+  ];
+}
+export function parseLoose(text) {
+  const t = String(text || '').replace(/```json|```/g, '').trim();
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('no JSON object in the reply');
+  return JSON.parse(t.slice(a, b + 1));
+}
+// the fields the renderer needs that the model must not choose
+export function normalizeShort(raw, id) {
+  return { id, kind: 'concept-short', voice: SHORT_VOICE, rate: '+0%', audio: { music: true, sfx: false }, ...raw, ...{ id, kind: 'concept-short' } };
+}
+
+export async function writeShort({ topic, brief, id, callLLM, log = () => {} }) {
+  let spec = null, errors = ['no reply yet'];
+  for (let round = 1; round <= MAX_ROUNDS; round++) {
+    const fresh = !spec;
+    const messages = fresh ? buildShortMessages(topic, brief) : buildRepairMessages(topic, spec, errors);
+    let raw;
+    try {
+      raw = parseLoose(await callLLM(messages));
+    } catch (e) {
+      log(`round ${round}: unusable reply (${String(e.message || e).slice(0, 120)})`);
+      spec = null; // next round starts fresh
+      continue;
+    }
+    spec = normalizeShort(raw, id);
+    ({ errors } = checkShort(spec));
+    log(`round ${round} (${fresh ? 'write' : 'repair'}): ${errors.length ? errors.length + ' error(s)' : 'OK'}`);
+    if (!errors.length) return { ok: true, spec, rounds: round };
+  }
+  return { ok: false, spec, errors };
+}
+
+// ---------- providers (Gemini → Cloudflare → Groq)
+const env = (k) => (process.env[k] || '').trim();
+async function gemini(messages) {
+  const models = env('GEMINI_MODEL') ? [env('GEMINI_MODEL')] : ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
+  const sys = messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n');
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: sys }] },
+    contents: messages.filter((m) => m.role !== 'system').map((m) => ({ role: 'user', parts: [{ text: m.content }] })),
+    generationConfig: { temperature: 0.5, maxOutputTokens: 32768, responseMimeType: 'application/json' },
+  });
+  let last;
+  for (const model of models) {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env('GEMINI_API_KEY') }, body,
+    });
+    if (r.ok) return (await r.json()).candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text).join('') || '';
+    last = new Error(`gemini ${model} ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  }
+  throw last;
+}
+async function openaiLike(url, token, model, messages) {
+  const r = await fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ model, messages, temperature: 0.5, max_tokens: 16384, ...(model.includes('gpt-oss') ? { reasoning_effort: 'medium' } : {}) }),
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(`${url.split('/')[2]} ${r.status}: ${text.slice(0, 200)}`);
+  return JSON.parse(text).choices?.[0]?.message?.content || '';
+}
+export async function callShortLLM(messages, log = () => {}) {
+  const providers = [];
+  if (env('GEMINI_API_KEY')) providers.push(['gemini', () => gemini(messages)]);
+  if (env('CLOUDFLARE_API_TOKEN') && env('CLOUDFLARE_ACCOUNT_ID'))
+    providers.push(['cloudflare', () => openaiLike(`https://api.cloudflare.com/client/v4/accounts/${env('CLOUDFLARE_ACCOUNT_ID')}/ai/v1/chat/completions`, env('CLOUDFLARE_API_TOKEN'), env('CF_MODEL') || '@cf/openai/gpt-oss-120b', messages)]);
+  if (env('GROQ_API_KEY')) providers.push(['groq', () => openaiLike('https://api.groq.com/openai/v1/chat/completions', env('GROQ_API_KEY'), env('GROQ_MODEL') || 'openai/gpt-oss-120b', messages)]);
+  if (!providers.length) throw new Error('no LLM key: set GEMINI_API_KEY, CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, or GROQ_API_KEY');
+  let last;
+  for (const [name, call] of providers) {
+    try {
+      return await call();
+    } catch (e) {
+      last = e;
+      log(`${name} failed: ${String(e.message).slice(0, 160)}`);
+    }
+  }
+  throw last;
+}
+
+// ---------- CLI
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const arg = (k) => { const i = process.argv.indexOf('--' + k); return i > -1 ? process.argv[i + 1] : undefined; };
+  const topic = arg('topic');
+  if (!topic) {
+    console.error('usage: node write-short.mjs --topic "<concept>" [--brief "..."]');
+    process.exit(1);
+  }
+  const log = (m) => console.log('[write-short] ' + m);
+  const id = new Date().toISOString().slice(0, 10) + '-' + slugify(topic);
+  const res = await writeShort({ topic, brief: arg('brief'), id, callLLM: (m) => callShortLLM(m, log), log });
+  if (!res.ok) {
+    log('FAILED after ' + MAX_ROUNDS + ' rounds:\n- ' + (res.errors || []).join('\n- '));
+    process.exit(1);
+  }
+  const rel = `shorts/${id}.json`;
+  fs.mkdirSync(path.join(HERE, 'shorts'), { recursive: true });
+  fs.writeFileSync(path.join(HERE, rel), JSON.stringify(res.spec, null, 2) + '\n');
+  console.log('WROTE ' + rel);
+}

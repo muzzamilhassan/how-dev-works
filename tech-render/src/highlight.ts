@@ -115,7 +115,10 @@ export const highlightLines = (lines: string[], id: string | null): CodeToken[][
   let out: CodeToken[][];
   try {
     if (!id || !HIGHLIGHT_LANGS.includes(id)) throw new Error(`no grammar ${String(id)}`);
-    const res = highlighter().codeToTokens(code, { lang: id, theme: "hdw-dark" });
+    // tokenizeTimeLimit 0 = no limit. Shiki's default (500 ms per line) gives up mid-line under
+    // load (a busy render tab, or the test suite running files in parallel) and the rest of
+    // the line comes out mis-coloured — a frame must not depend on machine speed.
+    const res = highlighter().codeToTokens(code, { lang: id, theme: "hdw-dark", tokenizeTimeLimit: 0 });
     out = res.tokens.map((line) =>
       line.map((tk) => ({
         t: tk.content,

@@ -1,0 +1,132 @@
+{
+  "updated": "2026-12-26T15:00:07.498Z",
+  "_note": "concept Shorts (SHORT_SOURCE=concept): publish-short.mjs takes the first status:\"new\" idea; write-short.mjs writes its script unless \"spec\" names a ready one. Our own concepts — database/backend first.",
+  "ideas": [
+    {
+      "id": "cs-01",
+      "topic": "Read Replicas: How Databases Handle More Reads",
+      "spec": "shorts/read-replicas.json",
+      "status": "new"
+    },
+    {
+      "id": "cs-02",
+      "topic": "What a Write-Ahead Log Does",
+      "status": "new"
+    },
+    {
+      "id": "cs-03",
+      "topic": "Optimistic vs Pessimistic Locking",
+      "status": "new"
+    },
+    {
+      "id": "cs-04",
+      "topic": "Why OFFSET Pagination Gets Slow",
+      "status": "new"
+    },
+    {
+      "id": "cs-05",
+      "topic": "What a Deadlock Is",
+      "status": "new"
+    },
+    {
+      "id": "cs-06",
+      "topic": "Idempotency Keys: Safe Retries",
+      "status": "new"
+    },
+    {
+      "id": "cs-07",
+      "topic": "The N+1 Query Problem",
+      "status": "new"
+    },
+    {
+      "id": "cs-08",
+      "topic": "Cache Invalidation: Why It Is Hard",
+      "status": "new"
+    },
+    {
+      "id": "cs-09",
+      "topic": "What MVCC Means",
+      "status": "new"
+    },
+    {
+      "id": "cs-10",
+      "topic": "Why Random UUIDs Slow Down Inserts",
+      "status": "new"
+    },
+    {
+      "id": "cs-11",
+      "topic": "What a Materialized View Is",
+      "status": "new"
+    },
+    {
+      "id": "cs-12",
+      "topic": "How Full-Text Search Finds Words",
+      "status": "new"
+    },
+    {
+      "id": "cs-13",
+      "topic": "Rate Limiting with a Token Bucket",
+      "status": "new"
+    },
+    {
+      "id": "cs-14",
+      "topic": "Eventual Consistency in 60 Seconds",
+      "status": "new"
+    },
+    {
+      "id": "cs-15",
+      "topic": "Hot Rows: When Everyone Updates One Counter",
+      "status": "new"
+    },
+    {
+      "id": "cs-16",
+      "topic": "Schema Migrations Without Downtime",
+      "status": "new"
+    },
+    {
+      "id": "cs-17",
+      "topic": "Soft Deletes: The Hidden Cost",
+      "status": "new"
+    },
+    {
+      "id": "cs-18",
+      "topic": "Partitioning a Huge Table",
+      "status": "new"
+    },
+    {
+      "id": "cs-19",
+      "topic": "Health Checks: How a Load Balancer Knows",
+      "status": "new"
+    },
+    {
+      "id": "cs-20",
+      "topic": "Backups vs Replicas: Not the Same Thing",
+      "status": "new"
+    },
+    {
+      "id": "cs-21",
+      "topic": "Why SELECT Star Can Hurt",
+      "status": "new"
+    },
+    {
+      "id": "cs-22",
+      "topic": "What VACUUM Does in Postgres",
+      "status": "new"
+    },
+    {
+      "id": "cs-23",
+      "topic": "Primary Keys vs Foreign Keys",
+      "status": "new"
+    },
+    {
+      "id": "cs-24",
+      "topic": "Database Normalization in 60 Seconds",
+      "status": "new"
+    },
+    {
+      "id": "cs-25",
+      "topic": "What an ORM Does Behind Your Back",
+      "status": "new"
+    }
+  ]
+}
