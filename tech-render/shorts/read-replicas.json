@@ -4,7 +4,7 @@
   "title": "Read Replicas: How Databases Handle More Reads",
   "cover": "Why big apps use *read replicas*",
   "tag": ["DATABASE", "READ REPLICAS"],
-  "voice": "en-US-AndrewNeural",
+  "voice": "en-US-BrianNeural",
   "rate": "+0%",
   "audio": { "music": true, "sfx": false },
   "beats": [

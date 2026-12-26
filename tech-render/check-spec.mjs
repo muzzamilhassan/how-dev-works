@@ -51,7 +51,7 @@ if (!Array.isArray(spec.beats) || nBeats < 2 || nBeats > MAX_BEATS) errors.push(
 
 // length estimate BEFORE rendering — a too-short longform spec used to cost a full render
 // (up to 90 min on a runner) before anyone found out. Calibrated on a real edge-tts run
-// (en-US-GuyNeural at +6%: 175 wpm measured to the last word; Andrew paces the same, 151 vs 149 wpm at +0%); WPM_AT_0 = 170 assumes
+// (en-US-GuyNeural at +6%: 175 wpm measured to the last word; the conversational voices pace about the same at +0%); WPM_AT_0 = 170 assumes
 // slightly FASTER speech, so the estimate errs on the short side. Same timeline as
 // make.mjs: lead + speech + one gap per beat, plus the composition's tail.
 const ratePct = Number((/^([+-]?\d+)%$/.exec(String(spec.rate || '+6%')) || [0, 6])[1]);

@@ -2,7 +2,7 @@
   "id": "2026-12-24-why-is-my-query-slow",
   "title": "Why Is My Query Slow? Indexes, EXPLAIN and the Query Planner",
   "longform": true,
-  "voice": "en-US-AndrewNeural",
+  "voice": "en-US-BrianNeural",
   "rate": "+0%",
   "accentPerBeat": [
     "cyan",

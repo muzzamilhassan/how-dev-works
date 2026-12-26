@@ -90,6 +90,9 @@ export function checkShort(spec) {
     if (l?.label !== undefined && (typeof l.label !== 'string' || l.label.length > R.linkLabel)) E(`${w}: label ≤ ${R.linkLabel} chars`);
     if (l?.many !== undefined && (!Number.isInteger(l.many) || l.many < 2 || l.many > R.many)) E(`${w}: many = 2-${R.many} tangled lines`);
     const a = byId.get(l?.from), z = byId.get(l?.to);
+    // a labelled link between neighbours in one row (or column) has no room for its label
+    if (a && z && l?.label && ((a.row === z.row && Math.abs(a.col - z.col) === 1) || (a.col === z.col && Math.abs(a.row - z.row) === 1 && (a.items?.length || z.items?.length))))
+      E(`${w}: "${l.label}" has no room between neighbouring boxes ${l.from} and ${l.to} — leave an empty column (or row) between them, or drop the label`);
     if (a && z && okBeat(l?.beat)) {
       const end = l.until ?? n;
       for (let b = l.beat; b < end; b++) if (!alive(a, b) || !alive(z, b)) { E(`${w}: both boxes must be on screen for the whole link (beat ${b})`); break; }

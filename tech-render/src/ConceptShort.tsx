@@ -231,10 +231,25 @@ const Scene: React.FC<{ spec: ConceptSpec; b: number; popAt: (beat: number) => n
       {/* link labels */}
       {links.map((l) => {
         if (!l.label) return null;
-        const p = path(nodeBox(byId.get(l.from)!), nodeBox(byId.get(l.to)!));
+        const na = nodeBox(byId.get(l.from)!), nz = nodeBox(byId.get(l.to)!);
+        const p = path(na, nz);
         const s = pop(l.beat);
+        // a short link (neighbouring boxes) has no room for its pill between them: the label
+        // sits above a horizontal link / beside a vertical one instead of under the boxes
+        const labelW = l.label.length * 19 * 0.6 + 34;
+        const horiz = Math.abs(na.cx - nz.cx) >= Math.abs(na.cy - nz.cy);
+        const gap = horiz ? Math.abs(p.p1[0] - p.p0[0]) : Math.abs(p.p1[1] - p.p0[1]);
+        // only a straight link (same row / same column) can be squeezed; a diagonal one keeps
+        // its label on the curve, between the two rows
+        const straight = horiz ? na.cy === nz.cy : na.cx === nz.cx;
+        const tight = straight && (horiz ? gap < labelW + 16 : gap < 60);
+        const pos = !tight
+          ? { left: p.mid.x, top: p.mid.y - 22, transform: "translateX(-50%)" }
+          : horiz
+            ? { left: p.mid.x, top: Math.min(na.y, nz.y) - 48, transform: "translateX(-50%)" }
+            : { left: Math.max(na.x + na.w, nz.x + nz.w) + 12, top: p.mid.y - 22, transform: "none" };
         return (
-          <div key={l.id} style={{ position: "absolute", left: p.mid.x, top: p.mid.y - 22, transform: "translateX(-50%)", opacity: s }}>
+          <div key={l.id} style={{ position: "absolute", ...pos, opacity: s }}>
             <Pill text={l.label} solid={l.beat === b} scale={0.85 + 0.15 * s} style={{ fontSize: 19, padding: "5px 14px", background: l.beat === b ? ACCENT : "#ffffff" }} />
           </div>
         );

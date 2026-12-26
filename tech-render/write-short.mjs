@@ -14,7 +14,7 @@ import { checkShort, SHORT_RULES as R, SHORT_ICONS } from './check-short.mjs';
 import { VOICE_RULES } from './voice-rules.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const SHORT_VOICE = 'en-US-AndrewNeural';
+export const SHORT_VOICE = 'en-US-BrianNeural';
 export const MAX_ROUNDS = 4;
 
 export const SHORT_RULES_TEXT = `You write ONE standalone YouTube Short (60-80 s) that explains ONE software concept from

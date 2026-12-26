@@ -14,7 +14,7 @@ GAP_S = 0.4
 RETRY_BUDGET = 12
 
 work = sys.argv[1]
-voice = (os.environ.get('TTS_VOICE') or '').strip() or 'en-US-AndrewNeural'
+voice = (os.environ.get('TTS_VOICE') or '').strip() or 'en-US-BrianNeural'
 fallback = os.environ.get('TTS_FALLBACK_VOICE', 'en-US-GuyNeural').strip()
 rate = (os.environ.get('TTS_RATE') or '').strip() or '+0%'
 here = os.path.dirname(os.path.abspath(__file__))
