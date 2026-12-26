@@ -418,11 +418,11 @@
     },
     {
       "date": "2026-12-12",
-      "title": "How I built my own OS",
+      "title": "How an Operating System Boots and Runs Your Programs",
       "topic": "How I built my own OS",
       "videoId": "IlfD8b3XE8k",
       "publishAt": "2026-12-15T23:30:00.000Z",
-      "searchPhrase": "how i built my own agent os",
+      "searchPhrase": "What happens from power-on to a running program: the bootloader, the kernel, the process table, the scheduler, threads and memory.",
       "tags": [
         "how i built my own agent os",
         "how to build my own operating system",
@@ -436,7 +436,8 @@
         "i build my own os"
       ],
       "artifactId": 16616803482,
-      "runId": 48973944350
+      "runId": 48973944350,
+      "detailsUpdatedAt": "2026-12-26T04:46:52.975Z"
     },
     {
       "date": "2026-12-16",
