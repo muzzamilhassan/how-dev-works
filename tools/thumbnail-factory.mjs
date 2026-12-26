@@ -15,6 +15,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import puppeteer from 'puppeteer-core';
+import { CHIP, topicCategory } from './topic-category.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const FONTS = path.join(ROOT, 'assets', 'fonts');
@@ -67,13 +68,7 @@ function deriveTech(title) {
     lines.length = 0;
   }
   if (!lines.length) { lines.push(words.join(' ').slice(0, 22)); }
-  const chip =
-    /database|sql|query|index|postgres|mysql/i.test(title) ? 'DATABASES' :
-    /javascript|js\b|v8|node|typescript|promise|event loop/i.test(title) ? 'JAVASCRIPT' :
-    /docker|kubernetes|container|devops|deploy|ci\/cd/i.test(title) ? 'DEVOPS' :
-    /https|tls|ssl|encrypt|security|auth/i.test(title) ? 'SECURITY' :
-    /memory|garbage|ram|heap/i.test(title) ? 'MEMORY' :
-    /dns|http|network|tcp|url|udp/i.test(title) ? 'NETWORKING' : 'HOW DEV WORKS';
+  const chip = CHIP[topicCategory(title)] || 'HOW DEV WORKS';
   return { lines, accentIdx: Math.min(idx, lines.reduce((n, l) => n + l.split(' ').length, 0) - 1), chip };
 }
 

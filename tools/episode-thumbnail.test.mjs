@@ -92,3 +92,21 @@ test('plan: carries frame, crop, headline, accent colour and chip', () => {
   assert.equal(chipFor('Why Is My Query Slow?'), 'DATABASES');
   assert.equal(chipFor('Something Else'), 'HOW DEV WORKS');
 });
+
+test('chip: whole words only, so a word inside another word does not pick the category', () => {
+  assert.equal(chipFor('How an OS Runs Programs'), 'HOW DEV WORKS'); // not MEMORY (prog-ram-s)
+  assert.equal(chipFor('Diagrams and Frameworks'), 'HOW DEV WORKS');
+  assert.equal(chipFor('Why Cheap Servers Block'), 'HOW DEV WORKS'); // not heap / lock
+  assert.equal(chipFor('The Author of the Compromise'), 'HOW DEV WORKS'); // not auth / promise
+  assert.equal(chipFor('Why COUNT(*) Is Slow on Big Tables'), 'HOW DEV WORKS');
+  assert.equal(chipFor('Why Your Queries Are Slow'), 'DATABASES'); // plural still counts
+  assert.equal(chipFor('How Database Indexes Work'), 'DATABASES');
+  assert.equal(chipFor('How Row Locks Work'), 'DATABASES');
+  assert.equal(chipFor('Where Does RAM Go?'), 'MEMORY');
+  assert.equal(chipFor('How the Heap Works'), 'MEMORY');
+  assert.equal(chipFor('How Node.js Runs Your Code'), 'JAVASCRIPT');
+  assert.equal(chipFor('How SSH Actually Works'), 'SECURITY');
+  assert.equal(chipFor('How Deployments Roll Out'), 'DEVOPS');
+  assert.equal(chipFor('What CI/CD Does'), 'DEVOPS');
+  assert.equal(chipFor('How URLs Become Requests'), 'NETWORKING');
+});

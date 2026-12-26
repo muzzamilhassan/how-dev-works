@@ -133,6 +133,8 @@ test('summary skips code hooks and finds the promise line', () => {
 test('hashtags: category + one tag + channel, never more than three', () => {
   assert.deepEqual(hashtags({ title: 'How SSH Actually Works', beats: [] }, ['ssh', 'ssh handshake', 'a b c']), ['#Security', '#SSH', '#HowDevWorks']);
   assert.deepEqual(hashtags({ title: 'Something Else', beats: [] }, []), ['#Programming', '#HowDevWorks']);
+  // a tag like 'programming' must not read as RAM (#Memory)
+  assert.deepEqual(hashtags({ title: 'How an OS Boots', beats: [] }, ['programming']), ['#Programming', '#HowDevWorks']);
 });
 
 test('formatTimestamp', () => {

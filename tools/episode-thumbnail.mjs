@@ -13,6 +13,7 @@ import path from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { acronymsFrom } from './episode-description.mjs';
+import { CHIP, topicCategory } from './topic-category.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const RENDER_DIR = path.join(ROOT, 'tech-render');
@@ -182,15 +183,7 @@ function splitEven(words, n) {
   return best.all;
 }
 
-const CHIPS = [
-  [/database|sql|query|index|postgres|mysql|lock|transaction/i, 'DATABASES'],
-  [/javascript|\bjs\b|v8|node|typescript|promise|event loop/i, 'JAVASCRIPT'],
-  [/docker|kubernetes|container|devops|deploy|ci\/cd/i, 'DEVOPS'],
-  [/https|tls|ssl|ssh|encrypt|security|auth/i, 'SECURITY'],
-  [/memory|garbage|ram|heap/i, 'MEMORY'],
-  [/dns|http|network|tcp|url|udp/i, 'NETWORKING'],
-];
-export const chipFor = (title) => (CHIPS.find(([re]) => re.test(title)) || [null, 'HOW DEV WORKS'])[1];
+export const chipFor = (title) => CHIP[topicCategory(title)] || 'HOW DEV WORKS';
 
 export function thumbnailPlan(spec, timeline, title) {
   const fps = timeline.fps || spec.fps || 30;

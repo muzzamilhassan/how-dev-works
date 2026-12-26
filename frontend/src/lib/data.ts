@@ -111,7 +111,7 @@ export const channels: Channel[] = [
     kind: "Tech explainers · dev mail",
     status: "live",
     token: { label: "TECH OAuth token", state: "verified" },
-    note: "Long videos Tue/Fri, Shorts Mon/Wed/Sat — upload counts come from the committed ledgers.",
+    note: "Long videos Tue/Fri, Shorts Wed/Sat — upload counts come from the committed ledgers.",
     hue: 205,
     stats: { subs: 0, views28d: 0, uploads: 0 },
   },

@@ -2,8 +2,9 @@ name: Publish Short (render → vertical → YouTube)
 
 on:
   schedule:
-    # Mon/Wed/Sat 15:00 UTC (11:00 ET) — staggered away from long-form Tue/Fri 23:30
-    - cron: '0 15 * * 1,3,6'
+    # Wed/Sat 15:00 UTC (11:00 ET) — the morning after each Tue/Fri 23:30 long goes public.
+    # The diagram source cuts one Short per public episode, so a third weekly slot would only GAP.
+    - cron: '0 15 * * 3,6'
   workflow_dispatch:
     inputs:
       topic:

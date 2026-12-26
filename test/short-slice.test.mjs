@@ -164,7 +164,7 @@ test('real episodes: SSH and query-slow slices stay in budget', () => {
   }
 });
 
-test('diagram source: newest diagram upload with a spec and no Short yet, public ones first', () => {
+test('diagram source: newest public diagram upload with a spec and no Short yet', () => {
   const longs = [
     { date: '2026-12-10', style: 'diagram', spec: 'specs/a.json', videoId: 'A' },
     { date: '2026-12-20', style: 'diagram', spec: 'specs/b.json', videoId: 'B' },
@@ -174,11 +174,12 @@ test('diagram source: newest diagram upload with a spec and no Short yet, public
   const now = Date.parse('2026-12-25T12:00:00Z');
   assert.equal(pickDiagramSource(longs, [], now).spec, 'specs/b.json'); // D is not public yet
   assert.equal(pickDiagramSource(longs, [{ spec: 'specs/b.json' }], now).spec, 'specs/a.json');
-  assert.equal(pickDiagramSource(longs, [{ longVideoId: 'B' }, { spec: 'specs/a.json' }], now).spec, 'specs/d.json');
+  assert.equal(pickDiagramSource(longs, [{ longVideoId: 'B' }, { spec: 'specs/a.json' }], now), null); // only D left: not public yet
+  assert.equal(pickDiagramSource(longs, [{ longVideoId: 'B' }, { spec: 'specs/a.json' }], Date.parse('2026-12-30T00:00:00Z')).spec, 'specs/d.json');
   assert.equal(pickDiagramSource(longs, [{ spec: 'specs/a.json' }, { spec: 'specs/b.json' }, { spec: 'specs/d.json' }], now), null);
   assert.equal(pickDiagramSource([], [], now), null);
   // the real ledger has at least one diagram upload with a spec
   const ledger = readJson(path.join(ROOT, 'state', 'published.json'));
-  const pick = pickDiagramSource(ledger.uploads, [], now);
+  const pick = pickDiagramSource(ledger.uploads, [], Date.parse('2027-06-01T00:00:00Z'));
   assert.ok(pick && fs.existsSync(path.join(ROOT, 'tech-render', pick.spec)));
 });

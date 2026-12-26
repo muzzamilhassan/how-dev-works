@@ -14,6 +14,8 @@
 // YouTube's own limits: at most 5000 bytes, and no "<" or ">" anywhere (videos.insert
 // rejects them with invalidDescription).
 
+import { HASHTAG, topicCategory } from './topic-category.mjs';
+
 export const MAX_DESCRIPTION_BYTES = 5000;
 export const MIN_CHAPTER_MS = 10000;
 export const BUSINESS_LINE = '📧 Business: muzzamilhassandev@gmail.com';
@@ -136,20 +138,11 @@ export function chapterLines(marks) {
 }
 
 // ---------- hashtags (YouTube shows the first three above the title: keep it to three)
-const CATEGORIES = [
-  [/database|sql|query|index|postgres|mysql|lock|transaction/i, '#Databases'],
-  [/javascript|\bjs\b|v8|node|typescript|promise|event loop/i, '#JavaScript'],
-  [/docker|kubernetes|container|devops|deploy|ci\/cd/i, '#DevOps'],
-  [/https|tls|ssl|ssh|encrypt|security|auth|crypto/i, '#Security'],
-  [/memory|garbage|ram|heap/i, '#Memory'],
-  [/dns|http|network|tcp|url|udp/i, '#Networking'],
-];
 export function hashtags(spec, tags = []) {
   const acr = acronymsFrom(spec);
   const topicText = [spec.title || '', ...tags].join(' ');
   const out = [];
-  const cat = CATEGORIES.find(([re]) => re.test(topicText));
-  out.push(cat ? cat[1] : '#Programming');
+  out.push(HASHTAG[topicCategory(topicText)] || '#Programming');
   for (const t of tags) {
     const words = String(t).trim().split(/\s+/);
     if (!words[0] || words.length > 2 || words.some((w) => !/^[A-Za-z0-9]+$/.test(w))) continue;

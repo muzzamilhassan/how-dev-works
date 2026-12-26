@@ -230,8 +230,10 @@ export function pickDiagramSource(longUploads, shortUploads, now = Date.now()) {
   const cands = (longUploads ?? [])
     .filter((u) => u.style === 'diagram' && u.spec && !done.has('spec:' + u.spec) && !(u.videoId && done.has('vid:' + u.videoId)))
     .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  // public episodes only: a Short whose description says "the full episode is on the channel"
+  // must not go live before that episode does (the run logs a GAP and waits instead)
   const live = (u) => !u.publishAt || new Date(u.publishAt).getTime() <= now;
-  return cands.find(live) || cands[0] || null;
+  return cands.find(live) || null;
 }
 
 // title / description stub for the upload (publish-short may override the title with research)

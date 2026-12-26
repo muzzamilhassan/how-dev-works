@@ -1,19 +1,20 @@
 # Product Marketing Context
 
-**Document version:** v1
-**Last updated:** 2026-12-25
+**Document version:** v2
+**Last updated:** 2026-12-26
 
 Read by the marketing skills in `.claude/skills` (copywriting, content-strategy, marketing-psychology).
 Built from repo facts: BRANDING.md, README.md, tech-render/write-spec.mjs (house law),
 tech-render/voice-rules.mjs, state/published.json and research_notes/. Anything unknown is marked
-`[NEED: …]`: fill it in rather than let a skill guess.
+`[NEED: …]`: fill it in rather than let a skill guess. Lines marked *(proposed)* are recommended
+defaults chosen on 2026-12-26: treat them as decisions until the owner changes them.
 
 ## Product Overview
 **One-liner:** How software actually works: animated deep-dives into the systems developers use every day.
 **What it does:** A YouTube channel (How Dev Works, @HowDevWorks) that opens up one system per video (a database index, a lock, SSH, TCP) and shows the mechanism step by step as animated dark-mode diagrams with narration.
 **Product category:** Educational tech explainer channel (YouTube, category Education 27).
-**Product type:** Long-form videos (house law: at least 300 s, written for 7–9 min; branding says 8–12 min) published Tue/Fri 23:30 UTC (19:30 ET), plus vertical Shorts Mon/Wed/Sat.
-**Business model:** YouTube Partner Program ad revenue, US-primetime slots for US CPMs (country set to US). Business contact in the channel description. [NEED: sponsorship / course / other revenue plans, if any]
+**Product type:** Long-form videos (house law: at least 300 s, written for 7–9 min; branding says 8–12 min) published Tue/Fri 23:30 UTC (19:30 ET), plus vertical Shorts Wed/Sat 15:00 UTC, each cut from the newest public long episode.
+**Business model:** YouTube Partner Program ad revenue, US-primetime slots for US CPMs (country set to US). Business contact in the channel description. *(proposed)* Ads only until Partner Program; no sponsors before 1,000 subscribers, and then only developer tools the channel would explain anyway, clearly labelled; no paid course (it would clash with the "honest, no hype" brand).
 
 ## Target Audience
 **Target companies:** n/a (consumer channel)
@@ -22,7 +23,7 @@ tech-render/voice-rules.mjs, state/published.json and research_notes/. Anything 
 **Jobs to be done:**
 - Fill gaps a junior developer was never taught (why is my query slow, what a lock actually does).
 - Give a senior developer the full picture of a system they use but never looked inside.
-- Prepare for interviews and system-design conversations. [NEED: confirm from comments/analytics]
+- Prepare for interviews and system-design conversations. (assumed: confirm from comments and traffic sources once there is data)
 **Use cases:**
 - Watching a deep-dive after hitting a real problem (slow query, lock wait, connection limits).
 - Binge-learning one area through a playlist (Databases & Backend, Networking Explained).
@@ -45,7 +46,7 @@ B2C channel: no buying committee. The two viewer types from BRANDING.md:
 
 ## Competitive Landscape
 From research_notes/Video animation improvement research/explainer_channels.md:
-**Direct:** ByteByteGo (system-design animations: tech icons, flowing connectors, step-by-step reveals) — falls short because [NEED: your view; the research only documents its look].
+**Direct:** ByteByteGo (system-design animations: tech icons, flowing connectors, step-by-step reveals) — falls short because it covers whole architectures at a high level, aimed at interviews, with slide-style reveals; it rarely goes inside one mechanism (pages, locks, round trips) the way a debugging developer needs.
 **Direct:** Fireship (fast, meme-heavy, stock assets) — falls short because it's built for speed and entertainment, not depth.
 **Secondary:** 3Blue1Brown, Reducible (Manim, math/CS) — not about everyday developer tools.
 **Indirect:** Official docs, blog posts, database textbooks — accurate but static and abstract.
@@ -58,12 +59,12 @@ From research_notes/Video animation improvement research/explainer_channels.md:
 - Current long-form focus: database and SQL internals (write-spec.mjs house law; the topic-ideas queue is all databases).
 **How we do it differently:** Each episode is a diagram spec: cards, arrows that carry requests, status pills and real commands on screen, timed to the narration word by word.
 **Why that's better:** You see the request travel, the lock wait, the index lookup, so the mental model sticks.
-**Why customers choose us:** [NEED: from comments and returning-viewer data]
+**Why customers choose us:** *(hypothesis, check against comments and returning viewers)* they hit a real problem (a slow query, a lock wait), search for how the thing works, and find a video that shows the mechanism moving instead of describing it.
 
 ## Objections
 | Objection | Response |
 |-----------|----------|
-| "AI voice, AI script: this is slop" | Every script is checked for code read aloud, pacing and AI-script tells before render; the claims are concrete and technically checked. [NEED: decide whether to state the tooling openly] |
+| "AI voice, AI script: this is slop" | Every script is checked for code read aloud, pacing and AI-script tells before render; the claims are concrete and technically checked. *(proposed)* Say it openly: one line in the channel About ("synthetic voice; scripts written with AI help and checked before every render"). Hiding it and being caught costs more trust than saying it. |
 | "I can just read the docs" | Watch once to get the mental model, then the docs make sense. |
 | "Too basic for me" | Each video goes inside the mechanism: pages, locks, round trips, real numbers. |
 
@@ -77,9 +78,9 @@ From research_notes/Video animation improvement research/explainer_channels.md:
 
 ## Customer Language
 **How they describe the problem:**
-- [NEED: verbatim phrases from YouTube comments, e.g. "finally understood …"]
+- [NEED: verbatim phrases from YouTube comments, e.g. "finally understood …". None collected yet; never invent them.]
 **How they describe us:**
-- [NEED: verbatim, from comments]
+- [NEED: verbatim, from comments. None collected yet; never invent them.]
 **Words to use:** under the hood, how X actually works, the whole machine, step by step, what really happens when.
 **Words to avoid:** hype and AI-script words (delve, crucial, robust, seamless, game-changer, revolutionary, incredibly, "let's dive in", "imagine") — enforced in tech-render/voice-rules.mjs and check-spec's voice lint.
 **Glossary:**
@@ -124,10 +125,10 @@ Every idea is on screen as it is spoken.
 **Never use (and why):** Hype words and AI-script tells, because viewers who spot them doubt the facts around them, and YouTube's "inauthentic content" policy (2025-07-15) can demonetise a whole channel that looks mass-produced.
 
 ## Proof Points
-**Metrics:** 28 long-form and 39 Shorts upload records in state/ as of 2026-12-25. [NEED: subscribers, views, average view duration, CTR from YouTube Studio]
+**Metrics:** Public channel page on 2026-12-26: 7 subscribers, 2,522 total views, 64 public videos, joined 2026-09-21 (28 long-form and 39 Shorts upload records in state/). [NEED: average view duration, CTR and returning viewers: YouTube Studio only]
 **Customers:** n/a
 **Testimonials:**
-> [NEED: best viewer comments, verbatim] — [who]
+> [NEED: best viewer comments, verbatim, with permission to quote. None yet; never invent them.] — [who]
 **Value themes:**
 | Theme | Proof |
 |-------|-------|
@@ -135,18 +136,20 @@ Every idea is on screen as it is spoken.
 | Evergreen | Topic bank and house law exclude news and framework versions |
 
 ## Goals
-**Business goal:** Grow to YouTube Partner Program monetisation and a steady audience of developers. [NEED: target subscribers / date]
+**Business goal:** Grow to YouTube Partner Program monetisation and a steady audience of developers. *(proposed)* 1,000 subscribers and 4,000 public watch hours by 2027-09-21 (the channel's first birthday); 100 subscribers by 2027-03-31 as the first checkpoint.
 **Conversion action:** Subscribe; watch the next deep-dive (end screens, playlists).
-**Current metrics:** [NEED: from YouTube Studio]
+**Current metrics:** 7 subscribers, 2,522 views (2026-12-26, public page). [NEED: watch hours, CTR, average view duration from YouTube Studio]
 
 ## Learnings
 *Decisions and tested lessons. Newest first. Keep it to about 20 active entries.*
 | Date | Learning | Evidence | Applies to | Status |
 |------|----------|----------|------------|--------|
-| 2026-12-25 | Some uploads used raw trend headlines as titles ("Learn How to Design Software Systems Like a Senior Engineer in Our New Course", "How I built my own OS" twice, "No more tech debt"). Titles must follow the brand pattern; never reuse a source headline. | state/published.json, Dec 4–22 uploads | titles, topic picks | open: review those videos |
+| 2026-12-26 | Shorts now come from this repo: one chapter of the newest public diagram episode, Wed/Sat. A Short never goes live before its long episode. | repo variable SHORT_SOURCE=diagram; tech-render/short-slice.mjs | Shorts | active |
+| 2026-12-25 | Some uploads used raw trend headlines as titles ("Learn How to Design Software Systems Like a Senior Engineer in Our New Course", "How I built my own OS" twice, "No more tech debt"). Titles must follow the brand pattern; never reuse a source headline. | state/published.json, Dec 4–22 uploads | titles, topic picks | done 2026-12-26: all four renamed, OS thumbnails replaced |
 | 2026-12-25 | Narration voice rules and a voice lint added; the AI script must avoid hype words and staged setups, and say code in plain words. | tech-render/voice-rules.mjs, check-spec.mjs; test run 51751573533 | scripts | active |
-| 2026-12-25 | Positioning question: branding says broad "how software works" (JS, Git, networks, databases), but the long-form lane is now databases/SQL only. | BRANDING.md vs write-spec.mjs house law | positioning, topics | open: owner decision |
+| 2026-12-25 | Positioning question: branding says broad "how software works" (JS, Git, networks, databases), but the long-form lane is now databases/SQL only. | BRANDING.md vs write-spec.mjs house law | positioning, topics | *(proposed)* keep the broad brand; databases is the first series, other areas follow as their own playlists |
 
 ## Changelog
 *Newest first. One line per revision: what changed and why.*
+- v2 (2026-12-26) — Filled the blanks: public channel numbers, proposed revenue rules, goal, AI disclosure and positioning; Shorts schedule; title fix done. Studio-only metrics and viewer quotes still [NEED].
 - v1 (2026-12-25) — Initial context from repo facts; metrics, testimonials and customer language marked [NEED].
