@@ -348,6 +348,20 @@
       "searchPhrase": "how the tcp/ip model actually works",
       "artifactId": 17702517861,
       "runId": 51428603771
+    },
+    {
+      "date": "2026-12-26",
+      "title": "Read Replicas: How Databases Handle More Reads",
+      "topic": "Read Replicas: How Databases Handle More Reads",
+      "videoId": "eLp-2PVCdRY",
+      "searchPhrase": "Read Replicas: How Databases Handle More Reads",
+      "artifactId": "concept:read-replicas",
+      "source": "concept",
+      "spec": "shorts/read-replicas.json",
+      "idea": "cs-01",
+      "durationS": 50,
+      "longVideoId": "",
+      "thumbnail": "cover"
     }
   ]
 }

@@ -1,12 +1,13 @@
 {
-  "updated": "2026-12-26T15:00:07.498Z",
+  "updated": "2026-12-26T19:23:27.656Z",
   "_note": "concept Shorts (SHORT_SOURCE=concept): publish-short.mjs takes the first status:\"new\" idea; write-short.mjs writes its script unless \"spec\" names a ready one. Our own concepts — database/backend first.",
   "ideas": [
     {
       "id": "cs-01",
       "topic": "Read Replicas: How Databases Handle More Reads",
       "spec": "shorts/read-replicas.json",
-      "status": "new"
+      "status": "used",
+      "videoId": "eLp-2PVCdRY"
     },
     {
       "id": "cs-02",
