@@ -78,6 +78,7 @@ const FONT_CSS = `
 @font-face { font-family:'Anton'; src:${F('anton.woff2')} format('woff2'); }
 @font-face { font-family:'Bebas'; src:${F('bebas.woff2')} format('woff2'); }
 @font-face { font-family:'InterB'; src:${F('inter-black.woff2')} format('woff2'); font-weight:900; }
+@font-face { font-family:'JBMono'; src:${F('JetBrainsMono-Regular.ttf')} format('truetype'); }
 @font-face { font-family:'Nastaliq'; src:${F('nastaliq.woff2')} format('woff2'); }
 @font-face { font-family:'Naskh'; src:${F('naskh-bold.woff2')} format('woff2'); }
 * { margin:0; padding:0; box-sizing:border-box; }
@@ -94,29 +95,57 @@ function withAccent(lines, accentIdx) {
   }).join(' ')).join('<br>');
 }
 
-function techTemplate({ img, chip, eyebrow, linesHtml, size, sub }) {
+// tech skin: white grid paper + ONE accent colour, the same look as the videos and the episode
+// thumbnails (tech-render src/Thumbnail.tsx). No photo: a small two-card diagram on the right.
+function techTemplate({ chip, eyebrow, linesHtml, size, sub, category }) {
+  const A = '#2563EB', INK = '#0F172A';
+  const card = (x, y, icon, label) => `<g transform="translate(${x},${y})">
+    <rect width="190" height="150" rx="20" fill="#fff" stroke="#DBE2EA" stroke-width="2.5"/>
+    <g transform="translate(65,24) scale(2.5)" fill="none" stroke="${A}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${icon}</g>
+    <text x="95" y="128" text-anchor="middle" font-family="JBMono" font-size="20" letter-spacing="2" fill="${INK}">${label}</text></g>`;
+  const SERVER = '<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01"/>';
+  const DB = '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>';
+  const GLOBE = '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>';
+  const LOCK = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>';
+  const USER = '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>';
+  const CPU = '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>';
+  const BOX = '<path d="M12 2 21 7v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>';
+  // the little picture follows the topic (thumb-chip categories): from → to
+  const ART = {
+    databases: [[SERVER, 'APP'], [DB, 'DATABASE']],
+    networking: [[USER, 'CLIENT'], [GLOBE, 'SERVER']],
+    security: [[USER, 'USER'], [LOCK, 'SECURE']],
+    devops: [[BOX, 'BUILD'], [SERVER, 'DEPLOY']],
+    memory: [[CPU, 'CPU'], [BOX, 'MEMORY']],
+    javascript: [[BOX, 'CODE'], [CPU, 'RUNTIME']],
+  }[category] || [[SERVER, 'APP'], [CPU, 'SYSTEM']];
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 ${FONT_CSS}
-.photo{position:absolute;inset:0;background:url('file:///${img.split(path.sep).join('/')}') center/cover no-repeat;
-  filter:contrast(1.07) saturate(1.08) brightness(0.92);}
-.shade{position:absolute;inset:0;background:
-  linear-gradient(76deg, rgba(6,9,15,0.96) 0%, rgba(6,9,15,0.86) 30%, rgba(6,9,15,0.42) 58%, rgba(6,9,15,0.10) 78%, rgba(6,9,15,0.30) 100%),
-  linear-gradient(0deg, rgba(6,9,15,0.88) 0%, rgba(6,9,15,0.25) 30%, rgba(6,9,15,0) 55%),
-  linear-gradient(180deg, rgba(6,9,15,0.55) 0%, rgba(6,9,15,0) 22%);}
-.glowedge{position:absolute;left:0;top:0;bottom:0;width:10px;background:linear-gradient(180deg,#22D3EE,#0E7490 70%,#164E63);}
-.chip{position:absolute;left:72px;top:56px;display:flex;align-items:center;gap:12px;background:rgba(8,14,22,0.82);
-  border:1.5px solid rgba(34,211,238,0.4);border-radius:999px;padding:11px 26px;
-  font:900 23px InterB;letter-spacing:5px;color:#A5F3FC;}
-.chip i{width:12px;height:12px;border-radius:50%;background:#22D3EE;box-shadow:0 0 14px #22D3EE;}
-.txt{position:absolute;left:72px;bottom:64px;right:400px;}
-.eyebrow{font:900 26px InterB;letter-spacing:7px;color:#7DD3FC;margin-bottom:14px;}
-h1{font-family:Anton;font-size:${size}px;line-height:0.98;color:#F7FAFD;letter-spacing:1px;
-  text-shadow:6px 6px 0 rgba(4,8,14,0.5);}
-h1 span{color:#22D3EE;text-shadow:6px 6px 0 rgba(4,8,14,0.5);}
-.sub{margin-top:20px;font:900 31px InterB;color:#D7E2ED;}
-.brand{position:absolute;right:56px;bottom:48px;font:900 24px InterB;letter-spacing:5px;color:#8FD9EA;}
+.stage{background:#FFFFFF;}
+.grid{position:absolute;inset:0;background-image:linear-gradient(#E6EAF0 1px,transparent 1px),linear-gradient(90deg,#E6EAF0 1px,transparent 1px);background-size:43px 43px;}
+.fade{position:absolute;inset:0;background:linear-gradient(90deg,#fff 0%,rgba(255,255,255,0.96) 50%,rgba(255,255,255,0) 72%);}
+.edge{position:absolute;left:0;top:0;bottom:0;width:10px;background:${A};}
+.chip{position:absolute;left:72px;top:56px;display:flex;align-items:center;gap:12px;background:#fff;
+  border:2px solid rgba(37,99,235,0.35);border-radius:999px;padding:10px 26px;
+  font:900 23px InterB;letter-spacing:5px;color:${INK};}
+.chip i{width:12px;height:12px;border-radius:50%;background:${A};}
+.txt{position:absolute;left:72px;bottom:70px;right:440px;}
+.eyebrow{font:900 24px InterB;letter-spacing:7px;color:${A};margin-bottom:16px;}
+h1{font:900 ${size}px InterB;line-height:0.98;color:${INK};letter-spacing:-1px;}
+h1 span{color:${A};}
+.sub{margin-top:20px;font:900 29px InterB;color:#475569;}
+.art{position:absolute;right:40px;top:150px;}
+.brand{position:absolute;right:56px;bottom:48px;font:24px JBMono;letter-spacing:5px;color:${A};}
 </style></head><body><div class="stage">
-<div class="photo"></div><div class="shade"></div><div class="glowedge"></div>
+<div class="grid"></div><div class="fade"></div><div class="edge"></div>
+<svg class="art" width="420" height="420" viewBox="0 0 420 420">
+  <rect x="0" y="0" width="420" height="420" rx="30" fill="#fff" stroke="#DBE2EA" stroke-width="2.5"/>
+  ${card(24, 40, ART[0][0], ART[0][1])}${card(206, 230, ART[1][0], ART[1][1])}
+  <path d="M119 190 C119 260 160 305 200 305" fill="none" stroke="${A}" stroke-width="3.5" marker-end="url(#ah)"/>
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${A}"/></marker></defs>
+  <rect x="220" y="64" width="170" height="44" rx="22" fill="${A}"/>
+  <text x="305" y="93" text-anchor="middle" font-family="JBMono" font-size="19" letter-spacing="2" fill="#fff">HOW IT WORKS</text>
+</svg>
 <div class="chip"><i></i>${chip}</div>
 <div class="txt">
   <div class="eyebrow">${eyebrow}</div>
@@ -124,7 +153,7 @@ h1 span{color:#22D3EE;text-shadow:6px 6px 0 rgba(4,8,14,0.5);}
   ${sub ? `<div class="sub">${sub}</div>` : ''}
 </div>
 <div class="brand">&gt;_ HOWDEVWORKS</div>
-</div></body></html>`;
+</div></body></html>`.replace('<div class="eyebrow"></div>', '');
 }
 
 // ---------- urdu skin (framed PD photo + Nastaliq hook) ----------
@@ -184,10 +213,7 @@ if (NICHE === 'urdu') {
     badge: String(arg('badge', 'اردو دستاویزی سلسلہ')),
   });
 } else {
-  const pool = fs.existsSync(PHOTOS) ? fs.readdirSync(PHOTOS).filter(f => f.startsWith('tech-') && /\.jpe?g$/i.test(f)) : [];
-  const imgFile = BG ?? pickPhoto(pool, TITLE);
-  if (!imgFile) { console.error('FAIL: no photo in assets/thumb-photos (tech-*.jpg)'); process.exit(1); }
-  const img = path.join(PHOTOS, imgFile);
+  // white tech skin: no photo (--bg is ignored here; the urdu skin still uses one)
   const d = deriveTech(TITLE);
   const line1 = arg('line1'), accent = arg('accent'), line2 = arg('line2');
   let linesHtml, size;
@@ -204,9 +230,9 @@ if (NICHE === 'urdu') {
     size = d.lines.length >= 3 ? 96 : (d.lines.some(l => l.length > 14) ? 108 : 122);
   }
   html = techTemplate({
-    img,
     chip: String(arg('chip', d.chip)),
-    eyebrow: String(arg('eyebrow', 'HOW DEV WORKS')),
+    eyebrow: String(arg('eyebrow', '')), // the chip and the brand mark already name the channel
+    category: topicCategory(TITLE),
     linesHtml,
     size,
     sub: arg('sub', '') ? String(arg('sub')) : '',

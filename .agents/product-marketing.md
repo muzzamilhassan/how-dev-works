@@ -1,6 +1,6 @@
 # Product Marketing Context
 
-**Document version:** v2
+**Document version:** v3
 **Last updated:** 2026-12-26
 
 Read by the marketing skills in `.claude/skills` (copywriting, content-strategy, marketing-psychology).
@@ -11,9 +11,9 @@ defaults chosen on 2026-12-26: treat them as decisions until the owner changes t
 
 ## Product Overview
 **One-liner:** How software actually works: animated deep-dives into the systems developers use every day.
-**What it does:** A YouTube channel (How Dev Works, @HowDevWorks) that opens up one system per video (a database index, a lock, SSH, TCP) and shows the mechanism step by step as animated dark-mode diagrams with narration.
+**What it does:** A YouTube channel (How Dev Works, @HowDevWorks) that opens up one system per video (a database index, a lock, SSH, TCP) and shows the mechanism step by step as animated diagrams on white grid paper, in one accent colour (blue #2563EB), narrated by a conversational voice (edge-tts en-US-BrianNeural).
 **Product category:** Educational tech explainer channel (YouTube, category Education 27).
-**Product type:** Long-form videos (house law: at least 300 s, written for 7–9 min; branding says 8–12 min) published Tue/Fri 23:30 UTC (19:30 ET), plus vertical Shorts Wed/Sat 15:00 UTC, each cut from the newest public long episode.
+**Product type:** Long-form videos (house law: at least 300 s, written for 7–9 min; branding says 8–12 min) published Tue/Fri 23:30 UTC (19:30 ET), plus vertical Shorts Wed/Sat 15:00 UTC: standalone 60–90 s concept explainers (one concept, one evolving diagram, serif headline with an italic accent word), each linking the long episode it belongs with when one is public.
 **Business model:** YouTube Partner Program ad revenue, US-primetime slots for US CPMs (country set to US). Business contact in the channel description. *(proposed)* Ads only until Partner Program; no sponsors before 1,000 subscribers, and then only developer tools the channel would explain anyway, clearly labelled; no paid course (it would clash with the "honest, no hype" brand).
 
 ## Target Audience
@@ -55,7 +55,7 @@ From research_notes/Video animation improvement research/explainer_channels.md:
 **Key differentiators:**
 - One system per video, explained as a mechanism you can watch, not a list of facts.
 - Evergreen topics, not news: "these videos don't expire".
-- Calm and visual: dark-mode diagrams, one idea on screen at a time.
+- Calm and visual: white grid-paper diagrams in one accent colour, one idea on screen at a time (checked: at most 6 boxes / 5 arrows in a long-video scene, 4 boxes / 4 links in a Short).
 - Current long-form focus: database and SQL internals (write-spec.mjs house law; the topic-ideas queue is all databases).
 **How we do it differently:** Each episode is a diagram spec: cards, arrows that carry requests, status pills and real commands on screen, timed to the narration word by word.
 **Why that's better:** You see the request travel, the lock wait, the index lookup, so the mental model sticks.
@@ -120,7 +120,7 @@ Every idea is on screen as it is spoken.
 - Video narration: an engineer explaining to a colleague.
 - Titles: the brand pattern "How X Actually Works", or a concrete question ("Why Is My Query Slow?").
 - Descriptions: what the video shows, chapters, no hype.
-- Social / Shorts: one surprising fact, then the payoff from the long video.
+- Shorts: one concept start to finish — the everyday setup, the problem with a number, the fix on the same diagram, one catch, a one-line recap. Headlines short and punchy with one *accent* word.
 **Terms we own:** "How X Actually Works" title pattern; "Software, explained." (banner tagline); "the whole machine".
 **Never use (and why):** Hype words and AI-script tells, because viewers who spot them doubt the facts around them, and YouTube's "inauthentic content" policy (2025-07-15) can demonetise a whole channel that looks mass-produced.
 
@@ -144,12 +144,15 @@ Every idea is on screen as it is spoken.
 *Decisions and tested lessons. Newest first. Keep it to about 20 active entries.*
 | Date | Learning | Evidence | Applies to | Status |
 |------|----------|----------|------------|--------|
-| 2026-12-26 | Shorts now come from this repo: one chapter of the newest public diagram episode, Wed/Sat. A Short never goes live before its long episode. | repo variable SHORT_SOURCE=diagram; tech-render/short-slice.mjs | Shorts | active |
+| 2026-12-26 | Shorts are standalone concept explainers (format inspired by editorial explainer Shorts, own look and topics): AI-written from tech-render/shorts/ideas.json, checked by check-short.mjs, cover frame = thumbnail, description from the script with a link to the matching public long episode. | SHORT_SOURCE=concept; ConceptShort.tsx, write-short.mjs | Shorts | active |
+| 2026-12-26 | Look: white grid paper, one accent colour, Inter for long videos, Source Serif for Short headlines/captions; white thumbnails. Voice: en-US-BrianNeural (Andrew sounded best but GitHub runners get throttled on it: 4/10 sentences in the voice probe), Guy as automatic fallback. | DiagramExplainer.tsx, Thumbnail.tsx, tts.py, Voice probe run 51971810574 | style, voice | active |
+| 2026-12-26 | Replaced: Shorts cut from a long episode's chapter (started mid-story, cropped diagram). | make-short.mjs kept, SHORT_SOURCE=diagram | Shorts | retired |
 | 2026-12-25 | Some uploads used raw trend headlines as titles ("Learn How to Design Software Systems Like a Senior Engineer in Our New Course", "How I built my own OS" twice, "No more tech debt"). Titles must follow the brand pattern; never reuse a source headline. | state/published.json, Dec 4–22 uploads | titles, topic picks | done 2026-12-26: all four renamed, OS thumbnails replaced |
 | 2026-12-25 | Narration voice rules and a voice lint added; the AI script must avoid hype words and staged setups, and say code in plain words. | tech-render/voice-rules.mjs, check-spec.mjs; test run 51751573533 | scripts | active |
 | 2026-12-25 | Positioning question: branding says broad "how software works" (JS, Git, networks, databases), but the long-form lane is now databases/SQL only. | BRANDING.md vs write-spec.mjs house law | positioning, topics | *(proposed)* keep the broad brand; databases is the first series, other areas follow as their own playlists |
 
 ## Changelog
 *Newest first. One line per revision: what changed and why.*
+- v3 (2026-12-26) — Concept Shorts, white one-colour look, Brian voice; learnings updated.
 - v2 (2026-12-26) — Filled the blanks: public channel numbers, proposed revenue rules, goal, AI disclosure and positioning; Shorts schedule; title fix done. Studio-only metrics and viewer quotes still [NEED].
 - v1 (2026-12-25) — Initial context from repo facts; metrics, testimonials and customer language marked [NEED].

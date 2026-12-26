@@ -12,6 +12,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { checkShort, SHORT_RULES as R, SHORT_ICONS } from './check-short.mjs';
 import { VOICE_RULES } from './voice-rules.mjs';
+import { HASHTAG, topicCategory } from '../tools/topic-category.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SHORT_VOICE = 'en-US-BrianNeural';
@@ -70,6 +71,53 @@ export function pickConceptIdea(ideas, uploads, topicArg) {
   const used = new Set((uploads ?? []).map((u) => normT(u.topic)));
   if (topicArg) return (ideas ?? []).find((i) => normT(i.topic) === normT(topicArg)) || { id: 'manual', topic: topicArg, status: 'new' };
   return (ideas ?? []).find((i) => i.status === 'new' && !used.has(normT(i.topic))) || null;
+}
+
+// ---------- upload metadata
+const STOP = new Set(('the a an and or of to in on for with without is are be your you it its how why what when where which ' +
+  'who that this these those does do vs into from by at as actually really explained works work database databases data ' +
+  'seconds second 60 90 one two problem fix catch trap recap step steps proof number').split(' '));
+export const keywords = (t) => new Set(String(t || '').toLowerCase().replace(/\*/g, '').split(/[^a-z0-9+]+/)
+  .map((w) => (w.length > 4 && w.endsWith('ies') ? w.slice(0, -3) + 'y' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w))
+  .filter((w) => w.length >= 3 && !STOP.has(w) || /\d\+\d|\+/.test(w)));
+
+// the long episode a concept Short belongs with: the public diagram upload sharing the most
+// keywords (title, topic, chapter labels) with the Short's title, breadcrumb and headlines —
+// at least MIN_SHARED, or every keyword of the episode's title — so a vague overlap never links
+// the wrong video. loadSpec(rel) → spec | null.
+export const MIN_SHARED = 2;
+export function relatedLongVideo(spec, uploads, loadSpec = () => null, now = Date.now()) {
+  const mine = keywords([spec.title, spec.cover, ...(spec.tag || []), ...(spec.heads || []).map((h) => h.text)].join(' '));
+  let best = null;
+  for (const u of uploads || []) {
+    if (u.style !== 'diagram' || !u.videoId) continue;
+    if (u.publishAt && new Date(u.publishAt).getTime() > now) continue; // not public yet
+    const ep = u.spec ? loadSpec(u.spec) : null;
+    const theirs = keywords([u.title, u.topic, ...(ep?.chapters || []).map((c) => c.label)].join(' '));
+    const shared = [...mine].filter((w) => theirs.has(w));
+    // …or the Short contains every keyword of the episode's title ("How SSH Actually Works" → ssh)
+    const titleWords = [...keywords(u.title)];
+    const covers = titleWords.length > 0 && titleWords.every((w) => mine.has(w));
+    if ((shared.length >= MIN_SHARED || covers) && (!best || shared.length > best.shared.length)) best = { videoId: u.videoId, title: u.title, shared };
+  }
+  return best;
+}
+
+// the Short's description, from its own script: what it explains, the opening line, the steps
+// (its headlines), the full episode when there is one, and topic hashtags. No "<" or ">"
+// (YouTube rejects them).
+export function conceptDescription(spec, related = null) {
+  const plain = (t) => String(t || '').replace(/\*/g, '').replace(/[<>]/g, '').trim();
+  const lines = [plain(spec.cover || spec.title) + ' — explained in about a minute.', '', plain(spec.beats?.[0]?.text)];
+  const steps = (spec.heads || []).slice(1, 6).map((h) => '• ' + plain(h.text));
+  if (steps.length) lines.push('', 'In this Short:', ...steps);
+  if (related) lines.push('', 'Full episode: ' + plain(related.title) + ' → https://youtu.be/' + related.videoId);
+  const tagWords = [...(spec.tag || []), spec.title].join(' ');
+  const topical = HASHTAG[topicCategory(tagWords)];
+  const own = '#' + plain((spec.tag || []).slice(-1)[0] || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const tags = ['#shorts', topical, own.length > 2 && own.length <= 25 ? own : null, '#howdevworks'].filter(Boolean);
+  lines.push('', [...new Set(tags)].join(' '));
+  return lines.join('\n');
 }
 
 export const slugify = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);

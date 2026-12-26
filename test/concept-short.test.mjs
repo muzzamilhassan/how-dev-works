@@ -91,3 +91,33 @@ test('concept ideas: first new idea without a Short; a named topic wins; the shi
     if (i.spec) assert.deepEqual(checkShort(readJson(path.join(ROOT, 'tech-render', i.spec))).errors, [], i.spec);
   }
 });
+
+test('concept short: description comes from the script — opening line, steps, hashtags, no < >', async () => {
+  const { conceptDescription } = await import('../tech-render/write-short.mjs');
+  const s = demo();
+  const d = conceptDescription(s);
+  assert.match(d, /^Why big apps use read replicas — explained/);
+  assert.ok(d.includes(s.beats[0].text));
+  assert.match(d, /• Reads go to the replicas/);
+  assert.ok(!d.includes('*') && !/[<>]/.test(d));
+  assert.match(d, /#shorts #Databases #readreplicas #howdevworks$/);
+  assert.match(conceptDescription(s, { videoId: 'abc123', title: 'Some Episode' }), /Full episode: Some Episode → https:\/\/youtu\.be\/abc123/);
+});
+
+test('concept short: the related long episode needs a real keyword match and must already be public', async () => {
+  const { relatedLongVideo } = await import('../tech-render/write-short.mjs');
+  const uploads = [
+    { style: 'diagram', videoId: 'Q', title: 'Why Is My Query Slow?', spec: 'q.json', publishAt: '2027-01-01T00:00:00Z' },
+    { style: 'diagram', videoId: 'S', title: 'How SSH Actually Works', publishAt: '2027-03-01T00:00:00Z' },
+    { videoId: 'C', title: 'N+1 queries in classic style' }, // not a diagram episode
+  ];
+  const load = (rel) => (rel === 'q.json' ? { chapters: [{ label: 'THE PROBLEM' }, { label: 'N+1 QUERIES' }] } : null);
+  const t = Date.parse('2027-02-01T00:00:00Z');
+  const n1 = { title: 'The N+1 Query Problem', tag: ['DATABASE', 'N+1 QUERIES'], heads: [] };
+  assert.equal(relatedLongVideo(n1, uploads, load, t).videoId, 'Q');
+  assert.equal(relatedLongVideo(n1, uploads, load, Date.parse('2026-12-01')), null, 'not public yet');
+  const ssh = { title: 'What Happens in an SSH Handshake', tag: ['SECURITY', 'SSH'], heads: [] };
+  assert.equal(relatedLongVideo(ssh, uploads, load, t), null, 'SSH episode not public until March');
+  assert.equal(relatedLongVideo(ssh, uploads, load, Date.parse('2027-04-01')).videoId, 'S', 'title keyword "ssh" covered');
+  assert.equal(relatedLongVideo(demo(), uploads, load, Date.parse('2027-04-01')), null, 'read replicas matches nothing');
+});

@@ -21,7 +21,7 @@ import { research } from './tools/yt-research.mjs';
 import { pickShortTopic } from './tools/bank-rules.mjs';
 import { pickDiagramSource } from './tech-render/short-slice.mjs';
 import { setShortThumbnail } from './tools/short-thumbnail.mjs';
-import { pickConceptIdea } from './tech-render/write-short.mjs';
+import { pickConceptIdea, conceptDescription, relatedLongVideo } from './tech-render/write-short.mjs';
 
 const RENDER_REPO = 'muzzamilhassan/quarry-render';
 const RENDER_WORKFLOW = 'tech-video.yml';           // same workflow — minutes=1 switches it to short scripts
@@ -120,11 +120,12 @@ function makeVertical(inFile, outFile, cardPng) {
 // topic pick rules live in tools/bank-rules.mjs (pure, tested)
 const pickTopic = pickShortTopic;
 
+const BUSINESS_LINE = '📧 Business: muzzamilhassandev@gmail.com\n';
 function buildDescription(topic, phrase) {
   return (phrase || topic) + ' — the whole idea in under two minutes. No hype, no fluff: just the machine, opened up.\n\n'
     + 'New deep-dive every week, shorts in between. Subscribe and finally see the whole machine.\n\n'
     + '#shorts #programming #softwareengineering #explained\n'
-    + '📧 Business: muzzamilhassandev@gmail.com\n';
+    + BUSINESS_LINE;
 }
 
 async function uploadYouTube(videoFile, topic, meta) {
@@ -142,7 +143,7 @@ async function uploadYouTube(videoFile, topic, meta) {
     requestBody: {
       snippet: {
         title,
-        description: buildDescription(topic, meta?.searchPhrase),
+        description: meta?.description || buildDescription(topic, meta?.searchPhrase),
         tags,
         categoryId: '27'
       },
@@ -292,14 +293,18 @@ async function mainConcept(isTest, topicArg) {
   } catch (e) {
     log('WARN research failed (using topic as-is): ' + String(e.message || e).slice(0, 100));
   }
-  const { videoId, title: usedTitle, youtube } = await uploadYouTube(videoFile, idea.topic, { ...(meta || {}), title: spec.title || idea.topic, tags: meta?.tags });
+  // description from the Short's own script, linking the long episode it belongs with (if public)
+  const related = relatedLongVideo(spec, loadJson(PUBLISHED_FILE, { uploads: [] }).uploads, (rel) => loadJson(path.join(DIAGRAM_DIR, rel), null));
+  if (related) log('related episode: "' + related.title + '" (' + related.videoId + ') — shared: ' + related.shared.join(', '));
+  const description = conceptDescription(spec, related) + '\n' + BUSINESS_LINE;
+  const { videoId, title: usedTitle, youtube } = await uploadYouTube(videoFile, idea.topic, { ...(meta || {}), title: spec.title || idea.topic, tags: meta?.tags, description });
   log('SHORT LIVE: https://youtube.com/shorts/' + videoId);
   const thumbRes = await setShortThumbnail(youtube, videoId, thumb, { log });
 
   shorts.uploads.push({
     date: new Date().toISOString().slice(0, 10),
     title: usedTitle, topic: idea.topic, videoId, searchPhrase: meta?.searchPhrase || '',
-    artifactId: 'concept:' + spec.id, source: 'concept', spec: specRel, idea: idea.id, durationS: dur,
+    artifactId: 'concept:' + spec.id, source: 'concept', spec: specRel, idea: idea.id, durationS: dur, longVideoId: related?.videoId || '',
     thumbnail: thumbRes.ok ? 'cover' : 'first-frame',
   });
   saveJson(SHORTS_FILE, shorts);
