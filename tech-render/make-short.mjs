@@ -165,5 +165,12 @@ try {
 } catch (e) {
   log(`(could not measure loudness: ${String(e.message).split('\n')[0]})`);
 }
-fs.writeFileSync(metaFile, JSON.stringify({ ...info, file: final, renderedS: +durS.toFixed(2), lufs }, null, 2));
+// cover still (frame 0 = DiagramShort's title card) for the custom thumbnail upload; optional
+const thumb = `out/${spec.id}-short-thumb.jpg`;
+const tr = spawnSync('npx', ['remotion', 'still', 'remotion/index.ts', 'DiagramShort', thumb, `--props=${propsFile}`,
+  '--frame=0', '--image-format=jpeg', '--jpeg-quality=90', '--timeout=120000', `--port=${port()}`],
+  { stdio: 'inherit', shell: process.platform === 'win32' });
+const thumbOk = tr.status === 0 && fs.existsSync(thumb);
+log(thumbOk ? `cover ${thumb}` : '(cover still failed — the Short still opens on its cover frame)');
+fs.writeFileSync(metaFile, JSON.stringify({ ...info, file: final, thumb: thumbOk ? thumb : null, renderedS: +durS.toFixed(2), lufs }, null, 2));
 log(`DONE ${final} (${durS.toFixed(1)}s)`);

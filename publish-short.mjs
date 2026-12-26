@@ -20,6 +20,7 @@ import { google } from 'googleapis';
 import { research } from './tools/yt-research.mjs';
 import { pickShortTopic } from './tools/bank-rules.mjs';
 import { pickDiagramSource } from './tech-render/short-slice.mjs';
+import { setShortThumbnail } from './tools/short-thumbnail.mjs';
 
 const RENDER_REPO = 'muzzamilhassan/quarry-render';
 const RENDER_WORKFLOW = 'tech-video.yml';           // same workflow — minutes=1 switches it to short scripts
@@ -148,7 +149,7 @@ async function uploadYouTube(videoFile, topic, meta) {
     },
     media: { body: fs.createReadStream(videoFile) }
   });
-  return { videoId: res.data.id, title };
+  return { videoId: res.data.id, title, youtube };
 }
 
 async function notify(title, body) {
@@ -216,14 +217,16 @@ async function mainDiagram(isTest, topicArg) {
     log('WARN research failed (using topic as-is): ' + String(e.message || e).slice(0, 100));
   }
   // the Short's own title names its chapter (the long video already has the topic's title)
-  const { videoId, title: usedTitle } = await uploadYouTube(videoFile, topic, { ...(meta || {}), title: info.title || topic, tags: meta?.tags });
+  const { videoId, title: usedTitle, youtube } = await uploadYouTube(videoFile, topic, { ...(meta || {}), title: info.title || topic, tags: meta?.tags });
   log('SHORT LIVE: https://youtube.com/shorts/' + videoId);
+  // custom thumbnail = the cover card (best effort: waits for processing, never throws)
+  const thumbRes = await setShortThumbnail(youtube, videoId, info.thumb ? path.join(DIAGRAM_DIR, info.thumb) : null, { log });
 
   shorts.uploads.push({
     date: new Date().toISOString().slice(0, 10),
     title: usedTitle, topic, videoId, searchPhrase: meta?.searchPhrase || '',
     artifactId, source: 'diagram', spec: src.spec, longVideoId: src.videoId || '',
-    chapter: info.chapter?.label || '', durationS: dur,
+    chapter: info.chapter?.label || '', durationS: dur, thumbnail: thumbRes.ok ? 'cover' : 'first-frame',
   });
   saveJson(SHORTS_FILE, shorts);
   notify('How Dev Works - SHORT live', topic + ' (' + (info.chapter?.label || 'diagram') + ')\nhttps://youtube.com/shorts/' + videoId);

@@ -590,10 +590,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
             const enter = spring({ frame: t, fps, config: { damping: 18, stiffness: 120 } });
             const drift = interpolate(t, [0, beatF], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
             const scale = (0.95 + 0.05 * enter) * (1 + 0.025 * drift) * (0.985 + 0.015 * fade);
-            const fontSize = len <= 40 ? 46 : Math.max(32, Math.floor(1440 / ((len + 2) * MONO_ADV)));
-            const width = Math.min(1640, Math.max(980, (len + 3) * fontSize * MONO_ADV + 112));
-            const height = HOOK_BAR_H + fontSize * 1.35 + 76;
-            const top = hookShares(spec) ? HOOK_TOP_SHARED : Math.round(540 - height / 2);
+            const { fontSize, width, height, top } = hookLayout(spec, !!props.bare);
             const isSql = HOOK_SQL.test(hook.text);
             const done = t >= typeEnd + 4;
             const sweep = ((t - typeEnd) / 36) % 1;
@@ -1256,6 +1253,19 @@ const SAFE_HOOK_TOP = 420; // …and then the diagram starts below the window (1
 // the hook beat has its own screen unless a panel, compare or counter already pops during it
 const hookShares = (spec: Spec) =>
   !!spec.hook && [...(spec.panels ?? []), ...(spec.compares ?? []), ...(spec.counters ?? [])].some((el) => el.beat <= spec.hook!.beat);
+// cold-open window geometry (1920x1080 space). bare = drawn inside a vertical Short, whose crop
+// shows at most ~1350 px of width: the window narrows and the text shrinks to fit. DiagramShort
+// frames exactly this box.
+export const hookLayout = (spec: Spec, bare = false) => {
+  const len = spec.hook?.text.length ?? 0;
+  const maxW = bare ? 1240 : 1640;
+  const minW = bare ? 760 : 980;
+  const fontSize = Math.min(bare ? 40 : 46, Math.max(24, Math.floor((maxW - 112) / ((len + 3) * MONO_ADV))));
+  const width = Math.min(maxW, Math.max(minW, (len + 3) * fontSize * MONO_ADV + 112));
+  const height = HOOK_BAR_H + fontSize * 1.35 + 76;
+  const top = hookShares(spec) ? HOOK_TOP_SHARED : Math.round(540 - height / 2);
+  return { fontSize, width, height, top, left: 960 - width / 2 };
+};
 const HOOK_SQL = /^\s*(select|insert|update|delete|with|create|alter|drop|begin|explain|vacuum|analyze)\b/i;
 const HOOK_SQL_WORDS = new Set(
   "SELECT FROM WHERE AND OR NOT NULL IS IN AS ON JOIN LEFT RIGHT INNER OUTER GROUP BY ORDER LIMIT OFFSET HAVING INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE INDEX ALTER DROP BEGIN COMMIT ROLLBACK EXPLAIN ANALYZE VACUUM WITH DISTINCT COUNT SUM AVG MIN MAX LIKE BETWEEN FOR SHARE LOCK UNIQUE PRIMARY KEY".split(" ")

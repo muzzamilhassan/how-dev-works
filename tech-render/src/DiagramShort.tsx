@@ -5,6 +5,7 @@ import {
   captionWords,
   counterLayout,
   endBeat,
+  hookLayout,
   samplePath,
   type Beat,
   type Spec,
@@ -131,9 +132,9 @@ export const shortEls = (spec: Spec): CropEl[] => {
 export const shortExtras = (spec: Spec, nBeats: number): Extra[] => {
   const out: Extra[] = [];
   if (spec.hook) {
-    // DiagramExplainer: mono 30 px in a 28/16 px padded box at top 250, centred, + cursor
-    const w = monoWidth(spec.hook.text + "▌", 30) + 56 + 3;
-    out.push({ key: "hook", from: spec.hook.beat, to: spec.hook.beat, box: { x0: 960 - w / 2, y0: 250, x1: 960 + w / 2, y1: 322 } });
+    // DiagramExplainer's cold-open window, in its Short (bare) size
+    const h = hookLayout(spec, true);
+    out.push({ key: "hook", from: spec.hook.beat, to: spec.hook.beat, box: { x0: h.left, y0: h.top, x1: h.left + h.width, y1: h.top + h.height } });
   }
   const badges = spec.badges ?? [];
   if (badges.length) {
@@ -225,6 +226,11 @@ export const DiagramShort: React.FC<ShortProps> = (props) => {
   // mono advance 0.6 em + 2 px tracking per character
   const chipFont = chap ? Math.min(26, Math.floor((760 / Math.max(1, chap.label.length) - 2) / 0.6)) : 26;
   const markPop = spring({ frame, fps, config: { damping: 18 } });
+
+  // ---- cover: the first COVER_FRAMES are a full-screen title card. It is the Short's thumbnail:
+  // YouTube's auto-pick and the app's frame picker land on the first frame, and make-short also
+  // renders it as a PNG for a custom thumbnail upload (publish-short.mjs).
+  if (frame < COVER_FRAMES) return <ShortCover spec={spec} chapter={chap} />;
 
   return (
     <AbsoluteFill style={{ backgroundColor: BG, fontFamily: SANS, overflow: "hidden" }}>
@@ -380,6 +386,74 @@ export const DiagramShort: React.FC<ShortProps> = (props) => {
           })}
         </div>
       ) : null}
+    </AbsoluteFill>
+  );
+};
+
+// ---------- cover / thumbnail (1080x1920): white grid paper, the chapter in huge type, the
+// episode it comes from above it, the hook query below. One accent colour, like the video.
+export const COVER_FRAMES = 12; // 0.4 s
+const coverLines = (t: string, maxChars = 9): string[] => {
+  const out: string[] = [];
+  for (const w of t.toUpperCase().split(/\s+/).filter(Boolean)) {
+    const last = out[out.length - 1];
+    if (last && (last + " " + w).length <= maxChars) out[out.length - 1] = last + " " + w;
+    else out.push(w);
+  }
+  return out.slice(0, 4);
+};
+export const ShortCover: React.FC<{ spec: Spec; chapter?: { number: number; label: string } }> = ({ spec, chapter }) => {
+  const big = chapter?.label || spec.title || "HOW DEV WORKS";
+  const lines = coverLines(big);
+  const longest = Math.max(4, ...lines.map((l) => l.length));
+  const size = Math.round(Math.min(176, 940 / (longest * 0.66)));
+  // the episode's punch line: its title up to the first "?" / ":" / "—" (drops the descriptor tail)
+  const eyebrow = ((spec.title || "").match(/^[^?:—|]*\??/)?.[0] ?? "").trim().toUpperCase();
+  const hook = spec.hook?.text ?? "";
+  const hookFont = Math.min(34, Math.floor(860 / (Math.max(10, hook.length + 2) * 0.6)));
+  const nWords = lines.join(" ").split(" ").length;
+  let wi = 0;
+  return (
+    <AbsoluteFill style={{ backgroundColor: BG, fontFamily: SANS, overflow: "hidden" }}>
+      <AbsoluteFill style={{ backgroundImage: GRID, backgroundSize: "64px 64px", backgroundPosition: "-1px -1px" }} />
+      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 14, background: ACCENT }} />
+      <div style={{ position: "absolute", top: 120, left: 0, right: 0, textAlign: "center", fontFamily: MONO, fontWeight: 700, fontSize: 32, letterSpacing: 6, color: ACCENT }}>
+        &gt;_ HOWDEVWORKS
+      </div>
+      <div style={{ position: "absolute", left: 80, right: 80, top: 0, bottom: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 34 }}>
+        {eyebrow && eyebrow !== big.toUpperCase() ? (
+          <div style={{ alignSelf: "flex-start", fontFamily: MONO, fontWeight: 700, fontSize: 30, letterSpacing: 3, color: ACCENT, background: "#ffffff", border: `2px solid ${ACCENT}55`, borderRadius: 999, padding: "10px 26px", maxWidth: 920, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            {chapter ? String(chapter.number).padStart(2, "0") + " · " : ""}{eyebrow}
+          </div>
+        ) : null}
+        <div>
+          {lines.map((line, li) => (
+            <div key={li} style={{ fontWeight: 900, fontSize: size, lineHeight: 0.98, letterSpacing: -2, color: TEXT, whiteSpace: "nowrap" }}>
+              {line.split(" ").map((w, k) => {
+                const hit = ++wi === nWords; // last word in the accent
+                return (
+                  <span key={k} style={{ color: hit ? ACCENT : TEXT }}>
+                    {k ? " " : ""}
+                    {w}
+                  </span>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        <div style={{ width: 160, height: 12, borderRadius: 6, background: ACCENT }} />
+        {hook ? (
+          <div style={{ marginTop: 26, alignSelf: "stretch", background: "#ffffff", border: "2px solid #cfd8e3", borderRadius: 20, boxShadow: "0 18px 40px #0f172a14", overflow: "hidden" }}>
+            <div style={{ height: 42, background: "#f1f5f9", borderBottom: "2px solid #e2e8f0", display: "flex", alignItems: "center", padding: "0 20px", gap: 9 }}>
+              {[0, 1, 2].map((d) => <div key={d} style={{ width: 13, height: 13, borderRadius: 7, background: "#cbd5e1" }} />)}
+            </div>
+            <div style={{ padding: "26px 30px", fontFamily: MONO, fontSize: hookFont, color: TEXT, whiteSpace: "nowrap", overflow: "hidden" }}>
+              <span style={{ color: ACCENT }}>› </span>
+              {hook}
+            </div>
+          </div>
+        ) : null}
+      </div>
     </AbsoluteFill>
   );
 };
