@@ -42,7 +42,7 @@ fs.writeFileSync(
 
 // 2. synthesize (sequential beats — edge-tts rate-limits parallel streams)
 run('python', ['tts/tts.py', 'public/tts'], {
-  env: { ...process.env, TTS_VOICE: spec.voice || 'en-US-AndrewMultilingualNeural', TTS_RATE: spec.rate || '+0%' },
+  env: { ...process.env, TTS_VOICE: spec.voice || 'en-US-AndrewNeural', TTS_RATE: spec.rate || '+0%' },
 });
 
 // 3. absolute timeline: lead + cumsum(ms + gap) — the gap after each beat follows the
