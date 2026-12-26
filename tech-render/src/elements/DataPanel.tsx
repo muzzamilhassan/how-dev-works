@@ -119,7 +119,7 @@ export const DataPanel: React.FC<Props> = ({ p, frame, fps, popF, timing, transf
           background: PANEL,
           border: `${DL.border}px solid ${flash > 0 ? accent : BORDER}`,
           borderRadius: 14,
-          boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${accent}55` : "0 10px 30px #00000088",
+          boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${accent}55` : "0 10px 28px #0f172a1a",
           overflow: "hidden",
         }}
       >
@@ -223,7 +223,7 @@ export const DataPanel: React.FC<Props> = ({ p, frame, fps, popF, timing, transf
             style={{
               position: "absolute",
               inset: 0,
-              background: `rgba(10, 14, 22, ${(VEIL * Math.min(1, dim)).toFixed(3)})`,
+              background: `rgba(255, 255, 255, ${(VEIL * Math.min(1, dim)).toFixed(3)})`,
               pointerEvents: "none",
             }}
           />

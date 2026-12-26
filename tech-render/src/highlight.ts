@@ -34,17 +34,17 @@ import yaml from "shiki/langs/yaml.mjs";
 
 // channel palette (same values as the design tokens in DiagramExplainer.tsx)
 export const CODE_COLORS = {
-  bg: "#0b111c",
-  fg: "#dbe4f3",
-  comment: "#5f7190",
-  keyword: "#a78bfa", // violet
-  string: "#34d399", // green
-  number: "#fbbf24", // amber
-  func: "#38bdf8", // cyan
-  type: "#fb923c", // orange
-  variable: "#f472b6", // pink
-  property: "#7dd3fc", // light cyan
-  punct: "#8fa1bd",
+  bg: "#f8fafc",
+  fg: "#0f172a",
+  comment: "#94a3b8",
+  keyword: "#2563eb", // the one accent
+  string: "#475569",
+  number: "#2563eb",
+  func: "#0f172a",
+  type: "#0f172a",
+  variable: "#0f172a",
+  property: "#334155",
+  punct: "#64748b",
 };
 const K = CODE_COLORS;
 

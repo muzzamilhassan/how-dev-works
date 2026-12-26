@@ -28,14 +28,14 @@ import {
 // transitions), so out-of-order and parallel rendering give identical frames.
 // Geometry lives in codeLayout.ts (CODE) — check-spec sizes the panel with the same numbers.
 
-const PANEL = "#131b2c"; // design tokens (DiagramExplainer.tsx)
-const BORDER = "#2b3b55";
-const TEXT = "#e7eefb";
-const SUB = "#8fa1bd";
-const DEL = "#f87171";
-const ADD = "#34d399";
+const PANEL = "#ffffff"; // design tokens (DiagramExplainer.tsx)
+const BORDER = "#cfd8e3";
+const TEXT = "#0f172a";
+const SUB = "#475569";
+const DEL = "#94a3b8"; // removed line: grey (one accent colour)
+const ADD = "#2563eb";
 const VEIL = 0.58;
-const TL_DOTS = ["#f87171", "#fbbf24", "#34d399"];
+const TL_DOTS = ["#cbd5e1", "#cbd5e1", "#cbd5e1"];
 const TINT_HOLD = 30; // frames a diff's red/green row tint lingers after the move
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -213,7 +213,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ p, frame, popF, startF, wo
         background: CODE_COLORS.bg,
         border: `${CODE.border}px solid ${flash > 0 ? accent : BORDER}`,
         borderRadius: 12,
-        boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${accent}55` : "0 10px 30px #00000088",
+        boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${accent}55` : "0 10px 28px #0f172a1a",
         overflow: "hidden",
       }}
     >
@@ -389,7 +389,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({ p, frame, popF, startF, wo
           style={{
             position: "absolute",
             inset: 0,
-            background: `rgba(10, 14, 22, ${(VEIL * Math.min(1, dim)).toFixed(3)})`,
+            background: `rgba(255, 255, 255, ${(VEIL * Math.min(1, dim)).toFixed(3)})`,
             pointerEvents: "none",
           }}
         />

@@ -118,7 +118,7 @@ export const TreeBody: React.FC<{ spec: TreeSpec; clock: StepClock; accent: stri
               borderRadius: 9,
               border: `${DL.border}px solid ${a > 0.3 ? c : BORDER}`,
               background: a > 0 ? `linear-gradient(${c}${hexA(0.16 * a)}, ${c}${hexA(0.16 * a)}), ${PANEL_DEEP}` : PANEL_DEEP,
-              boxShadow: a > 0 ? `0 0 ${(head ? 26 : 14) * a}px ${c}${head ? "99" : "55"}` : "0 4px 14px #00000066",
+              boxShadow: a > 0 ? `0 0 ${(head ? 26 : 14) * a}px ${c}${head ? "99" : "55"}` : "0 4px 14px #0f172a14",
               opacity: show * (1 - off),
               transform: `translateY(${((1 - show) * 10).toFixed(2)}px) scale(${1 + (head ? 0.04 : 0) * a})`,
               overflow: "hidden",
@@ -160,7 +160,7 @@ export const TreeBody: React.FC<{ spec: TreeSpec; clock: StepClock; accent: stri
                       fontFamily: MONO,
                       fontSize: DL.mono,
                       fontWeight: 700,
-                      color: fs > 0.5 ? DARK_TEXT : a > 0.5 ? TEXT : "#c9d5e8",
+                      color: fs > 0.5 ? DARK_TEXT : a > 0.5 ? TEXT : "#334155",
                       whiteSpace: "pre",
                       transform: `scale(${1 + 0.15 * Math.min(1, fs)})`,
                     }}

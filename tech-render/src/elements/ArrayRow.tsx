@@ -113,7 +113,7 @@ export const ArrayBody: React.FC<{ spec: ArraySpec; clock: StepClock; accent: st
               fontFamily: MONO,
               fontSize: DL.mono,
               fontWeight: 700,
-              color: h > 0.5 ? TEXT : "#c9d5e8",
+              color: h > 0.5 ? TEXT : "#334155",
               whiteSpace: "pre",
               opacity: show * (1 - 0.6 * discarded(at)),
               transform: `scale(${(0.9 + 0.1 * show) * (1 + 0.06 * h)})`,

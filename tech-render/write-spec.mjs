@@ -54,7 +54,7 @@ const SCHEMA_RULES = `
 Return ONLY valid MINIFIED JSON: one line, no indentation or line breaks (no markdown fences, no commentary), with EXACTLY this shape:
 {
  "id": "<ISO-date>-<slug>", "title": "<video title, <=90 chars>", "longform": ${longform},
- "voice": "en-US-GuyNeural", "rate": "+6%",
+ "voice": "en-US-AndrewMultilingualNeural", "rate": "+0%",
  "accentPerBeat": ["cyan|amber|green|violet|red|orange|pink", ...one per beat],
  "scenes": true,
  "chapters": [{ "beat": 0, "label": "THE PROBLEM", "layout": <optional { "dir": "TB" }> } ],
@@ -183,7 +183,7 @@ ${VOICE_RULES}`;
 
 const FEWSHOT = `
 EXAMPLE (trimmed — real spec had 8 beats; yours follows the same shape):
-{"id":"2026-10-05-btree","title":"Why Databases Love B-Trees","longform":false,"voice":"en-US-GuyNeural","rate":"+6%",
+{"id":"2026-10-05-btree","title":"Why Databases Love B-Trees","longform":false,"voice":"en-US-AndrewMultilingualNeural","rate":"+0%",
  "accentPerBeat":["cyan","red","cyan","amber","amber","green","violet","green"],
  "hook":{"beat":0,"text":"SELECT * FROM users WHERE id = 42;"},
  "badges":[{"t":"01 · SCAN","beat":1,"color":"red"},{"t":"02 · TREE","beat":1,"color":"cyan"},{"t":"03 · ROOT","beat":1,"color":"amber"},{"t":"04 · LEAF","beat":1,"color":"amber"},{"t":"05 · ROW","beat":1,"color":"green"}],"badgeFadeBeat":2,
@@ -421,8 +421,8 @@ function prepare(cand) {
   // the visual-quality rules (coverage, balance, headline band, title fit, collisions, no code in
   // the narration) are errors from layoutVersion 2 on; older specs only get warnings (check-spec.mjs)
   cand.layoutVersion = 2;
-  cand.voice = cand.voice || 'en-US-GuyNeural';
-  cand.rate = cand.rate || '+6%';
+  cand.voice = cand.voice || 'en-US-AndrewMultilingualNeural';
+  cand.rate = cand.rate || '+0%';
   if (waveNote) cand.waveNote = waveNote;
   // auto-layout: panels/compares/counters without x,y get placed and sized, from/to edges get
   // their path and label spot (layout.mjs); elements with explicit coordinates stay as written

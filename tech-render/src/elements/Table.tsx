@@ -137,7 +137,7 @@ export const TableBody: React.FC<{ spec: TableSpec; clock: StepClock; accent: st
                 position: "absolute",
                 inset: "2px 0",
                 borderRadius: 7,
-                background: r % 2 ? "rgba(255, 255, 255, 0.025)" : "transparent",
+                background: r % 2 ? "rgba(15, 23, 42, 0.03)" : "transparent",
               }}
             />
             {visited ? (
@@ -175,7 +175,7 @@ export const TableBody: React.FC<{ spec: TableSpec; clock: StepClock; accent: st
                     fontFamily: MONO,
                     fontSize: DL.mono,
                     fontWeight: hot > 0.5 ? 700 : 400,
-                    color: ca > 0.5 ? cc : hot > 0.5 ? TEXT : "#c9d5e8",
+                    color: ca > 0.5 ? cc : hot > 0.5 ? TEXT : "#334155",
                     whiteSpace: "pre",
                   }}
                 >

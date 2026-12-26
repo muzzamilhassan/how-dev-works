@@ -2,32 +2,29 @@
 // local so this folder never edits the main renderer file; keep the two in step).
 import { interpolate, spring } from "remotion";
 
-export const BG = "#0a0e16";
-export const PANEL = "#131b2c";
-export const PANEL_DEEP = "#0f1726"; // cells, keys, bar tracks: a step darker than the panel
-export const HEAD_BG = "#0f1625";
-export const BORDER = "#2b3b55";
-export const LINE = "#3a4d6b"; // tree links, grid rules
-export const TEXT = "#e7eefb";
-export const SUB = "#8fa1bd";
-export const FAINT = "#516179";
-export const DARK_TEXT = "#081018";
+export const BG = "#ffffff";
+export const PANEL = "#ffffff";
+export const PANEL_DEEP = "#f1f5f9"; // cells, keys, bar tracks: a step off the white panel
+export const HEAD_BG = "#f8fafc";
+export const BORDER = "#cfd8e3";
+export const LINE = "#94a3b8"; // tree links, grid rules
+export const TEXT = "#0f172a";
+export const SUB = "#475569";
+export const FAINT = "#94a3b8";
+export const DARK_TEXT = "#ffffff"; // text on an accent fill
 
+// one accent colour: every colour name a spec uses maps to it (see DiagramExplainer.tsx)
+export const ACCENT = "#2563eb";
 export const PALETTE: Record<string, string> = {
-  cyan: "#38bdf8",
-  amber: "#fbbf24",
-  green: "#34d399",
-  violet: "#a78bfa",
-  red: "#f87171",
-  orange: "#fb923c",
-  pink: "#f472b6",
+  cyan: ACCENT,
+  amber: ACCENT,
+  green: ACCENT,
+  violet: ACCENT,
+  red: ACCENT,
+  orange: ACCENT,
+  pink: ACCENT,
 };
-export const TONE: Record<string, string> = {
-  ok: PALETTE.green,
-  err: PALETTE.red,
-  warn: PALETTE.orange,
-  info: PALETTE.cyan,
-};
+export const TONE: Record<string, string> = { ok: ACCENT, err: ACCENT, warn: ACCENT, info: ACCENT };
 export const colorOf = (c: string | undefined, fallback: string): string => (c && PALETTE[c]) || fallback;
 export const toneOf = (t: string | undefined, fallback: string): string => (t && TONE[t]) || fallback;
 

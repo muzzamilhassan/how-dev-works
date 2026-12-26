@@ -50,22 +50,15 @@ const WIN = { y: 440, h: CROP.h, w: CROP.w };
 const HEAD = { top: 212, w: 960, maxFont: 92, minFont: 58, lines: 2 };
 const CAP = { top: 1500, w: 960, font: 60, lineH: 1.22, gap: 2, padX: 9, lines: 2 };
 
-const BG = "#0a0e16";
-const TEXT = "#f2f6fc";
-const FAINT = "#5d6d86";
-const PALETTE: Record<string, string> = {
-  cyan: "#38bdf8",
-  amber: "#fbbf24",
-  green: "#34d399",
-  violet: "#a78bfa",
-  red: "#f87171",
-  orange: "#fb923c",
-  pink: "#f472b6",
-};
-const col = (c?: string): string => (c && PALETTE[c]) || PALETTE.cyan;
-const HARD_SHADOW = "4px 4px 0 rgba(3,6,12,0.7)"; // brand law: one hard, zero-blur shadow
+// white paper, light grey grid, one accent colour (same tokens as DiagramExplainer.tsx)
+const BG = "#ffffff";
+const TEXT = "#0f172a";
+const FAINT = "#a3adbd";
+const ACCENT = "#2563eb";
+const col = (_c?: string): string => ACCENT; // every colour name maps to the one accent
+const HARD_SHADOW = "none"; // dark text on white needs no shadow
 const GRID =
-  "linear-gradient(#111a2b 1px, transparent 1px), linear-gradient(90deg, #111a2b 1px, transparent 1px)";
+  "linear-gradient(#e6eaf0 1px, transparent 1px), linear-gradient(90deg, #e6eaf0 1px, transparent 1px)";
 
 // ---------- crop elements: the same boxes buildStage (DiagramExplainer) frames, plus the
 // screen-space hook typewriter and badge strip (bare mode has no camera, so screen = diagram)
@@ -249,7 +242,7 @@ export const DiagramShort: React.FC<ShortProps> = (props) => {
           }}
         >
           {/* grid beyond the scene's 1920x1080, aligned with DiagramExplainer's own */}
-          <div style={{ position: "absolute", left: -1920, top: -1088, width: 5760, height: 3264, backgroundImage: GRID, backgroundSize: "64px 64px", opacity: 0.35 }} />
+          <div style={{ position: "absolute", left: -1920, top: -1088, width: 5760, height: 3264, backgroundImage: GRID, backgroundSize: "64px 64px" }} />
           {/* time shift: a Sequence starting (frame − srcFrame) makes its child see srcFrame, and
               as long as the episode (so useVideoConfig inside is the episode's). Not <Freeze>:
               that clamps to this composition's (much shorter) length. */}
@@ -274,7 +267,7 @@ export const DiagramShort: React.FC<ShortProps> = (props) => {
           fontWeight: 700,
           fontSize: 28,
           letterSpacing: 5,
-          color: "#a5f3fc",
+          color: ACCENT,
           opacity: 0.85 * markPop,
         }}
       >
@@ -294,7 +287,7 @@ export const DiagramShort: React.FC<ShortProps> = (props) => {
               fontSize: 26,
               letterSpacing: 2,
               color: TEXT,
-              background: "#0d1524",
+              background: "#ffffff",
               border: `2px solid ${accent}66`,
               borderRadius: 999,
               padding: "8px 24px",
@@ -375,7 +368,7 @@ export const DiagramShort: React.FC<ShortProps> = (props) => {
                   lineHeight: CAP.lineH,
                   padding: `0 ${CAP.padX}px`,
                   borderRadius: 12,
-                  color: active ? "#081018" : spoken ? TEXT : FAINT,
+                  color: active ? "#ffffff" : spoken ? TEXT : FAINT,
                   background: active ? accent : "transparent",
                   textShadow: active ? "none" : HARD_SHADOW,
                   whiteSpace: "pre",

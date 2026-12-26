@@ -141,33 +141,32 @@ export type Spec = {
 // the parent crops by spec coordinates). Focus dimming and everything else stay as in the video.
 export type TimelineProps = { spec: Spec; beats: Beat[]; totalMs: number; fps: number; still?: boolean; bare?: boolean };
 
-// ---------- design tokens (ByteByteGo grammar: dark, one idea, accent = chapter)
-const BG = "#0a0e16";
-const PANEL = "#131b2c";
-const BORDER = "#2b3b55";
-const TEXT = "#e7eefb";
-const SUB = "#8fa1bd";
-const FAINT = "#516179";
+// ---------- design tokens: white paper with a light grey grid, ONE accent colour.
+// Specs still name colours (cyan, red, …) — every name maps to the one accent, so old and
+// AI-written specs render in the same single-colour look. Keep in step with elements/theme.ts.
+const BG = "#ffffff";
+const PANEL = "#ffffff";
+const BORDER = "#cfd8e3";
+const TEXT = "#0f172a";
+const SUB = "#475569";
+const FAINT = "#94a3b8";
+const ACCENT = "#2563eb";
+const GRID = "#e6eaf0"; // background grid lines
+const SHADOW = "0 6px 20px #0f172a14";
 
 const PALETTE: Record<string, string> = {
-  cyan: "#38bdf8",
-  amber: "#fbbf24",
-  green: "#34d399",
-  violet: "#a78bfa",
-  red: "#f87171",
-  orange: "#fb923c",
-  pink: "#f472b6",
+  cyan: ACCENT,
+  amber: ACCENT,
+  green: ACCENT,
+  violet: ACCENT,
+  red: ACCENT,
+  orange: ACCENT,
+  pink: ACCENT,
 };
-const col = (c?: string): string => (c && PALETTE[c]) || PALETTE.cyan;
-// status semantics stay fixed across episodes: green = success, red = error/denied,
-// orange = caution/4xx, cyan = neutral system info
-const TONE: Record<StatusTone, string> = {
-  ok: PALETTE.green,
-  err: PALETTE.red,
-  warn: PALETTE.orange,
-  info: PALETTE.cyan,
-};
-const DARK_TEXT = "#081018";
+const col = (c?: string): string => (c && PALETTE[c]) || ACCENT;
+// one colour: a status reads by its words, not by red/green
+const TONE: Record<StatusTone, string> = { ok: ACCENT, err: ACCENT, warn: ACCENT, info: ACCENT };
+const DARK_TEXT = "#ffffff"; // text on an accent fill
 
 // exit length in frames — sized to land inside the silent gap between beats
 // (default gapMs 350 ≈ 10.5 frames at 30fps), so old items are gone as the next line starts
@@ -382,13 +381,12 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: BG, fontFamily: SANS }}>
-      {/* faint blueprint grid */}
+      {/* graph-paper grid: full light grey lines, horizontal and vertical */}
       <AbsoluteFill
         style={{
-          backgroundImage:
-            "linear-gradient(#111a2b 1px, transparent 1px), linear-gradient(90deg, #111a2b 1px, transparent 1px)",
+          backgroundImage: `linear-gradient(${GRID} 1px, transparent 1px), linear-gradient(90deg, ${GRID} 1px, transparent 1px)`,
           backgroundSize: "64px 64px",
-          opacity: 0.35,
+          backgroundPosition: "-1px -1px",
         }}
       />
 
@@ -477,7 +475,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               alignItems: "center",
               gap: 14,
               fontFamily: MONO,
-              background: "#0d1524",
+              background: PANEL,
               border: `1.5px solid ${c}55`,
               borderRadius: 999,
               padding: "8px 18px",
@@ -606,7 +604,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
               if (left <= 0) return null;
               const part = tok.slice(0, left);
               left -= tok.length;
-              const color = /^\d/.test(tok) ? "#fbbf24" : /^['"]/.test(tok) ? "#4ade80" : isSql && HOOK_SQL_WORDS.has(tok.toUpperCase()) ? c : TEXT;
+              const color = /^\d/.test(tok) || (isSql && HOOK_SQL_WORDS.has(tok.toUpperCase())) ? c : /^['"]/.test(tok) ? SUB : TEXT;
               return <span key={i} style={{ color }}>{part}</span>;
             });
             return (
@@ -618,7 +616,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                     top: top + height / 2 - 420,
                     width: 1800,
                     height: 840,
-                    background: `radial-gradient(ellipse at center, ${c}26 0%, ${c}0d 35%, transparent 65%)`,
+                    background: `radial-gradient(ellipse at center, ${c}14 0%, ${c}08 35%, transparent 65%)`,
                   }}
                 />
                 <div
@@ -632,9 +630,9 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                     transformOrigin: "50% 50%",
                     borderRadius: 18,
                     overflow: "hidden",
-                    background: "linear-gradient(180deg, #121c2e 0%, #0b1322 100%)",
-                    border: "1px solid #ffffff1a",
-                    boxShadow: `0 40px 90px #00000099, 0 0 0 1px #00000066, 0 0 80px ${c}24, inset 0 1px 0 #ffffff14`,
+                    background: "#ffffff",
+                    border: `1.5px solid ${BORDER}`,
+                    boxShadow: `0 30px 70px #0f172a1f, 0 0 60px ${c}14`,
                   }}
                 >
                   <div
@@ -643,13 +641,13 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                       display: "flex",
                       alignItems: "center",
                       padding: "0 22px",
-                      background: "#0e1726",
-                      borderBottom: "1px solid #ffffff0f",
+                      background: "#f1f5f9",
+                      borderBottom: `1px solid ${BORDER}`,
                       position: "relative",
                     }}
                   >
-                    {["#ff5f57", "#febc2e", "#28c840"].map((d) => (
-                      <div key={d} style={{ width: 14, height: 14, borderRadius: 7, background: d, opacity: 0.9, marginRight: 9 }} />
+                    {["#cbd5e1", "#cbd5e1", "#cbd5e1"].map((d, k) => (
+                      <div key={k} style={{ width: 14, height: 14, borderRadius: 7, background: d, marginRight: 9 }} />
                     ))}
                     <div style={{ position: "absolute", left: 0, right: 0, textAlign: "center", fontFamily: MONO, fontSize: 17, color: SUB, letterSpacing: 1 }}>
                       {isSql ? "database — query" : "terminal"}
@@ -810,7 +808,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 fontSize: CHIP.font,
                 fontWeight: 700,
                 color: c,
-                background: em > 0 ? `${c}26` : "#0d1420",
+                background: em > 0 ? `${c}14` : PANEL,
                 border: `${CHIP.border}px solid ${em > 0 ? c : `${c}55`}`,
                 borderRadius: 999,
                 padding: `0 ${CHIP.padX}px`,
@@ -912,7 +910,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 background: PANEL,
                 border: `${CARD.border}px solid ${flash > 0 ? c : BORDER}`,
                 borderRadius: 14,
-                boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${c}55` : "0 6px 22px #00000066",
+                boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${c}55` : SHADOW,
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "center",
@@ -1135,7 +1133,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                     fontSize: 30,
                     fontWeight: 700,
                     color: PALETTE.green,
-                    background: "#0d1524",
+                    background: PANEL,
                     border: `2px solid ${PALETTE.green}77`,
                     borderRadius: 16,
                     padding: "18px 34px",
@@ -1150,59 +1148,72 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           })()
         : null}
 
-      {/* karaoke captions */}
+      {/* captions: one clean white bar, words appear dark as they are spoken, the current word
+          in the accent on a light tint (same paging and word timings as before) */}
       <div
         style={{
           position: "absolute",
           left: 0,
           right: 0,
-          bottom: CAPTION.bottom,
+          bottom: CAPTION.bottom - 6,
           display: props.bare ? "none" : "flex",
           justifyContent: "center",
-          alignContent: "flex-end",
-          flexWrap: "wrap",
-          columnGap: CAPTION.gap,
-          rowGap: CAPTION.rowGap,
-          padding: `0 ${CAPTION.sidePad}px`,
         }}
       >
-        {(() => {
-          const b = beats[beatIdx];
-          // TTS boundaries drop punctuation — show the spec text's tokens where they align
-          const shown = captionWords(b.words, spec.beats?.[beatIdx]?.text);
-          // at most CAPTION.lines lines: a long beat pages, switching as its first word is said
-          const pages = captionPages(shown);
-          let page = 0;
-          for (let k = 1; k < pages.length; k++)
-            if (msNow >= b.startMs + b.words[pages[k]].s - 40) page = k;
-          const from = pages[page];
-          const to = page + 1 < pages.length ? pages[page + 1] : b.words.length;
-          return b.words.slice(from, to).map((w, j) => {
-            const i = from + j;
-            const abs = b.startMs + w.s;
-            const end = abs + w.d;
-            const active = msNow >= abs - 40 && msNow < end + 150;
-            const spoken = msNow >= end + 150;
-            return (
-              <span
-                key={i}
-                style={{
-                  fontFamily: MONO,
-                  fontSize: CAPTION.font,
-                  lineHeight: CAPTION.lineH,
-                  fontWeight: active ? 700 : 400,
-                  color: active ? "#081018" : spoken ? TEXT : FAINT,
-                  background: active ? accent : "transparent",
-                  borderRadius: 10,
-                  padding: `${CAPTION.padY}px ${CAPTION.padX}px`,
-                  whiteSpace: "pre",
-                }}
-              >
-                {shown[i]}
-              </span>
-            );
-          });
-        })()}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            alignContent: "center",
+            flexWrap: "wrap",
+            columnGap: CAPTION.gap - 2,
+            rowGap: CAPTION.rowGap,
+            maxWidth: 1920 - 2 * CAPTION.sidePad + 56,
+            padding: "14px 28px",
+            background: "#ffffffee",
+            border: `1.5px solid ${BORDER}`,
+            borderRadius: 18,
+            boxShadow: "0 10px 30px #0f172a14",
+          }}
+        >
+          {(() => {
+            const b = beats[beatIdx];
+            // TTS boundaries drop punctuation — show the spec text's tokens where they align
+            const shown = captionWords(b.words, spec.beats?.[beatIdx]?.text);
+            // at most CAPTION.lines lines: a long beat pages, switching as its first word is said
+            const pages = captionPages(shown);
+            let page = 0;
+            for (let k = 1; k < pages.length; k++)
+              if (msNow >= b.startMs + b.words[pages[k]].s - 40) page = k;
+            const from = pages[page];
+            const to = page + 1 < pages.length ? pages[page + 1] : b.words.length;
+            return b.words.slice(from, to).map((w, j) => {
+              const i = from + j;
+              const abs = b.startMs + w.s;
+              const end = abs + w.d;
+              const active = msNow >= abs - 40 && msNow < end + 150;
+              const spoken = msNow >= end + 150;
+              return (
+                <span
+                  key={i}
+                  style={{
+                    fontFamily: SANS,
+                    fontSize: CAPTION.font + 2,
+                    lineHeight: CAPTION.lineH,
+                    fontWeight: 600,
+                    color: active ? ACCENT : spoken ? TEXT : "#a3adbd",
+                    background: active ? `${ACCENT}14` : "transparent",
+                    borderRadius: 10,
+                    padding: `${CAPTION.padY}px ${CAPTION.padX - 4}px`,
+                    whiteSpace: "pre",
+                  }}
+                >
+                  {shown[i]}
+                </span>
+              );
+            });
+          })()}
+        </div>
       </div>
 
       {/* narration audio, one clip per beat at its exact start */}
@@ -1229,7 +1240,7 @@ const DimVeil: React.FC<{ dim: number; radius?: number }> = ({ dim, radius }) =>
         position: "absolute",
         inset: 0,
         borderRadius: radius,
-        background: `rgba(10, 14, 22, ${(VEIL * Math.min(1, dim)).toFixed(3)})`,
+        background: `rgba(255, 255, 255, ${(VEIL * Math.min(1, dim)).toFixed(3)})`,
         pointerEvents: "none",
       }}
     />
@@ -1367,8 +1378,8 @@ const MONO_ADV = 0.6; // JetBrains Mono advance width, em
 const TERM = { bar: 34, padY: 12, padX: 16, font: 16, lineH: 25 };
 const BROW = { bar: 44, padTop: 10, heading: 34, padBottom: 12, padX: 18, font: 16, lineH: 25 };
 const PHONE = { bezel: 8, status: 28, header: 44, listPad: 4, home: 16, padX: 16, font: 15, rowH: 36 };
-const PHONE_SCREEN = "#0f1727"; // a step lighter than the bezel so the notch reads
-const TL_DOTS = ["#f87171", "#fbbf24", "#34d399"]; // traffic lights
+const PHONE_SCREEN = "#f8fafc"; // light screen inside the dark bezel
+const TL_DOTS = ["#cbd5e1", "#cbd5e1", "#cbd5e1"]; // window dots: neutral grey (one accent colour)
 
 type WindowPanelProps = {
   p: SpecPanel;
@@ -1449,7 +1460,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
     transform,
     opacity,
     border: `${WIN_BORDER}px solid ${flash > 0 ? accent : BORDER}`,
-    boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${accent}55` : "0 10px 30px #00000088",
+    boxShadow: flash > 0 ? `0 0 ${26 * flash}px ${accent}55` : "0 10px 28px #0f172a1a",
     overflow: "hidden",
     display: "flex",
     flexDirection: "column",
@@ -1517,7 +1528,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
   if (kind === "browser") {
     const url = p.url ?? p.sub ?? "";
     return (
-      <div style={{ ...frameStyle, background: "#0d1420", borderRadius: 12 }}>
+      <div style={{ ...frameStyle, background: PANEL, borderRadius: 12 }}>
         <div
           style={{
             height: BROW.bar,
@@ -1589,7 +1600,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
 
   // phone: device frame → screen (status bar + notch, app header, list rows, home bar)
   return (
-    <div style={{ ...frameStyle, background: "#05080f", borderRadius: 38, padding: PHONE.bezel }}>
+    <div style={{ ...frameStyle, background: "#1e293b", borderRadius: 38, padding: PHONE.bezel }}>
       <div
         style={{
           flex: 1,
@@ -1662,7 +1673,7 @@ const WindowPanel: React.FC<WindowPanelProps> = ({
                   alignItems: "center",
                   gap: 10,
                   padding: `0 ${PHONE.padX}px`,
-                  borderBottom: "1px solid #1a2436",
+                  borderBottom: "1px solid #e2e8f0",
                   color: TEXT,
                 }}
               >
@@ -1917,7 +1928,7 @@ const CounterChip: React.FC<{
         boxSizing: "border-box",
         transform,
         opacity,
-        background: "#0d1524",
+        background: PANEL,
         border: `${COUNTER.border}px solid ${glow > 0 ? color : `${color}55`}`,
         borderRadius: 14,
         boxShadow: glow > 0 ? `0 0 ${28 * glow}px ${color}66` : `0 0 18px ${color}22`,
@@ -2188,7 +2199,7 @@ const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, 
           border: `${WIN_BORDER}px solid ${BORDER}`,
           borderTop: `${WIN_BORDER}px solid ${c}`,
           borderRadius: 14,
-          boxShadow: "0 6px 22px #00000066",
+          boxShadow: SHADOW,
           padding: `${COMPARE.padY}px 0`,
           display: "flex",
           flexDirection: "column",
@@ -2235,7 +2246,7 @@ const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, 
                 alignItems: "center",
                 gap: 10,
                 padding: `0 ${COMPARE.padX}px`,
-                borderBottom: i < n - 1 ? "1px solid #1a2436" : undefined,
+                borderBottom: i < n - 1 ? "1px solid #e2e8f0" : undefined,
                 background: em > 0 ? `${c}${Math.round(0x22 * em).toString(16).padStart(2, "0")}` : undefined,
               }}
             >
@@ -2290,7 +2301,7 @@ const CompareBlock: React.FC<CompareBlockProps> = ({ cm, rowF, frame, fps, pop, 
           fontSize: 14,
           fontWeight: 700,
           color: SUB,
-          background: "#0d1524",
+          background: PANEL,
           border: `1.5px solid ${BORDER}`,
           borderRadius: 999,
         }}

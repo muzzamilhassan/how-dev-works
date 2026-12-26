@@ -98,7 +98,7 @@ const shift = (v, off) => (Number.isInteger(v) ? v + off : v);
 // outline + chapter replies → one spec in the shape check-spec expects. Ids get a chapter
 // prefix (c3-…) so two chapters may both call a panel "client"; beats are offset; "keep" is
 // dropped so every chapter stays its own scene.
-export function mergeChapters(outline, chapters, { id, longform = true, voice = 'en-US-GuyNeural', rate = '+6%' } = {}) {
+export function mergeChapters(outline, chapters, { id, longform = true, voice = 'en-US-AndrewMultilingualNeural', rate = '+0%' } = {}) {
   const spec = {
     id, title: outline.title, longform, voice, rate, scenes: true,
     accentPerBeat: [], chapters: [], headlines: [], beats: [],

@@ -8,8 +8,8 @@ BACKOFF_S = [5, 15, 30, 45, 60]   # waits between attempts (6 attempts, ~2.5 min
 GAP_S = 0.4
 
 work = sys.argv[1]
-voice = (os.environ.get('TTS_VOICE') or '').strip() or 'en-US-GuyNeural'
-rate = (os.environ.get('TTS_RATE') or '').strip() or '+6%'
+voice = (os.environ.get('TTS_VOICE') or '').strip() or 'en-US-AndrewMultilingualNeural'
+rate = (os.environ.get('TTS_RATE') or '').strip() or '+0%'
 here = os.path.dirname(os.path.abspath(__file__))
 beats = json.load(open(os.path.join(here, 'tts-input.json'), encoding='utf-8'))
 
