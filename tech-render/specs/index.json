@@ -18,13 +18,12 @@
     {
       "file": "specs/2026-12-25-why-count-is-slow-on-big-tables.json",
       "topic": "Why COUNT(*) Is Slow on Big Tables",
-      "status": "done",
+      "status": "new",
       "longform": true,
       "generated": "2026-12-25T08:12:48.415Z",
-      "claimedAt": "2026-12-25T08:12:48.422Z",
-      "rendered": {
-        "at": "2026-12-25T08:19:47.977Z",
-        "dur": 325
+      "requeued": {
+        "at": "2026-12-26T04:39:41.455Z",
+        "why": "owner requeued after the 2026-12-25 test render; 3 hype lines rewritten"
       }
     },
     {

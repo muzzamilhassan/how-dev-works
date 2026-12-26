@@ -353,7 +353,7 @@
     },
     {
       "i": 35,
-      "text": "Because no heap pages are read, disk I/O drops dramatically."
+      "text": "Because no heap pages are read, the disk only reads the small index."
     },
     {
       "i": 36,
@@ -469,7 +469,7 @@
     },
     {
       "i": 64,
-      "text": "Each thrash forces another disk read, dramatically slowing the count."
+      "text": "Each thrash forces another disk read, so the count runs at disk speed."
     },
     {
       "i": 65,
@@ -509,7 +509,7 @@
     },
     {
       "i": 74,
-      "text": "They eliminate row fetches, cutting I/O dramatically."
+      "text": "They skip every row fetch, so only index pages come off the disk."
     },
     {
       "i": 75,

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24T17:49:32.245Z",
+  "updated": "2026-12-26T04:39:41.438Z",
   "_note": "diagram-lane topic ideas. auto-pick order follows insertion (same convention as tech-topic-bank). Seeded from docs/research/2026-10-04-diagram-channel-automation-research.md: English DB/SQL-internals = winning niche (evergreen, top RPM, unowned animated lane). Evergreen internals only — no version-specific framework topics.",
   "ideas": [
     {
@@ -12,6 +12,18 @@
         "query optimization"
       ],
       "status": "used"
+    },
+    {
+      "id": "db-13",
+      "topic": "Why COUNT(*) Is Slow on Big Tables",
+      "tags": [
+        "database",
+        "sql",
+        "postgres",
+        "count",
+        "performance"
+      ],
+      "status": "new"
     },
     {
       "id": "db-02",
