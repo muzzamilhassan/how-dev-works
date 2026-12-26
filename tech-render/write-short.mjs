@@ -95,7 +95,7 @@ export function parseLoose(text) {
 }
 // the fields the renderer needs that the model must not choose
 export function normalizeShort(raw, id) {
-  return { id, kind: 'concept-short', voice: SHORT_VOICE, rate: '+0%', audio: { music: true, sfx: false }, ...raw, ...{ id, kind: 'concept-short' } };
+  return { audio: { music: true, sfx: false }, ...raw, id, kind: 'concept-short', voice: SHORT_VOICE, rate: '+0%' };
 }
 
 export async function writeShort({ topic, brief, id, callLLM, log = () => {} }) {

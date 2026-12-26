@@ -66,7 +66,7 @@ test('concept short: garbage replies start over, and the writer gives up after M
   assert.equal(calls, 4);
   assert.throws(() => parseLoose('nothing'), /no JSON/);
   // the model never picks id / kind / voice
-  const n = normalizeShort({ id: 'evil', kind: 'other', title: 't' }, 'real-id');
+  const n = normalizeShort({ id: 'evil', kind: 'other', voice: 'en-US-Other', title: 't' }, 'real-id');
   assert.deepEqual([n.id, n.kind, n.voice], ['real-id', 'concept-short', SHORT_VOICE]);
   // a repair resends the body without the fixed fields
   const msg = buildRepairMessages('T', normalizeShort({ title: 't' }, 'abc-def'), ['e1'])[1].content;

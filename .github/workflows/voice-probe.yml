@@ -1,0 +1,26 @@
+name: Voice probe
+
+# Which edge-tts voices answer from a GitHub runner? Microsoft throttles some voices for
+# cloud IPs while they work fine from home (en-US-AndrewNeural, 2026-12-26). Read-only:
+# synthesizes a few sentences per voice and prints ok/failed counts. Changes nothing.
+
+on:
+  workflow_dispatch:
+    inputs:
+      voices:
+        description: "Comma-separated edge-tts voices"
+        required: false
+        default: "en-US-AndrewNeural,en-US-BrianNeural,en-US-AvaNeural,en-US-EmmaNeural,en-US-ChristopherNeural,en-US-EricNeural,en-US-RogerNeural,en-US-SteffanNeural,en-US-GuyNeural"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install edge-tts
+        run: pip install edge-tts==7.4.2   # same pin as the render workflows
+      - name: Probe
+        env:
+          IN_VOICES: ${{ inputs.voices }}   # env, never spliced into the script text
+        run: python tech-render/tts/voice-probe.py "$IN_VOICES"
