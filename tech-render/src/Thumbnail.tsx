@@ -25,19 +25,12 @@ export type ThumbnailProps = TimelineProps & { thumb?: ThumbPlan };
 
 const W = 1280;
 const H = 720;
-const BG = "#0a0e16";
-const INK = "#f7fafd";
-// DiagramExplainer's palette (not exported there), brightened cyan for the headline accent
-const ACCENT: Record<string, string> = {
-  cyan: "#22d3ee",
-  amber: "#fbbf24",
-  green: "#34d399",
-  violet: "#a78bfa",
-  red: "#f87171",
-  orange: "#fb923c",
-  pink: "#f472b6",
-};
-const HARD_SHADOW = "5px 5px 0 rgba(3,6,12,0.65)"; // brand law: one hard, zero-blur shadow
+// white grid paper + one accent colour, the same look as the video (DiagramExplainer.tsx)
+const BG = "#ffffff";
+const INK = "#0f172a";
+const BLUE = "#2563eb";
+const ACCENT: Record<string, string> = { cyan: BLUE, amber: BLUE, green: BLUE, violet: BLUE, red: BLUE, orange: BLUE, pink: BLUE };
+const HARD_SHADOW = "none"; // dark ink on white needs no shadow
 
 const FULL: ThumbBox = { x: 0, y: 0, w: 1920, h: 1080 };
 
@@ -89,9 +82,8 @@ export const Thumbnail: React.FC<ThumbnailProps> = (props) => {
             position: "absolute",
             inset: 0,
             backgroundImage:
-              "linear-gradient(#111a2b 1px, transparent 1px), linear-gradient(90deg, #111a2b 1px, transparent 1px)",
+              "linear-gradient(#e6eaf0 1px, transparent 1px), linear-gradient(90deg, #e6eaf0 1px, transparent 1px)",
             backgroundSize: "64px 64px",
-            opacity: 0.35,
           }}
         />
         <div style={{ position: "absolute", inset: 0, ...feather(box) }}>
@@ -99,12 +91,12 @@ export const Thumbnail: React.FC<ThumbnailProps> = (props) => {
         </div>
       </div>
 
-      {/* headline side: dark ramp from the left, a little weight at the bottom */}
+      {/* headline side: white ramp from the left so the dark headline reads over the grid */}
       <AbsoluteFill
         style={{
           background:
-            "linear-gradient(90deg, rgba(8,11,18,0.97) 0%, rgba(8,11,18,0.9) 32%, rgba(8,11,18,0.45) 52%, rgba(8,11,18,0) 68%)," +
-            "linear-gradient(0deg, rgba(8,11,18,0.75) 0%, rgba(8,11,18,0) 26%)",
+            "linear-gradient(90deg, rgba(255,255,255,1) 0%, rgba(255,255,255,0.97) 48%, rgba(255,255,255,0.6) 58%, rgba(255,255,255,0) 70%)," +
+            "linear-gradient(0deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 24%)",
         }}
       />
       <div
@@ -129,7 +121,7 @@ export const Thumbnail: React.FC<ThumbnailProps> = (props) => {
             gap: 12,
             padding: "10px 24px",
             borderRadius: 999,
-            background: "rgba(8,14,22,0.85)",
+            background: "#ffffff",
             border: `1.5px solid ${accent}66`,
             fontFamily: SANS,
             fontWeight: 900,
@@ -190,7 +182,7 @@ export const Thumbnail: React.FC<ThumbnailProps> = (props) => {
           fontFamily: MONO,
           fontSize: 24,
           letterSpacing: 4,
-          color: "#a5f3fc",
+          color: BLUE,
           textShadow: HARD_SHADOW,
         }}
       >
