@@ -98,14 +98,16 @@ HOUSE LAW (from channel research — never violate):
 - headlines: only at chapter starts (max 8); ONE keyword tinted per headline; headline text <= 48 chars total.
 - badges: 3-6 job chips, all at beat 1, words like "01 · POOL". badgeFadeBeat = the beat the first diagram panel appears.
 - hook.text: a short real SQL/command that IS the topic (e.g. "SELECT * FROM users WHERE id = 42;").
-- panels: scenes:true → 2-6 per chapter (up to 40 total); scenes:false → 6-22 total. Canvas is 1920x1080.
+- panels: scenes:true → 2-5 per chapter (up to 40 total); scenes:false → 6-22 total. Canvas is 1920x1080.
   AUTO-LAYOUT: write NO x, y, w, h, path, lx or ly. A layout engine places and sizes every card, window, compare
   and counter, and draws every edge, from the panels and the edges you name: flow runs left → right along the
   edges (the outside world/client first, the mechanism after it); a chapter that reads top-down (a stack, a tree,
   layers) sets "layout": {"dir": "TB"}. So the picture is WHAT CONNECTS TO WHAT: draw the edges that carry the
   story, so every scene is one connected flow (a box with no edge just sits beside the box shown before it).
-  FILL THE FRAME (checked on each scene's busiest beat): 3-6 boxes on screen together (hook and recap 1-3);
+  FILL THE FRAME (checked on each scene's busiest beat): 3-5 boxes on screen together (hook and recap 1-3);
   a middle scene with only 1-2 boxes is too empty.
+  KEEP IT CLEAR (checked): at most 6 boxes and 5 arrows on screen at once (aim for 4 boxes, 3 arrows); never two
+  arrows the same way between the same two boxes at once. A step that needs more gets its own scene.
   Panels pop on the beat where narration names them — panel.beat must match the sentence that introduces it.
   PACING LAW (scenes:true, checked): EVERY chapter — problem, why-it-matters and recap included — opens with a
   panel or compare within its first 3 beats; the canvas is never empty while the narrator talks. Something new
@@ -160,7 +162,7 @@ HOUSE LAW (from channel research — never violate):
   introduces leaves the screen when the next chapter starts, so each chapter gets a fresh, uncluttered canvas
   and may REUSE the same screen area as earlier chapters. SPINE: mark 1-3 spine panels (the client, the
   database, the table the story returns to) "keep": true, ended by "until" when the story leaves them, so every
-  scene shows a familiar spine panel next to its new pieces (it keeps its place; later scenes are laid out around it). Use 2-6 panels per chapter. Set scenes false ONLY for a single-map overview episode where the whole map is the point.
+  scene shows a familiar spine panel next to its new pieces (it keeps its place; later scenes are laid out around it). Use 2-5 panels per chapter. Set scenes false ONLY for a single-map overview episode where the whole map is the point.
   A status can only sit on a panel that is still on screen.
 - chapters: 3-8 entries, one per chapter of the arc, beats strictly increasing, first at beat 0 or 1, usually on the
   same beats as the headlines. label: 1-3 words, <= 22 chars (e.g. "THE PROBLEM", "THE INDEX", "THE PROOF", "RECAP").

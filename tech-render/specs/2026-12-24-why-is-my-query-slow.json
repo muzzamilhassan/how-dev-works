@@ -468,7 +468,7 @@
       "color": "red"
     },
     {
-      "id": "pg3",
+      "id": "pg3", "until": 15,
       "title": "PAGE 3",
       "sub": "one of Noor's rows",
       "x": 110,
@@ -480,7 +480,7 @@
       "color": "red"
     },
     {
-      "id": "pg90k",
+      "id": "pg90k", "until": 15,
       "title": "PAGE 90,000",
       "sub": "another one",
       "x": 110,
@@ -492,7 +492,7 @@
       "color": "red"
     },
     {
-      "id": "pg200k",
+      "id": "pg200k", "until": 15,
       "title": "PAGE 200,000",
       "sub": "and another",
       "x": 110,
@@ -563,7 +563,7 @@
       "color": "red"
     },
     {
-      "id": "create2",
+      "id": "create2", "until": 26,
       "kind": "terminal",
       "title": "psql · byteburger",
       "lines": [
@@ -644,7 +644,7 @@
       "color": "green"
     },
     {
-      "id": "fan2",
+      "id": "fan2", "until": 37,
       "title": "FAN-OUT",
       "sub": "hundreds of keys per page",
       "x": 1500,
@@ -723,7 +723,7 @@
       "color": "amber"
     },
     {
-      "id": "cost3",
+      "id": "cost3", "until": 46,
       "title": "COST MODEL",
       "sub": "random_page_cost = 4",
       "x": 110,
@@ -735,7 +735,7 @@
       "color": "amber"
     },
     {
-      "id": "stats3",
+      "id": "stats3", "until": 48,
       "title": "STATISTICS",
       "sub": "pg_stats · via ANALYZE",
       "x": 560,
@@ -779,7 +779,7 @@
       "color": "amber"
     },
     {
-      "id": "like4",
+      "id": "like4", "until": 64,
       "kind": "terminal",
       "title": "psql · byteburger",
       "lines": [
@@ -798,7 +798,7 @@
       "color": "orange"
     },
     {
-      "id": "bt4",
+      "id": "bt4", "until": 64,
       "title": "B-TREE ON note",
       "sub": "sorted from the 1st char",
       "x": 820,
@@ -810,7 +810,7 @@
       "color": "orange"
     },
     {
-      "id": "wild4",
+      "id": "wild4", "until": 64,
       "title": "'%onion%'",
       "sub": "could start anywhere",
       "x": 820,
@@ -822,7 +822,7 @@
       "color": "orange"
     },
     {
-      "id": "prefix4",
+      "id": "prefix4", "until": 64,
       "title": "PREFIX 'Bun%'",
       "sub": "has a start → B-tree ok",
       "x": 1300,
@@ -834,7 +834,7 @@
       "color": "orange"
     },
     {
-      "id": "trgm4",
+      "id": "trgm4", "until": 64,
       "title": "pg_trgm + GIN",
       "sub": "oni · nio · ion",
       "x": 1300,
@@ -1063,7 +1063,7 @@
       "color": "pink"
     },
     {
-      "id": "idx1-6",
+      "id": "idx1-6", "until": 88,
       "title": "INDEX (user_id)",
       "sub": "finds rows, then sorts",
       "x": 110,
@@ -1123,7 +1123,7 @@
       "color": "orange"
     },
     {
-      "id": "book6",
+      "id": "book6", "until": 94,
       "title": "PHONE BOOK",
       "sub": "surname, then first name",
       "x": 110,
@@ -1258,7 +1258,7 @@
       "color": "red"
     },
     {
-      "id": "e-scan-all",
+      "id": "e-scan-all", "until": 15,
       "path": "M 720 350 C 730 560 640 665 450 665",
       "beat": 13,
       "atWord": 1,
@@ -1278,7 +1278,7 @@
       "pulse": true
     },
     {
-      "id": "e-create-idx",
+      "id": "e-create-idx", "until": 26,
       "path": "M 280 340 L 280 390",
       "beat": 24,
       "atWord": 1,
@@ -1345,28 +1345,28 @@
       "color": "amber"
     },
     {
-      "id": "e-cost-planner",
+      "id": "e-cost-planner", "until": 46,
       "path": "M 430 520 C 500 520 520 350 560 340",
       "beat": 43,
       "atWord": 9,
       "color": "amber"
     },
     {
-      "id": "e-stats-planner",
+      "id": "e-stats-planner", "until": 48,
       "path": "M 730 470 L 730 360",
       "beat": 44,
       "atWord": 9,
       "color": "amber"
     },
     {
-      "id": "e-like-bt",
+      "id": "e-like-bt", "until": 64,
       "path": "M 710 240 L 820 240",
       "beat": 57,
       "atWord": 1,
       "color": "orange"
     },
     {
-      "id": "e-bt-wild",
+      "id": "e-bt-wild", "until": 64,
       "path": "M 1000 290 L 1000 360",
       "beat": 58,
       "atWord": 2,
@@ -1374,7 +1374,7 @@
       "dash": true
     },
     {
-      "id": "e-wild-trgm",
+      "id": "e-wild-trgm", "until": 64,
       "path": "M 1180 410 L 1300 410",
       "beat": 61,
       "atWord": 6,
@@ -1455,7 +1455,7 @@
       "dash": true
     },
     {
-      "id": "e-q-idx1",
+      "id": "e-q-idx1", "until": 88,
       "path": "M 300 320 L 300 380",
       "beat": 85,
       "atWord": 2,

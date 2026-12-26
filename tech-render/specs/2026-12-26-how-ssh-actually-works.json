@@ -864,6 +864,7 @@
     },
     {
       "id": "e-pubkey",
+      "until": 49,
       "from": "ssh-agent",
       "to": "auth-server",
       "beat": 44,

@@ -70,9 +70,9 @@ export const ICON_GEOMETRY: Record<IconName, IconPrim[]> = {
 
 export const ICON_STROKE = 1.7; // in the 24-unit grid, as the static SVG
 export const LOTTIE_FPS = 30; // the compositions' fps: @remotion/lottie maps frame n → Lottie frame n
-export const ICON_DRAW_FRAMES = 16; // draw-on length (~0.53 s)
-export const RING_FRAMES = 18; // status landing ring (~0.6 s)
-export const RING_PAD = 22; // the ring's Lottie canvas reaches this far around the pill
+export const ICON_DRAW_FRAMES = 30; // draw-on length (1 s)
+export const RING_FRAMES = 36; // status landing ring (1.2 s)
+export const RING_PAD = 40; // the ring's Lottie canvas reaches this far around the pill
 
 // ---------- SVG path → Lottie bezier shapes (M L H V C A Z, absolute only: all our icons)
 type Pt = [number, number];
@@ -213,7 +213,7 @@ const layer = (nm: string, op: number, shapes: object[], ks: object) => ({ ddd: 
 const comp = (nm: string, w: number, h: number, op: number, layers: object[]) => ({ v: "5.7.0", fr: LOTTIE_FPS, ip: 0, op, w, h, nm, ddd: 0, assets: [], layers });
 
 // card icon: every stroke draws itself in at once (trim end 0 → 100 %) while the glyph settles
-// from 88 % to full size; holds the finished icon after ICON_DRAW_FRAMES (loop off)
+// from 55 %, overshoots to 112 % and lands at full size; holds the finished icon after ICON_DRAW_FRAMES (loop off)
 export function iconLottie(name: IconName, color: string): object {
   const prims = ICON_GEOMETRY[name] ?? ICON_GEOMETRY.database;
   const op = ICON_DRAW_FRAMES + 1;
@@ -228,20 +228,20 @@ export function iconLottie(name: IconName, color: string): object {
   };
   return comp(`icon-${name}`, 24, 24, op, [layer(name, op, [group], {
     o: still(100), r: still(0), p: still([12, 12, 0]), a: still([12, 12, 0]),
-    s: anim([[0, [88, 88, 100]], [ICON_DRAW_FRAMES, [100, 100, 100]]]),
+    s: anim([[0, [55, 55, 100]], [Math.round(ICON_DRAW_FRAMES * 0.7), [112, 112, 100]], [ICON_DRAW_FRAMES, [100, 100, 100]]]),
   })]);
 }
 
-// status landing: a pill-shaped ring in the tone colour grows ~12 px out from the pill and fades.
+// status landing: a pill-shaped ring in the tone colour grows ~24 px out from the pill and fades.
 // Canvas = pill + RING_PAD on every side, so the caller places it at (-RING_PAD, -RING_PAD).
 export function ringLottie(w: number, h: number, color: string): object {
   const W = w + 2 * RING_PAD, H = h + 2 * RING_PAD;
-  const grow = (n: number) => r3((100 * (n + 24)) / n);
+  const grow = (n: number) => r3((100 * (n + 48)) / n);
   const group = {
     ty: "gr", nm: "ring",
     it: [
       { ty: "rc", d: 1, p: still([W / 2, H / 2]), s: still([w, h]), r: still(h / 2) },
-      stroke(color, anim([[0, [3]], [RING_FRAMES, [1]]])),
+      stroke(color, anim([[0, [4]], [RING_FRAMES, [1.5]]])),
       transform(),
     ],
   };

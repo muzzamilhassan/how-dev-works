@@ -560,6 +560,37 @@ if (spec.scenes === true && nBeats >= 2) {
   }
 }
 
+// clarity (scene mode): a crowded screen is unreadable however well it is laid out. At no beat may
+// more than MAX_BOXES_ON_SCREEN boxes (panels + compares) or MAX_EDGES_ON_SCREEN arrows be on screen,
+// and two arrows the same way between the same two panels at once say one thing twice (clutter).
+// Whole-spec message ("clarity:"): the fix is to split a scene, not to patch one item.
+const MAX_BOXES_ON_SCREEN = 6;
+const MAX_EDGES_ON_SCREEN = 5;
+if (spec.scenes === true && nBeats >= 2) {
+  const live = (list) => (list || []).filter((e) => e && Number.isInteger(e.beat)).map((e) => ({ e, life: lifetime(e) }));
+  const boxes = live([...(spec.panels || []), ...(spec.compares || [])]);
+  const arrows = live(spec.edges);
+  const crowded = [], doubled = new Set();
+  for (let b = 0; b < nBeats; b++) {
+    const on = (x) => x.life[0] <= b && b < x.life[1];
+    const nb = boxes.filter(on).length, ne = arrows.filter(on);
+    if (nb > MAX_BOXES_ON_SCREEN || ne.length > MAX_EDGES_ON_SCREEN) crowded.push({ b, nb, ne: ne.length });
+    const seen = new Map();
+    for (const { e } of ne) {
+      if (!e.from || !e.to) continue;
+      const k = e.from + '→' + e.to;
+      const pair = `${seen.get(k)} and ${e.id} (${k})`;
+      if (seen.has(k) && ![...doubled].some((d) => d.startsWith(pair))) doubled.add(`${pair}, from beat ${b}`);
+      else seen.set(k, e.id);
+    }
+  }
+  if (crowded.length) {
+    const worst = crowded.reduce((a, c) => (c.nb + c.ne > a.nb + a.ne ? c : a));
+    errors.push(`clarity: too much on screen at beats ${crowded[0].b}–${crowded.at(-1).b} (worst: beat ${worst.b}, ${worst.nb} boxes and ${worst.ne} arrows) — at most ${MAX_BOXES_ON_SCREEN} boxes and ${MAX_EDGES_ON_SCREEN} arrows at once. Split that scene into two chapters, or give finished parts an "until" so they leave.`);
+  }
+  if (doubled.size) errors.push(`clarity: two parallel arrows the same way between the same two boxes at once: ${[...doubled].slice(0, 3).join('; ')} — keep one (change its label), or give the first an "until" before the second appears.`);
+}
+
 // ---------- LAYOUT v2: visual-quality rules
 // The 2026-12 audit (research_notes/Video animation improvement research/project_audit.md) found
 // AI specs filling 2-14% of the usable canvas, nothing right of x≈1460, panels under the

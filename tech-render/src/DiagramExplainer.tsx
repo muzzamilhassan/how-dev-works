@@ -572,55 +572,118 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           })()
         : null}
 
-      {/* SQL / query typewriter (hook) */}
+      {/* cold open (hook): the query in a terminal window — centred on its own screen, or in the
+          upper band when a card already shares the hook beat (see hookShares / SAFE_HOOK_TOP) */}
       {hook
         ? (() => {
             const s0 = startF(hook.beat);
-            const fade = interpolate(frame, [hookFade - 6, hookFade + 8], [1, 0], {
+            const t = frame - s0;
+            const fade = interpolate(frame, [hookFade - 8, hookFade + 6], [1, 0], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
             });
-            if (fade <= 0) return null;
-            const chars = Math.max(
-              0,
-              Math.round(
-                interpolate(
-                  frame - s0,
-                  [8, Math.max((beats[hook.beat].ms / 1000) * fps - 6, 12)],
-                  [0, hook.text.length],
-                  { extrapolateLeft: "clamp", extrapolateRight: "clamp" }
-                )
-              )
-            );
-            const shown = hook.text.slice(0, chars);
-            const cursorOn = Math.floor(frame / 4) % 2 === 0;
+            if (fade <= 0 || t < 0) return null;
+            const beatF = (beats[hook.beat].ms / 1000) * fps;
+            const len = hook.text.length;
+            // type at a natural ~14 chars/s, done by 70 % of the beat at the latest
+            const typeEnd = 10 + Math.max(12, Math.min(len * 2.2, beatF * 0.7 - 10));
+            const chars = Math.round(interpolate(t, [10, typeEnd], [0, len], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }));
             const c = col(spec.accentPerBeat?.[hook.beat]);
+            const enter = spring({ frame: t, fps, config: { damping: 18, stiffness: 120 } });
+            const drift = interpolate(t, [0, beatF], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+            const scale = (0.95 + 0.05 * enter) * (1 + 0.025 * drift) * (0.985 + 0.015 * fade);
+            const fontSize = len <= 40 ? 46 : Math.max(32, Math.floor(1440 / ((len + 2) * MONO_ADV)));
+            const width = Math.min(1640, Math.max(980, (len + 3) * fontSize * MONO_ADV + 112));
+            const height = HOOK_BAR_H + fontSize * 1.35 + 76;
+            const top = hookShares(spec) ? HOOK_TOP_SHARED : Math.round(540 - height / 2);
+            const isSql = HOOK_SQL.test(hook.text);
+            const done = t >= typeEnd + 4;
+            const sweep = ((t - typeEnd) / 36) % 1;
+            // light syntax colour: SQL keywords in the accent, numbers amber, quoted text green
+            const tokens = hook.text.match(/\s+|'[^']*'?|"[^"]*"?|\d+(\.\d+)?|[A-Za-z_][\w.]*|./g) ?? [hook.text];
+            let left = chars;
+            const typed = tokens.map((tok, i) => {
+              if (left <= 0) return null;
+              const part = tok.slice(0, left);
+              left -= tok.length;
+              const color = /^\d/.test(tok) ? "#fbbf24" : /^['"]/.test(tok) ? "#4ade80" : isSql && HOOK_SQL_WORDS.has(tok.toUpperCase()) ? c : TEXT;
+              return <span key={i} style={{ color }}>{part}</span>;
+            });
             return (
-              <div
-                style={{
-                  position: "absolute",
-                  top: 250,
-                  left: 0,
-                  right: 0,
-                  display: "flex",
-                  justifyContent: "center",
-                  opacity: fade,
-                }}
-              >
+              <div style={{ position: "absolute", inset: 0, opacity: fade * Math.min(1, enter * 1.4), pointerEvents: "none" }}>
                 <div
                   style={{
-                    fontFamily: MONO,
-                    fontSize: 30,
-                    color: c,
-                    background: "#0d1524",
-                    border: `1.5px solid ${c}44`,
-                    borderRadius: 12,
-                    padding: "16px 28px",
-                    boxShadow: `0 0 34px ${c}22`,
+                    position: "absolute",
+                    left: 960 - 900,
+                    top: top + height / 2 - 420,
+                    width: 1800,
+                    height: 840,
+                    background: `radial-gradient(ellipse at center, ${c}26 0%, ${c}0d 35%, transparent 65%)`,
+                  }}
+                />
+                <div
+                  style={{
+                    position: "absolute",
+                    left: 960 - width / 2,
+                    top,
+                    width,
+                    height,
+                    transform: `translateY(${((1 - enter) * 28 - (1 - fade) * 18).toFixed(2)}px) scale(${scale.toFixed(4)})`,
+                    transformOrigin: "50% 50%",
+                    borderRadius: 18,
+                    overflow: "hidden",
+                    background: "linear-gradient(180deg, #121c2e 0%, #0b1322 100%)",
+                    border: "1px solid #ffffff1a",
+                    boxShadow: `0 40px 90px #00000099, 0 0 0 1px #00000066, 0 0 80px ${c}24, inset 0 1px 0 #ffffff14`,
                   }}
                 >
-                  {shown}
-                  <span style={{ opacity: cursorOn ? 1 : 0, color: TEXT }}>▌</span>
+                  <div
+                    style={{
+                      height: HOOK_BAR_H,
+                      display: "flex",
+                      alignItems: "center",
+                      padding: "0 22px",
+                      background: "#0e1726",
+                      borderBottom: "1px solid #ffffff0f",
+                      position: "relative",
+                    }}
+                  >
+                    {["#ff5f57", "#febc2e", "#28c840"].map((d) => (
+                      <div key={d} style={{ width: 14, height: 14, borderRadius: 7, background: d, opacity: 0.9, marginRight: 9 }} />
+                    ))}
+                    <div style={{ position: "absolute", left: 0, right: 0, textAlign: "center", fontFamily: MONO, fontSize: 17, color: SUB, letterSpacing: 1 }}>
+                      {isSql ? "database — query" : "terminal"}
+                    </div>
+                  </div>
+                  <div style={{ padding: "36px 50px 0", fontFamily: MONO, fontSize, lineHeight: 1.35, whiteSpace: "pre", color: TEXT }}>
+                    <span style={{ color: c, marginRight: fontSize * 0.5 }}>{isSql ? "›" : "$"}</span>
+                    {typed}
+                    <span
+                      style={{
+                        display: "inline-block",
+                        width: fontSize * 0.55,
+                        height: fontSize * 1.05,
+                        marginLeft: 4,
+                        verticalAlign: "-0.18em",
+                        background: c,
+                        opacity: done ? (Math.floor(t / 15) % 2 === 0 ? 0.9 : 0.15) : 0.9,
+                      }}
+                    />
+                  </div>
+                  {done ? (
+                    <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 3, background: `${c}1a` }}>
+                      <div
+                        style={{
+                          position: "absolute",
+                          top: 0,
+                          bottom: 0,
+                          width: "32%",
+                          left: `${(sweep * 132 - 32).toFixed(2)}%`,
+                          background: `linear-gradient(90deg, transparent, ${c}, transparent)`,
+                        }}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               </div>
             );
@@ -1176,7 +1239,16 @@ const DimVeil: React.FC<{ dim: number; radius?: number }> = ({ dim, radius }) =>
 // Every diagram element as a box with its lifetime and the beats it acts on. Statuses and
 // edge labels only widen the camera box; their dim follows their panel / edge.
 const SAFE = { x0: 80, y0: 150, x1: 1840, y1: 920, minS: 1, maxS: 1.6 };
-const SAFE_HOOK_TOP = 340; // hook typewriter box sits at y 250–320
+const HOOK_TOP_SHARED = 196; // cold-open window top when a card shares the hook beat
+const HOOK_BAR_H = 46; // its title bar
+const SAFE_HOOK_TOP = 420; // …and then the diagram starts below the window (196 + ~190 + margin)
+// the hook beat has its own screen unless a panel, compare or counter already pops during it
+const hookShares = (spec: Spec) =>
+  !!spec.hook && [...(spec.panels ?? []), ...(spec.compares ?? []), ...(spec.counters ?? [])].some((el) => el.beat <= spec.hook!.beat);
+const HOOK_SQL = /^\s*(select|insert|update|delete|with|create|alter|drop|begin|explain|vacuum|analyze)\b/i;
+const HOOK_SQL_WORDS = new Set(
+  "SELECT FROM WHERE AND OR NOT NULL IS IN AS ON JOIN LEFT RIGHT INNER OUTER GROUP BY ORDER LIMIT OFFSET HAVING INSERT INTO VALUES UPDATE SET DELETE CREATE TABLE INDEX ALTER DROP BEGIN COMMIT ROLLBACK EXPLAIN ANALYZE VACUUM WITH DISTINCT COUNT SUM AVG MIN MAX LIKE BETWEEN FOR SHARE LOCK UNIQUE PRIMARY KEY".split(" ")
+);
 const SAFE_BADGES_TOP = 225; // job badge strip sits at y 168–212
 const SAFE_TAKEAWAYS_BOTTOM = 650; // takeaway rows start at y 690
 const SAFE_TAKEAWAYS_MIN_S = 0.6; // a full diagram may shrink to clear the takeaways
@@ -1264,7 +1336,7 @@ export const buildStage = (spec: Spec, beats: Beat[], fps: number): StagePlan =>
   const badgeFade = spec.badgeFadeBeat ?? panels[0]?.beat ?? beats.length;
   const safe = (b: number): SafeArea => {
     const s = { ...SAFE };
-    if (spec.hook && b <= spec.hook.beat) s.y0 = Math.max(s.y0, SAFE_HOOK_TOP);
+    if (spec.hook && b <= spec.hook.beat && hookShares(spec)) s.y0 = Math.max(s.y0, SAFE_HOOK_TOP);
     if (badges.length && b >= badges[0].beat && b < badgeFade) s.y0 = Math.max(s.y0, SAFE_BADGES_TOP);
     if (b >= takeawaysAt) {
       s.y1 = SAFE_TAKEAWAYS_BOTTOM;
@@ -1908,7 +1980,7 @@ const CounterChip: React.FC<{
 // Our own minimal line glyphs on a 24-unit grid, stroked in SUB like the old db cylinder. The
 // geometry lives in elements/icons.ts: the static SVG below and the Lottie draw-on share it.
 export type { IconName };
-const ICON_DRAW_DELAY = 4; // frames after the card pops before its icon starts drawing itself in
+const ICON_DRAW_DELAY = 6; // frames after the card pops before its icon starts drawing itself in
 const IconPrimSvg: React.FC<{ p: (typeof ICON_GEOMETRY)[IconName][number] }> = ({ p }) =>
   "rect" in p ? <rect {...p.rect} /> : "ellipse" in p ? <ellipse {...p.ellipse} /> : "circle" in p ? <circle {...p.circle} /> : <path d={p.path} />;
 // drawFrom: the frame the draw-on starts (a Lottie played by @remotion/lottie, built from the same

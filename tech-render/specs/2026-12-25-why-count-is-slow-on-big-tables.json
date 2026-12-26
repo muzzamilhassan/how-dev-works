@@ -1288,6 +1288,7 @@
       "from": "c4-engine",
       "to": "c4-index",
       "beat": 34,
+      "until": 41,
       "atWord": 1,
       "color": "green",
       "label": "open index",

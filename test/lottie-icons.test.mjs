@@ -66,7 +66,7 @@ test('every icon builds a 30 fps Lottie that draws in over ICON_DRAW_FRAMES and 
   assert.deepEqual(iconLottie('database', '#8fa1bd').layers[0].shapes[0].it.find((x) => x.ty === 'st').c.k, [0.561, 0.631, 0.741, 1]);
 });
 
-test('status ring: pill-shaped, canvas padded by RING_PAD, grows ~12 px each side and fades out', () => {
+test('status ring: pill-shaped, canvas padded by RING_PAD, grows ~24 px each side and fades out', () => {
   const a = ringLottie(120, 30, '#4ade80');
   assert.deepEqual([a.w, a.h], [120 + 2 * RING_PAD, 30 + 2 * RING_PAD]);
   assert.equal(a.op, RING_FRAMES + 1);
@@ -75,7 +75,7 @@ test('status ring: pill-shaped, canvas padded by RING_PAD, grows ~12 px each sid
   const ks = a.layers[0].ks;
   assert.deepEqual(ks.o.k.map((k) => k.s[0]), [85, 0]);
   const [sx, sy] = ks.s.k.at(-1).s;
-  assert.ok(Math.abs((120 * sx) / 100 - 144) < 0.01 && Math.abs((30 * sy) / 100 - 54) < 0.01);
+  assert.ok(Math.abs((120 * sx) / 100 - 168) < 0.01 && Math.abs((30 * sy) / 100 - 78) < 0.01);
 });
 
 test('fresh copies: lottie-web completes the data in place, so each use gets its own object', () => {
