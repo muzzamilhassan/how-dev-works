@@ -1,0 +1,1441 @@
+{
+  "id": "2026-12-26-how-ssh-actually-works",
+  "title": "How SSH Actually Works",
+  "longform": true,
+  "voice": "en-US-GuyNeural",
+  "rate": "+6%",
+  "accentPerBeat": [
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "amber",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "red",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "violet",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "green",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "orange",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan",
+    "cyan"
+  ],
+  "scenes": true,
+  "chapters": [
+    {
+      "beat": 0,
+      "label": "THE CONNECTION"
+    },
+    {
+      "beat": 12,
+      "label": "KEY EXCHANGE",
+      "layout": {
+        "dir": "TB"
+      }
+    },
+    {
+      "beat": 26,
+      "label": "HOST VERIFICATION"
+    },
+    {
+      "beat": 41,
+      "label": "AUTHENTICATION"
+    },
+    {
+      "beat": 56,
+      "label": "PACKET FRAMING"
+    },
+    {
+      "beat": 71,
+      "label": "THE PROOF"
+    },
+    {
+      "beat": 81,
+      "label": "RECAP"
+    }
+  ],
+  "statuses": [
+    {
+      "panel": "server",
+      "beat": 6,
+      "atWord": 2,
+      "t": "SSH-2.0 OK",
+      "tone": "ok"
+    },
+    {
+      "panel": "client-dh",
+      "beat": 20,
+      "atWord": 9,
+      "t": "SHARED KEY K",
+      "tone": "ok"
+    },
+    {
+      "panel": "fake-server",
+      "beat": 33,
+      "atWord": 8,
+      "t": "HOST KEY MISMATCH",
+      "tone": "err"
+    },
+    {
+      "panel": "host-key",
+      "beat": 36,
+      "atWord": 11,
+      "t": "HOST VERIFIED",
+      "tone": "ok"
+    },
+    {
+      "panel": "auth-server",
+      "beat": 51,
+      "atWord": 7,
+      "t": "ACCESS GRANTED",
+      "tone": "ok"
+    },
+    {
+      "panel": "packet-frame",
+      "beat": 63,
+      "atWord": 11,
+      "t": "MAC VERIFIED",
+      "tone": "ok"
+    },
+    {
+      "panel": "summary-card",
+      "beat": 85,
+      "atWord": 2,
+      "t": "100% ENCRYPTED",
+      "tone": "ok"
+    }
+  ],
+  "hook": {
+    "beat": 0,
+    "text": "ssh -i ~/.ssh/id_ed25519 priya@api.byteburger.internal"
+  },
+  "badges": [
+    {
+      "t": "01 · TCP",
+      "beat": 1,
+      "color": "cyan"
+    },
+    {
+      "t": "02 · ECDH",
+      "beat": 1,
+      "color": "amber"
+    },
+    {
+      "t": "03 · HOST",
+      "beat": 1,
+      "color": "red"
+    },
+    {
+      "t": "04 · ED25519",
+      "beat": 1,
+      "color": "violet"
+    },
+    {
+      "t": "05 · AEAD",
+      "beat": 1,
+      "color": "green"
+    }
+  ],
+  "badgeFadeBeat": 1,
+  "headlines": [
+    {
+      "beat": 0,
+      "parts": [
+        {
+          "t": "Establish a "
+        },
+        {
+          "t": "secure connection.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 12,
+      "parts": [
+        {
+          "t": "Derive keys "
+        },
+        {
+          "t": "without secrets.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 26,
+      "parts": [
+        {
+          "t": "Verify the "
+        },
+        {
+          "t": "server identity.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 41,
+      "parts": [
+        {
+          "t": "Authenticate "
+        },
+        {
+          "t": "the user.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 56,
+      "parts": [
+        {
+          "t": "Encrypt "
+        },
+        {
+          "t": "every payload frame.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 71,
+      "parts": [
+        {
+          "t": "Measure the "
+        },
+        {
+          "t": "protocol overhead.",
+          "tint": true
+        }
+      ]
+    },
+    {
+      "beat": 81,
+      "parts": [
+        {
+          "t": "The complete "
+        },
+        {
+          "t": "security architecture.",
+          "tint": true
+        }
+      ]
+    }
+  ],
+  "panels": [
+    {
+      "id": "term",
+      "kind": "terminal",
+      "title": "zsh — byteburger",
+      "lines": [
+        "$ ssh priya@api.byteburger.internal",
+        "OpenSSH_9.6p1, OpenSSL 3.1.4",
+        "Connecting to 10.0.4.12:22..."
+      ],
+      "beat": 1,
+      "atWord": 2,
+      "color": "cyan",
+      "x": 185,
+      "y": 647,
+      "w": 400,
+      "h": 150,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "server",
+      "title": "API SERVER",
+      "sub": "api.byteburger.internal",
+      "beat": 4,
+      "atWord": 11,
+      "icon": "server",
+      "color": "cyan",
+      "x": 1060,
+      "y": 470,
+      "w": 420,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "attacker",
+      "title": "MAN IN THE MIDDLE",
+      "sub": "passive packet capture",
+      "beat": 8,
+      "atWord": 1,
+      "icon": "globe",
+      "color": "red",
+      "x": 180,
+      "y": 283,
+      "w": 410,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "client-dh",
+      "title": "CLIENT KEYPAIR",
+      "sub": "ephemeral private x",
+      "beat": 12,
+      "atWord": 1,
+      "icon": "key",
+      "color": "amber",
+      "x": 135,
+      "y": 259,
+      "w": 370,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "server-dh",
+      "title": "SERVER KEYPAIR",
+      "sub": "ephemeral private y",
+      "beat": 12,
+      "atWord": 3,
+      "icon": "key",
+      "color": "amber",
+      "x": 873,
+      "y": 259,
+      "w": 370,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "dh-array",
+      "kind": "array",
+      "cells": [
+        "g",
+        "p",
+        "g^x",
+        "g^y"
+      ],
+      "beat": 14,
+      "atWord": 5,
+      "title": "DH PARAMETERS",
+      "steps": [
+        {
+          "beat": 17,
+          "atWord": 3,
+          "pointers": [
+            {
+              "at": 2,
+              "label": "cpub"
+            }
+          ]
+        },
+        {
+          "beat": 18,
+          "atWord": 4,
+          "pointers": [
+            {
+              "at": 3,
+              "label": "spub"
+            }
+          ]
+        }
+      ],
+      "x": 509,
+      "y": 571,
+      "w": 360,
+      "h": 250,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "host-key",
+      "title": "HOST KEY ED25519",
+      "sub": "server identity key",
+      "beat": 26,
+      "atWord": 10,
+      "icon": "lock",
+      "color": "red",
+      "x": 152,
+      "y": 484,
+      "w": 380,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "fake-server",
+      "title": "UNKNOWN HOST",
+      "sub": "unrecognized fingerprint",
+      "beat": 27,
+      "atWord": 9,
+      "icon": "server",
+      "color": "red",
+      "x": 614,
+      "y": 484,
+      "w": 440,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "known-hosts",
+      "kind": "terminal",
+      "title": "~/.ssh/known_hosts",
+      "lines": [
+        "api.byteburger.internal ssh-ed25519 AAAAC3NzaC1lZDI1NTE5..."
+      ],
+      "beat": 29,
+      "atWord": 10,
+      "color": "red",
+      "x": 1138,
+      "y": 314,
+      "w": 630,
+      "h": 100,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "fp-table",
+      "kind": "table",
+      "title": "host fingerprints",
+      "columns": [
+        "host",
+        "fingerprint"
+      ],
+      "rows": [
+        [
+          "api.byteburger",
+          "SHA256:8f3a9d"
+        ]
+      ],
+      "beat": 30,
+      "atWord": 9,
+      "steps": [
+        {
+          "beat": 33,
+          "atWord": 8,
+          "highlight": {
+            "rows": [
+              0
+            ]
+          },
+          "tone": "err",
+          "note": "mismatch detected"
+        },
+        {
+          "beat": 36,
+          "atWord": 11,
+          "highlight": {
+            "rows": [
+              0
+            ]
+          },
+          "tone": "ok",
+          "note": "identity verified"
+        }
+      ],
+      "x": 1173,
+      "y": 596,
+      "w": 560,
+      "h": 170,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "ssh-agent",
+      "title": "SSH AGENT",
+      "sub": "in-memory private key",
+      "beat": 41,
+      "atWord": 1,
+      "icon": "key",
+      "color": "violet",
+      "x": 105,
+      "y": 441,
+      "w": 530,
+      "h": 180,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "auth-server",
+      "title": "AUTH MODULE",
+      "sub": "sshd auth sub-system",
+      "beat": 41,
+      "atWord": 5,
+      "icon": "lock",
+      "color": "violet",
+      "x": 1096,
+      "y": 301,
+      "w": 510,
+      "h": 180,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "auth-code",
+      "kind": "code",
+      "lang": "bash",
+      "title": "~/.ssh/authorized_keys",
+      "lines": [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... priya@laptop"
+      ],
+      "beat": 42,
+      "atWord": 7,
+      "steps": [
+        {
+          "beat": 45,
+          "atWord": 4,
+          "focus": [
+            1
+          ],
+          "note": "key lookup"
+        }
+      ],
+      "x": 886,
+      "y": 669,
+      "w": 930,
+      "h": 110,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "packet-frame",
+      "title": "SSH PACKET FRAME",
+      "sub": "binary packet protocol",
+      "beat": 56,
+      "atWord": 7,
+      "icon": "file",
+      "color": "green",
+      "x": 201,
+      "y": 312,
+      "w": 410,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "packet-bytes",
+      "kind": "array",
+      "cells": [
+        "LENGTH",
+        "PADLEN",
+        "PAYLD",
+        "PAD",
+        "MAC"
+      ],
+      "beat": 58,
+      "atWord": 1,
+      "title": "PACKET STRUCTURE",
+      "steps": [
+        {
+          "beat": 60,
+          "atWord": 8,
+          "highlight": [
+            2
+          ]
+        },
+        {
+          "beat": 61,
+          "atWord": 2,
+          "highlight": [
+            4
+          ]
+        }
+      ],
+      "x": 855,
+      "y": 282,
+      "w": 630,
+      "h": 190,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "chacha",
+      "title": "CHACHA20 POLY1305",
+      "sub": "authenticated encryption",
+      "beat": 60,
+      "atWord": 8,
+      "icon": "cpu",
+      "color": "green",
+      "x": 186,
+      "y": 623,
+      "w": 440,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "chan-multiplex",
+      "title": "MULTIPLEXER",
+      "sub": "channels 0, 1, 2",
+      "beat": 65,
+      "atWord": 2,
+      "icon": "queue",
+      "color": "green",
+      "x": 1005,
+      "y": 668,
+      "w": 330,
+      "h": 130,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "summary-card",
+      "title": "SSH ARCHITECTURE",
+      "sub": "three-stage security pipeline",
+      "beat": 81,
+      "atWord": 1,
+      "icon": "lock",
+      "color": "cyan",
+      "x": 152,
+      "y": 470,
+      "w": 530,
+      "h": 140,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "summary-kex",
+      "title": "DIFFIE-HELLMAN",
+      "sub": "key exchange",
+      "beat": 82,
+      "atWord": 1,
+      "icon": "key",
+      "color": "cyan",
+      "x": 884,
+      "y": 470,
+      "w": 350,
+      "h": 140,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    },
+    {
+      "id": "summary-auth",
+      "title": "ED25519 KEYS",
+      "sub": "user & host auth",
+      "beat": 83,
+      "atWord": 3,
+      "icon": "card",
+      "color": "cyan",
+      "x": 1428,
+      "y": 470,
+      "w": 340,
+      "h": 140,
+      "auto": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "id": "tcp-handshake",
+      "from": "term",
+      "to": "server",
+      "beat": 5,
+      "atWord": 3,
+      "color": "cyan",
+      "label": "SYN / ACK",
+      "flow": {
+        "dots": 2,
+        "beat": 5,
+        "until": 7
+      },
+      "path": "M 585 722 C 798 722 845 557 1058 557",
+      "lx": 788,
+      "ly": 587,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "snoop",
+      "from": "attacker",
+      "to": "server",
+      "beat": 9,
+      "atWord": 2,
+      "color": "red",
+      "dash": true,
+      "label": "sniffing",
+      "path": "M 590 348 C 801 348 847 513 1058 513",
+      "lx": 856,
+      "ly": 381,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e-pub-c",
+      "from": "client-dh",
+      "to": "server-dh",
+      "beat": 17,
+      "atWord": 3,
+      "color": "amber",
+      "label": "g^x mod p",
+      "flow": {
+        "dots": 2,
+        "beat": 17,
+        "until": 20
+      },
+      "path": "M 505 302 L 871 302",
+      "lx": 688,
+      "ly": 274,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e-pub-s",
+      "from": "server-dh",
+      "to": "client-dh",
+      "beat": 18,
+      "atWord": 4,
+      "color": "amber",
+      "dash": true,
+      "label": "g^y mod p",
+      "flow": {
+        "dots": 2,
+        "beat": 18,
+        "until": 20
+      },
+      "path": "M 873 346 L 507 346",
+      "lx": 690,
+      "ly": 374,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e-pubkey",
+      "from": "ssh-agent",
+      "to": "auth-server",
+      "beat": 44,
+      "atWord": 6,
+      "color": "violet",
+      "label": "public key",
+      "flow": {
+        "dots": 2,
+        "beat": 44,
+        "until": 46
+      },
+      "path": "M 635 486 C 842 486 887 346 1094 346",
+      "lx": 835,
+      "ly": 362,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e-chal",
+      "from": "auth-server",
+      "to": "ssh-agent",
+      "beat": 46,
+      "atWord": 11,
+      "color": "violet",
+      "dash": true,
+      "label": "challenge",
+      "flow": {
+        "dots": 2,
+        "beat": 46,
+        "until": 48
+      },
+      "path": "M 1096 391 C 889 391 844 531 637 531",
+      "lx": 838,
+      "ly": 410,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e-sig",
+      "from": "ssh-agent",
+      "to": "auth-server",
+      "beat": 49,
+      "atWord": 4,
+      "color": "violet",
+      "label": "signature",
+      "flow": {
+        "dots": 2,
+        "beat": 49,
+        "until": 51
+      },
+      "path": "M 635 576 C 842 576 887 436 1094 436",
+      "lx": 893,
+      "ly": 557,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    },
+    {
+      "id": "e-frame",
+      "from": "packet-frame",
+      "to": "chacha",
+      "beat": 61,
+      "atWord": 2,
+      "color": "green",
+      "pulse": true,
+      "label": "mac check",
+      "path": "M 406 442 L 406 621",
+      "lx": 483,
+      "ly": 532,
+      "auto": [
+        "path",
+        "lx",
+        "ly"
+      ]
+    }
+  ],
+  "counters": [
+    {
+      "id": "conn-time",
+      "beat": 2,
+      "atWord": 8,
+      "from": 0,
+      "to": 22,
+      "suffix": " ms",
+      "label": "destination port",
+      "color": "cyan",
+      "x": 1610,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "cracking-years",
+      "beat": 23,
+      "atWord": 8,
+      "from": 0,
+      "to": 1000000000,
+      "suffix": " yrs",
+      "label": "time to crack key",
+      "color": "amber",
+      "x": 1328,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "rekey-counter",
+      "beat": 69,
+      "atWord": 7,
+      "from": 0,
+      "to": 1,
+      "suffix": " GB",
+      "label": "rekey threshold",
+      "color": "green",
+      "x": 1621,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "aes-speed",
+      "beat": 74,
+      "atWord": 4,
+      "from": 0,
+      "to": 3200,
+      "suffix": " MB/s",
+      "label": "AES-GCM throughput",
+      "color": "orange",
+      "x": 1513,
+      "y": 492,
+      "auto": [
+        "x",
+        "y"
+      ]
+    },
+    {
+      "id": "hs-latency",
+      "beat": 76,
+      "atWord": 5,
+      "from": 50,
+      "to": 2.8,
+      "suffix": " ms",
+      "label": "handshake latency",
+      "color": "orange",
+      "x": 1592,
+      "y": 372,
+      "auto": [
+        "x",
+        "y"
+      ]
+    }
+  ],
+  "compares": [
+    {
+      "id": "perf-compare",
+      "beat": 71,
+      "atWord": 2,
+      "left": {
+        "title": "UNENCRYPTED TCP",
+        "rows": [
+          "no CPU overhead",
+          "zero handshake delay",
+          "vulnerable to snooping"
+        ]
+      },
+      "right": {
+        "title": "SSH AES-GCM",
+        "rows": [
+          "3 GB/s throughput",
+          "1 round-trip handshake",
+          "authenticated & encrypted"
+        ]
+      },
+      "rowBeats": [
+        72,
+        75,
+        78
+      ],
+      "x": 237,
+      "y": 446,
+      "w": 1090,
+      "auto": [
+        "x",
+        "y",
+        "w"
+      ]
+    }
+  ],
+  "takeaways": [
+    {
+      "t": "Diffie-Hellman creates keys without sharing secrets",
+      "color": "cyan"
+    },
+    {
+      "t": "Host fingerprints prevent man-in-the-middle attacks",
+      "color": "amber"
+    },
+    {
+      "t": "Ed25519 signatures authenticate without sending keys",
+      "color": "green"
+    }
+  ],
+  "takeawaysBeat": 87,
+  "outro": "three security stages, complete remote control",
+  "beats": [
+    {
+      "i": 0,
+      "text": "When secure shell traffic surges across production networks, engineers rely on a battle tested protocol."
+    },
+    {
+      "i": 1,
+      "text": "Take Priya, an engineer running diagnostic commands on the Byteburger backend cluster."
+    },
+    {
+      "i": 2,
+      "text": "She types a single connection command into her terminal to reach the API server."
+    },
+    {
+      "i": 3,
+      "text": "Before any password or key is checked, a raw network connection opens."
+    },
+    {
+      "i": 4,
+      "text": "Her client laptop opens a socket to port twenty two on the remote host."
+    },
+    {
+      "i": 5,
+      "text": "Both sides immediately exchange plain text protocol version banners."
+    },
+    {
+      "i": 6,
+      "text": "They agree on version two point zero of the secure shell specification."
+    },
+    {
+      "i": 7,
+      "text": "Sending unencrypted data over an open network exposes every byte to passive eavesdroppers."
+    },
+    {
+      "i": 8,
+      "text": "An attacker sitting on the network path can record every packet in transit."
+    },
+    {
+      "i": 9,
+      "text": "The protocol must establish a shared secret over an insecure channel."
+    },
+    {
+      "i": 10,
+      "text": "It does this without ever transmitting the secret itself across the wire."
+    },
+    {
+      "i": 11,
+      "text": "This mathematical trick is the foundation of modern encrypted communications."
+    },
+    {
+      "i": 12,
+      "text": "The client and server initiate an ephemeral Diffie-Hellman key exchange."
+    },
+    {
+      "i": 13,
+      "text": "First, both parties agree on a set of public cryptographic parameters."
+    },
+    {
+      "i": 14,
+      "text": "Priya's terminal generates a secret private number kept strictly in memory."
+    },
+    {
+      "i": 15,
+      "text": "The API server generates its own independent private scalar number."
+    },
+    {
+      "i": 16,
+      "text": "Each side computes a public value using modular exponentiation or elliptic curves."
+    },
+    {
+      "i": 17,
+      "text": "The client sends its public key to the remote server."
+    },
+    {
+      "i": 18,
+      "text": "Simultaneously, the server transmits its public value back to the client."
+    },
+    {
+      "i": 19,
+      "text": "Combining the remote public value with their own private scalar yields the exact same number."
+    },
+    {
+      "i": 20,
+      "text": "Both ends now share a cryptographically strong symmetric session key."
+    },
+    {
+      "i": 21,
+      "text": "An eavesdropper watching the network sees only the public exchanged numbers."
+    },
+    {
+      "i": 22,
+      "text": "Reconstructing the shared secret from public keys requires solving discrete logarithms."
+    },
+    {
+      "i": 23,
+      "text": "On modern hardware, calculating that secret key would take trillions of years."
+    },
+    {
+      "i": 24,
+      "text": "The shared key is derived afresh for every single connection session."
+    },
+    {
+      "i": 25,
+      "text": "Compromising one connection never exposes past or future encrypted sessions."
+    },
+    {
+      "i": 26,
+      "text": "A shared secret protects against eavesdropping, but not against a middle attacker."
+    },
+    {
+      "i": 27,
+      "text": "If an attacker intercepts the handshake, they could impersonate the API server."
+    },
+    {
+      "i": 28,
+      "text": "To prevent impersonation, the server must prove its authentic identity."
+    },
+    {
+      "i": 29,
+      "text": "The server signs the key exchange digest using its permanent host key."
+    },
+    {
+      "i": 30,
+      "text": "Priya's client reads the server signature and retrieves the host fingerprint."
+    },
+    {
+      "i": 31,
+      "text": "The client searches its local known hosts file for a matching signature."
+    },
+    {
+      "i": 32,
+      "text": "On a first connection, the client prompts the user to trust the fingerprint."
+    },
+    {
+      "i": 33,
+      "text": "If the stored host key does not match, the connection aborts immediately."
+    },
+    {
+      "i": 34,
+      "text": "This warning prevents man in the middle attacks before credentials leak."
+    },
+    {
+      "i": 35,
+      "text": "Once the host identity is verified, the transport layer is secure."
+    },
+    {
+      "i": 36,
+      "text": "The client now trusts that it is talking directly to Byteburger's server."
+    },
+    {
+      "i": 37,
+      "text": "All subsequent packets pass through symmetric encryption engines."
+    },
+    {
+      "i": 38,
+      "text": "The protocol now shifts focus from host identity to user identity."
+    },
+    {
+      "i": 39,
+      "text": "The encrypted tunnel is established, but Priya is not yet logged in."
+    },
+    {
+      "i": 40,
+      "text": "User authentication takes place inside this newly encrypted channel."
+    },
+    {
+      "i": 41,
+      "text": "The client initiates the user authentication protocol over the secure tunnel."
+    },
+    {
+      "i": 42,
+      "text": "Priya configures her client to use an Ed25519 elliptic curve key pair."
+    },
+    {
+      "i": 43,
+      "text": "Her private key remains encrypted on her local disk inside a key agent."
+    },
+    {
+      "i": 44,
+      "text": "The client sends a query with her public key to the server."
+    },
+    {
+      "i": 45,
+      "text": "The server checks whether this public key exists in the authorized keys file."
+    },
+    {
+      "i": 46,
+      "text": "If the public key is found, the server sends back a cryptographic challenge."
+    },
+    {
+      "i": 47,
+      "text": "The challenge incorporates the session identifier generated during key exchange."
+    },
+    {
+      "i": 48,
+      "text": "Priya's SSH agent signs the challenge using her private key in memory."
+    },
+    {
+      "i": 49,
+      "text": "The client sends the digital signature back across the encrypted channel."
+    },
+    {
+      "i": 50,
+      "text": "The server uses Priya's public key to verify the signature authenticity."
+    },
+    {
+      "i": 51,
+      "text": "If the signature matches, the server grants shell access without passwords."
+    },
+    {
+      "i": 52,
+      "text": "The private key never travels across the network during authentication."
+    },
+    {
+      "i": 53,
+      "text": "Even if an attacker records the entire payload, they cannot reuse the signature."
+    },
+    {
+      "i": 54,
+      "text": "Each signature binds tightly to the unique session identifier of that connection."
+    },
+    {
+      "i": 55,
+      "text": "User identity is confirmed and privileges are assigned to the interactive shell."
+    },
+    {
+      "i": 56,
+      "text": "With authentication complete, the connection shifts to stream multiplexing."
+    },
+    {
+      "i": 57,
+      "text": "Plain interactive data is split into binary packet frames."
+    },
+    {
+      "i": 58,
+      "text": "Each frame starts with a packet length header and padding length byte."
+    },
+    {
+      "i": 59,
+      "text": "The payload carries shell input, command output, or file transfers."
+    },
+    {
+      "i": 60,
+      "text": "Modern implementations encrypt both the payload and header using ChaCha20 Poly1305."
+    },
+    {
+      "i": 61,
+      "text": "An authentication tag is appended to every single transmitted packet."
+    },
+    {
+      "i": 62,
+      "text": "The recipient verifies the integrity tag before decrypting the payload content."
+    },
+    {
+      "i": 63,
+      "text": "If a single bit is modified in transit, the packet tag verification fails."
+    },
+    {
+      "i": 64,
+      "text": "Corrupted or tampered packets are dropped immediately to prevent side channel attacks."
+    },
+    {
+      "i": 65,
+      "text": "Multiple independent channels can run over a single underlying connection."
+    },
+    {
+      "i": 66,
+      "text": "Terminal output, port forwarding, and file transfers share one socket directly."
+    },
+    {
+      "i": 67,
+      "text": "Channel numbers isolate data streams so terminal input never mixes with files."
+    },
+    {
+      "i": 68,
+      "text": "Flow control windows prevent fast senders from overwhelming the remote buffer."
+    },
+    {
+      "i": 69,
+      "text": "Encryption keys rekey automatically after transferring several gigabytes of data."
+    },
+    {
+      "i": 70,
+      "text": "This continuous cycle keeps long running administration sessions completely secure."
+    },
+    {
+      "i": 71,
+      "text": "Let us compare raw TCP throughput against an encrypted SSH channel."
+    },
+    {
+      "i": 72,
+      "text": "Traditional wisdom assumed encryption introduced massive CPU overhead."
+    },
+    {
+      "i": 73,
+      "text": "Modern hardware acceleration processes AES and Poly1305 at hardware speeds."
+    },
+    {
+      "i": 74,
+      "text": "AES GCM processes over three gigabytes per second on modern processor cores."
+    },
+    {
+      "i": 75,
+      "text": "The cryptographic handshake adds only a single round trip time delay."
+    },
+    {
+      "i": 76,
+      "text": "Key exchange finishes in under three milliseconds on high speed networks."
+    },
+    {
+      "i": 77,
+      "text": "Handshake latency scales with network distance rather than cryptographic complexity."
+    },
+    {
+      "i": 78,
+      "text": "Security guarantees come with negligible impact on interactive command execution."
+    },
+    {
+      "i": 79,
+      "text": "Millions of production deployments rely on SSH for administrative control daily."
+    },
+    {
+      "i": 80,
+      "text": "Understanding the multi stage handshake makes connection troubleshooting straightforward."
+    },
+    {
+      "i": 81,
+      "text": "Three key mechanisms protect every secure shell connection you open."
+    },
+    {
+      "i": 82,
+      "text": "First, Diffie-Hellman key exchange builds a shared secret without sharing secrets."
+    },
+    {
+      "i": 83,
+      "text": "Second, host fingerprints and digital signatures verify server identity and prevent interception."
+    },
+    {
+      "i": 84,
+      "text": "Third, public key cryptography authenticates users without ever transmitting private keys."
+    },
+    {
+      "i": 85,
+      "text": "Symmetric encryption and integrity tags guard every payload frame from tampering."
+    },
+    {
+      "i": 86,
+      "text": "These combined layers provide fast, authenticated, and secret remote access."
+    },
+    {
+      "i": 87,
+      "text": "That is how SSH keeps every command secure across the open internet."
+    }
+  ],
+  "layoutVersion": 2,
+  "waveNote": "TREND CONTEXT (why now): \"How SSH Actually Works\" is riding a wave right now — spotted via editorial reserve 2026-12 (news amplifier: \"ssh\" 62 articles this week (2.6x prev week)). Open the video by connecting to this live attention in the first sentences, then settle into the evergreen explanation."
+}

@@ -149,11 +149,12 @@
       ],
       "score": 470,
       "addedAt": "2026-12-23",
-      "status": "new",
+      "status": "used",
       "curated": true,
       "wave": true,
       "expires": "2026-12-26T14:13:00.398Z",
-      "waveFrom": "news amplifier: \"ssh\" 62 articles this week (2.6x prev week)"
+      "waveFrom": "news amplifier: \"ssh\" 62 articles this week (2.6x prev week)",
+      "videoId": "IbiTZglrCLI"
     },
     {
       "id": "curated-r12",

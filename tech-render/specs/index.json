@@ -1,7 +1,20 @@
 {
-  "updated": "2026-12-25T08:20:46.929Z",
+  "updated": "2026-12-26T03:19:34.986Z",
   "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
+    {
+      "file": "specs/2026-12-26-how-ssh-actually-works.json",
+      "topic": "How SSH Actually Works",
+      "status": "done",
+      "longform": true,
+      "generated": "2026-12-26T03:19:34.986Z",
+      "claimedAt": "2026-12-26T03:19:34.995Z",
+      "rendered": {
+        "at": "2026-12-26T03:27:17.098Z",
+        "dur": 379,
+        "videoId": "IbiTZglrCLI"
+      }
+    },
     {
       "file": "specs/2026-12-25-why-count-is-slow-on-big-tables.json",
       "topic": "Why COUNT(*) Is Slow on Big Tables",

@@ -515,6 +515,30 @@
       ],
       "spec": "specs/2026-12-24-why-is-my-query-slow.json",
       "detailsUpdatedAt": "2026-12-23T15:30:05.693Z"
+    },
+    {
+      "date": "2026-12-26",
+      "title": "How SSH Actually Works",
+      "topic": "How SSH Actually Works",
+      "videoId": "IbiTZglrCLI",
+      "publishAt": "2027-01-01T23:30:00.000Z",
+      "style": "diagram",
+      "searchPhrase": "how ssh really works",
+      "tags": [
+        "how ssh really works",
+        "how ssh work",
+        "how ssh protocol works",
+        "how ssh key works",
+        "how ssh works",
+        "how ssh works in linux",
+        "how ssh works internally",
+        "how does ssh works",
+        "how does ssh work",
+        "how ssh encryption works"
+      ],
+      "spec": "specs/2026-12-26-how-ssh-actually-works.json",
+      "captions": false,
+      "thumbnail": "episode"
     }
   ]
 }
