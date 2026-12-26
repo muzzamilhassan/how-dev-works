@@ -442,11 +442,11 @@
     },
     {
       "date": "2026-12-16",
-      "title": "No more tech debt",
+      "title": "What Tech Debt Is, Explained With a Coffee Maker",
       "topic": "No more tech debt",
       "videoId": "gT10dP4FCxk",
       "publishAt": "2026-12-18T23:30:00.000Z",
-      "searchPhrase": "tech debt explained",
+      "searchPhrase": "What tech debt is, how it builds up one shortcut at a time, and a concrete checklist for paying it down, shown as a coffee maker.",
       "tags": [
         "tech debt explained",
         "what is tech debt",
@@ -456,7 +456,8 @@
         "software engineering"
       ],
       "artifactId": 16985719266,
-      "runId": 49772789992
+      "runId": 49772789992,
+      "detailsUpdatedAt": "2026-12-26T04:48:02.580Z"
     },
     {
       "date": "2026-12-19",
