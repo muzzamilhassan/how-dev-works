@@ -396,11 +396,11 @@
     },
     {
       "date": "2026-12-02",
-      "title": "How I built my own OS",
+      "title": "How an Operating System Works, From Power-On to Processes",
       "topic": "How I built my own OS",
       "videoId": "1XswkIvSEhM",
       "publishAt": "2026-12-04T23:30:00.000Z",
-      "searchPhrase": "how i built my own agent os",
+      "searchPhrase": "How an operating system starts up and keeps your programs running, explained as a machine you already know.",
       "tags": [
         "how i built my own agent os",
         "how can i build my own os",
@@ -414,7 +414,8 @@
         "i build my own os"
       ],
       "artifactId": 15640023905,
-      "runId": 46939475559
+      "runId": 46939475559,
+      "detailsUpdatedAt": "2026-12-26T04:47:28.178Z"
     },
     {
       "date": "2026-12-12",
