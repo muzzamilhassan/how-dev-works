@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T06:41:35.246Z",
+  "updated": "2026-12-27T06:36:11.235Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
     {
@@ -271,6 +271,35 @@
       ],
       "score": 19,
       "addedAt": "2026-12-02",
+      "status": "new"
+    },
+    {
+      "id": "aYE5SeFhO",
+      "title": "Freenet 1.0: Freenet is a decentralized replacement for the World Wide Web",
+      "url": "https://freenet.org/about/news/freenet-1-0",
+      "source": "Hacker News",
+      "tags": [
+        "webdev",
+        "decentralization",
+        "peer-to-peer"
+      ],
+      "score": 14,
+      "addedAt": "2026-12-27",
+      "status": "new"
+    },
+    {
+      "id": "yItOusKQr",
+      "title": "Merry Christmas! Let's Build Something Together — Not Just Another AI Tool",
+      "url": "https://dev.to/necoz/merry-christmas-lets-build-something-together-not-just-another-ai-tool-4588",
+      "source": "DEV",
+      "tags": [
+        "open-source",
+        "ai-agents",
+        "productivity",
+        "ai-coding"
+      ],
+      "score": 12,
+      "addedAt": "2026-12-27",
       "status": "new"
     },
     {
