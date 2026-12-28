@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-27T06:36:11.235Z",
+  "updated": "2026-12-28T07:26:21.493Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
     {
@@ -196,24 +196,6 @@
       "addedAt": "2026-12-23",
       "status": "new",
       "curated": true
-    },
-    {
-      "id": "curated-r16",
-      "title": "How Unicode and UTF-8 Actually Work",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "unicode",
-        "utf-8",
-        "text encoding"
-      ],
-      "score": 465,
-      "addedAt": "2026-12-23",
-      "status": "new",
-      "curated": true,
-      "wave": true,
-      "expires": "2026-12-27T14:15:05.378Z",
-      "waveFrom": "news amplifier: \"utf-8\" 53 articles this week (1.7x prev week)"
     },
     {
       "id": "AzxnBHN3V",
