@@ -543,6 +543,24 @@
       "spec": "specs/2026-12-26-how-ssh-actually-works.json",
       "captions": false,
       "thumbnail": "episode"
+    },
+    {
+      "date": "2026-12-30",
+      "title": "Why COUNT(*) Is Slow on Big Tables",
+      "topic": "Why COUNT(*) Is Slow on Big Tables",
+      "videoId": "aGQpkopLdTc",
+      "publishAt": "2027-01-05T23:30:00.000Z",
+      "style": "diagram",
+      "searchPhrase": "Why COUNT(*) Is Slow on Big Tables",
+      "tags": [
+        "how dev works",
+        "Why COUNT(*) Is Slow on Big Tables",
+        "programming explained",
+        "software engineering"
+      ],
+      "spec": "specs/2026-12-25-why-count-is-slow-on-big-tables.json",
+      "captions": false,
+      "thumbnail": "episode"
     }
   ]
 }
