@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-26T19:23:27.656Z",
+  "updated": "2026-12-30T21:19:36.581Z",
   "_note": "concept Shorts (SHORT_SOURCE=concept): publish-short.mjs takes the first status:\"new\" idea; write-short.mjs writes its script unless \"spec\" names a ready one. Our own concepts — database/backend first.",
   "ideas": [
     {
@@ -12,7 +12,9 @@
     {
       "id": "cs-02",
       "topic": "What a Write-Ahead Log Does",
-      "status": "new"
+      "status": "used",
+      "spec": "shorts/2026-12-30-what-a-write-ahead-log-does.json",
+      "videoId": "i_V0ID5h7sY"
     },
     {
       "id": "cs-03",

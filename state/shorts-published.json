@@ -362,6 +362,20 @@
       "durationS": 50,
       "longVideoId": "",
       "thumbnail": "cover"
+    },
+    {
+      "date": "2026-12-30",
+      "title": "How Databases Never Lose Data: The Write-Ahead Log",
+      "topic": "What a Write-Ahead Log Does",
+      "videoId": "i_V0ID5h7sY",
+      "searchPhrase": "how does a write ahead log work",
+      "artifactId": "concept:2026-12-30-what-a-write-ahead-log-does",
+      "source": "concept",
+      "spec": "shorts/2026-12-30-what-a-write-ahead-log-does.json",
+      "idea": "cs-02",
+      "durationS": 67,
+      "longVideoId": "",
+      "thumbnail": "cover"
     }
   ]
 }

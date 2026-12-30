@@ -1,0 +1,200 @@
+{
+  "audio": {
+    "music": true,
+    "sfx": false
+  },
+  "title": "How Databases Never Lose Data: The Write-Ahead Log",
+  "cover": "Why databases write everything *twice*",
+  "tag": [
+    "DATABASE",
+    "WRITE-AHEAD LOG"
+  ],
+  "beats": [
+    {
+      "text": "When your database commits a transaction, it promises that data will survive a power loss."
+    },
+    {
+      "text": "Writing directly into the actual table files means updating indexes and scattered data pages across disk."
+    },
+    {
+      "text": "That random disk access takes twenty milliseconds per write, which chokes your throughput."
+    },
+    {
+      "text": "Worse, if power cuts midway through updating a page, the database restarts with corrupted data."
+    },
+    {
+      "text": "Modern engines solve this by writing to a simple append-only file first, called the write-ahead log."
+    },
+    {
+      "text": "Appending one sequential line to the log takes under one millisecond."
+    },
+    {
+      "text": "Once the log entry hits disk, the database immediately reports success back to your application."
+    },
+    {
+      "text": "The modified table pages stay safely in memory as dirty pages."
+    },
+    {
+      "text": "Later, a background process flushes those dirty pages to the main data files on disk."
+    },
+    {
+      "text": "If the server crashes before that flush, the database simply replays the log from disk to recover."
+    },
+    {
+      "text": "The tradeoff is that if checkpoints fall behind, your write-ahead log consumes gigabytes of disk."
+    },
+    {
+      "text": "Write-ahead logging turns slow random disk writes into fast sequential appends without risking data loss."
+    }
+  ],
+  "heads": [
+    {
+      "beat": 0,
+      "text": "Databases promise *durability*"
+    },
+    {
+      "beat": 1,
+      "text": "Random disk writes are *slow*"
+    },
+    {
+      "beat": 4,
+      "text": "Write to an *append-only* log first"
+    },
+    {
+      "beat": 7,
+      "text": "Flush dirty pages in the *background*"
+    },
+    {
+      "beat": 10,
+      "text": "Unchecked logs eat *disk space*"
+    },
+    {
+      "beat": 11,
+      "text": "The *write-ahead log* protects your data"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "app",
+      "label": "APP",
+      "sub": "client",
+      "icon": "server",
+      "col": 0,
+      "row": 1,
+      "beat": 0
+    },
+    {
+      "id": "mem",
+      "label": "BUFFER POOL",
+      "sub": "memory cache",
+      "icon": "cache",
+      "col": 1,
+      "row": 0,
+      "beat": 1
+    },
+    {
+      "id": "wal",
+      "label": "WAL",
+      "sub": "append log",
+      "icon": "file",
+      "col": 1,
+      "row": 2,
+      "beat": 4
+    },
+    {
+      "id": "disk",
+      "label": "DATA FILES",
+      "sub": "table b-tree",
+      "icon": "database",
+      "col": 2,
+      "row": 1,
+      "beat": 1
+    }
+  ],
+  "links": [
+    {
+      "id": "l1",
+      "from": "app",
+      "to": "disk",
+      "beat": 1,
+      "until": 4,
+      "label": "slow write",
+      "pulse": true
+    },
+    {
+      "id": "l2",
+      "from": "app",
+      "to": "wal",
+      "beat": 5,
+      "label": "append",
+      "pulse": true
+    },
+    {
+      "id": "l3",
+      "from": "app",
+      "to": "mem",
+      "beat": 7,
+      "label": "update"
+    },
+    {
+      "id": "l4",
+      "from": "mem",
+      "to": "disk",
+      "beat": 8,
+      "label": "flush",
+      "dash": true
+    }
+  ],
+  "tags": [
+    {
+      "text": "20 MS LATENCY",
+      "beat": 2,
+      "until": 4
+    },
+    {
+      "text": "1 MS LATENCY",
+      "beat": 5,
+      "until": 7,
+      "at": "bottom"
+    },
+    {
+      "text": "CRASH-SAFE",
+      "beat": 9,
+      "until": 11,
+      "at": "top"
+    },
+    {
+      "text": "WAL GROWS FAST",
+      "beat": 10,
+      "until": 11,
+      "at": "top"
+    }
+  ],
+  "marks": [
+    {
+      "node": "disk",
+      "beat": 3,
+      "until": 4,
+      "kind": "bad",
+      "note": "CORRUPT DATA"
+    },
+    {
+      "node": "wal",
+      "beat": 6,
+      "until": 8,
+      "kind": "ok",
+      "note": "COMMITTED"
+    },
+    {
+      "node": "disk",
+      "beat": 8,
+      "until": 10,
+      "kind": "busy",
+      "note": "CHECKPOINT"
+    }
+  ],
+  "id": "2026-12-30-what-a-write-ahead-log-does",
+  "kind": "concept-short",
+  "voice": "en-US-BrianNeural",
+  "rate": "+0%"
+}
