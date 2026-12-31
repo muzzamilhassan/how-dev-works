@@ -198,6 +198,9 @@ export function thumbnailPlan(spec, timeline, title) {
     accentWord: head.accentWord,
     accent: spec.accentPerBeat?.[pick.beat] || 'cyan',
     chip: chipFor(title || spec.title),
+    // the running number of the chapter on screen ("1K → 100M ROWS"): the thumbnail's callout tag
+    context: [...(spec.chapters || [])].filter((c) => c.beat <= pick.beat && c.context).pop()?.context
+      || (spec.chapters || []).find((c) => c.context)?.context || null,
   };
 }
 

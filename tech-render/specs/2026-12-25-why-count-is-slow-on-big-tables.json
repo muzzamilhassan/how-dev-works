@@ -91,37 +91,51 @@
   "chapters": [
     {
       "beat": 0,
-      "label": "THE PROBLEM"
+      "label": "THE PROBLEM",
+      "context": "4 seconds to count",
+      "teaser": "four seconds for one number"
     },
     {
       "beat": 3,
-      "label": "TABLE SCANS"
+      "label": "TABLE SCANS",
+      "context": "every 8 KB page",
+      "teaser": "every page, read one by one"
     },
     {
       "beat": 17,
-      "label": "MVCC OVERHEAD"
+      "label": "MVCC OVERHEAD",
+      "context": "every row version",
+      "teaser": "each row checked for visibility"
     },
     {
       "beat": 31,
       "label": "INDEX ONLY SCANS",
       "layout": {
         "dir": "TB"
-      }
+      },
+      "context": "4,096 entries / page",
+      "teaser": "count the index, skip the table"
     },
     {
       "beat": 45,
       "label": "THE NUMBER",
       "layout": {
         "dir": "TB"
-      }
+      },
+      "context": "3.4 s → 15 ms",
+      "teaser": "200 million rows, timed"
     },
     {
       "beat": 57,
-      "label": "CACHING LIMITS"
+      "label": "CACHING LIMITS",
+      "context": "RAM < table size",
+      "teaser": "when the table outgrows memory"
     },
     {
       "beat": 69,
-      "label": "RECAP"
+      "label": "RECAP",
+      "context": "200× faster",
+      "teaser": "the whole story in one minute"
     }
   ],
   "headlines": [
@@ -1720,5 +1734,9 @@
   ],
   "takeawaysBeat": 80,
   "outro": "Know your storage engine before you run count star.",
-  "layoutVersion": 2
+  "layoutVersion": 2,
+  "chapterMap": {
+    "beat": 1,
+    "until": 3
+  }
 }

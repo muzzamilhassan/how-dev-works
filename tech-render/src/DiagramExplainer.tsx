@@ -33,6 +33,7 @@ export type SpecBadge = { t: string; beat: number; color?: string };
 export type SpecPanel = {
   id: string;
   title: string;
+  tab?: string; // small label sitting on the card's bottom edge ("orders · table"); statuses own the top
   sub?: string;
   badge?: string;
   x: number;
@@ -98,7 +99,9 @@ export type SpecCounter = {
 };
 export type SpecTakeaway = { t: string; color?: string };
 // chapter pill (top-right): label + progress dots, switches at each chapter's beat
-export type SpecChapter = { beat: number; label: string };
+// context: the running counter shown top-right during the chapter ("100,000,000 ORDERS");
+// teaser: one line under the label on the chapter map ("one page reads the whole table")
+export type SpecChapter = { beat: number; label: string; context?: string; teaser?: string };
 // status badge pinned to a panel's top-right corner after an action lands on it
 // ("201 CREATED", "VALID", "CACHE HIT", "403"); a later status on the same panel replaces it
 export type StatusTone = "ok" | "err" | "warn" | "info";
@@ -131,6 +134,8 @@ export type Spec = {
   // the next chapter starts ("one idea on screen at a time"). Off = one accumulating map.
   scenes?: boolean;
   outro?: string;
+  // "what you'll learn": a full-screen map of every chapter, shown for beats [beat, until)
+  chapterMap?: { beat: number; until: number };
 };
 
 // still: render for a still image (episode thumbnail): no focus dimming and no camera, so every
@@ -152,6 +157,8 @@ const SUB = "#475569";
 const FAINT = "#94a3b8";
 const ACCENT = "#2563eb";
 const GRID = "#e6eaf0"; // background grid lines
+const FLOOR_TOP = 640; // the perspective floor's horizon (1080-px frame)
+const FLOOR_LINE = "#dde3ec";
 const SHADOW = "0 6px 20px #0f172a14";
 
 const PALETTE: Record<string, string> = {
@@ -390,19 +397,27 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         }}
       />
 
-      {/* progress bar */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          height: 4,
-          width: `${(frame / durationInFrames) * 100}%`,
-          display: props.bare ? "none" : undefined,
-          background: `linear-gradient(90deg, ${PALETTE.cyan}, ${PALETTE.green})`,
-          opacity: 0.7,
-        }}
-      />
+      {/* perspective floor: the grid tilts away below the horizon, so the diagram stands on
+          something (depth without a second colour); fades out toward the horizon */}
+      {!props.bare ? (
+        <div style={{ position: "absolute", left: 0, right: 0, top: FLOOR_TOP, bottom: 0, overflow: "hidden", perspective: 700, perspectiveOrigin: "50% 0%" }}>
+          <div
+            style={{
+              position: "absolute",
+              left: "-60%",
+              width: "220%",
+              top: 0,
+              height: 1400,
+              transformOrigin: "50% 0%",
+              transform: "rotateX(72deg)",
+              backgroundImage: `linear-gradient(${FLOOR_LINE} 2px, transparent 2px), linear-gradient(90deg, ${FLOOR_LINE} 2px, transparent 2px)`,
+              backgroundSize: "96px 96px",
+              WebkitMaskImage: "linear-gradient(180deg, transparent 0%, #000 22%, #000 100%)",
+              maskImage: "linear-gradient(180deg, transparent 0%, #000 22%, #000 100%)",
+            }}
+          />
+        </div>
+      ) : null}
 
       {/* headline: the new one springs in while the previous one drifts up and fades
           (a crossfade — this used to be a hard cut) */}
@@ -453,64 +468,84 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
         );
       })()}
 
-      {/* chapter pill (top-right): number + label + one progress dot per chapter */}
+      {/* frame marks: numbered section header (top-left), the chapter's running context
+          (top-right), the channel mark (bottom-left) and one dash per chapter (bottom-right) */}
       {(() => {
         const cs = spec.chapters ?? [];
+        if (props.bare || !cs.length) return null;
         let cur = -1;
-        for (let i = 0; i < cs.length; i++) {
-          if (frame >= startF(cs[i].beat)) cur = i;
-        }
-        if (cur < 0 || props.bare) return null;
-        const s = pop(startF(cs[cur].beat));
-        // follow the CURRENT accent (like captions do), not the chapter's first beat — a
-        // chapter that opens on its red "pain" beat would otherwise stay red under a green headline
-        const c = accent;
+        for (let i = 0; i < cs.length; i++) if (frame >= startF(cs[i].beat)) cur = i;
+        const s = cur >= 0 ? pop(startF(cs[cur].beat)) : 0;
+        const ctx = cur >= 0 ? cs[cur].context : undefined;
+        const mark: React.CSSProperties = { position: "absolute", fontFamily: MONO, fontSize: 21, fontWeight: 700, letterSpacing: 2.5, whiteSpace: "nowrap" };
         return (
-          <div
-            style={{
-              position: "absolute",
-              top: 18,
-              right: 40,
-              display: "flex",
-              alignItems: "center",
-              gap: 14,
-              fontFamily: MONO,
-              background: PANEL,
-              border: `1.5px solid ${c}55`,
-              borderRadius: 999,
-              padding: "8px 18px",
-              boxShadow: `0 0 18px ${c}22`,
-            }}
-          >
-            <span style={{ fontSize: 15, fontWeight: 700, color: c }}>{String(cur + 1).padStart(2, "0")}</span>
-            <span
-              key={cur}
-              style={{
-                display: "inline-block",
-                fontSize: 15,
-                fontWeight: 700,
-                letterSpacing: 1.5,
-                color: TEXT,
-                opacity: s,
-                transform: `translateY(${(1 - s) * 6}px)`,
-              }}
-            >
-              {cs[cur].label.toUpperCase()}
-            </span>
-            <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <>
+            {cur >= 0 ? (
+              <div key={`h${cur}`} style={{ ...mark, top: 20, left: 40, color: TEXT, opacity: s, transform: `translateY(${(1 - s) * 6}px)` }}>
+                <span style={{ color: ACCENT }}>{String(cur + 1).padStart(2, "0")}</span>
+                <span style={{ color: FAINT }}> — </span>
+                {cs[cur].label.toUpperCase()}
+              </div>
+            ) : null}
+            {ctx ? (
+              <div key={`c${cur}`} style={{ ...mark, top: 20, right: 40, color: SUB, opacity: s }}>
+                {ctx.toUpperCase()}
+              </div>
+            ) : null}
+            <div style={{ position: "absolute", left: 0, right: 0, top: 56, height: 1.5, background: BORDER, opacity: 0.8 }} />
+            <div style={{ ...mark, bottom: 10, left: 40, fontSize: 16, color: SUB }}>
+              <span style={{ display: "inline-block", width: 10, height: 10, background: ACCENT, marginRight: 9, verticalAlign: "0px" }} />
+              HOW DEV WORKS
+            </div>
+            <div style={{ position: "absolute", bottom: 20, right: 40, display: "flex", gap: 6 }}>
               {cs.map((_, i) => (
-                <span
-                  key={i}
-                  style={{
-                    width: i === cur ? 7 + 11 * s : 7,
-                    height: 7,
-                    borderRadius: 4,
-                    background: i <= cur ? c : FAINT,
-                    opacity: i < cur ? 0.55 : 1,
-                  }}
-                />
+                <span key={i} style={{ width: i === cur ? 30 : 16, height: 3, borderRadius: 2, background: i <= cur ? ACCENT : BORDER, opacity: i < cur ? 0.5 : 1 }} />
               ))}
-            </span>
+            </div>
+          </>
+        );
+      })()}
+
+      {/* chapter map ("what you'll learn"): every chapter as a numbered tile, popping in turn */}
+      {(() => {
+        const m = spec.chapterMap;
+        const cs = spec.chapters ?? [];
+        if (!m || props.bare || !cs.length) return null;
+        const f0 = startF(m.beat), f1 = startF(m.until);
+        if (frame < f0 || frame >= f1 + 8) return null;
+        const out = interpolate(frame, [f1 - 2, f1 + 8], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+        const cols = cs.length > 9 ? 4 : 3;
+        const tileW = cols === 4 ? 420 : 520;
+        return (
+          <div style={{ position: "absolute", left: 0, right: 0, top: 56, bottom: 0, display: "flex", alignItems: "center", justifyContent: "center", opacity: out, background: "rgba(255,255,255,0.94)", zIndex: 5 }}>
+            <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${tileW}px)`, gap: 18 }}>
+              {cs.map((c, i) => {
+                const t = spring({ frame: frame - f0 - i * 4, fps, config: { damping: 15, stiffness: 150 } });
+                return (
+                  <div
+                    key={i}
+                    style={{
+                      opacity: t,
+                      transform: `translateY(${(1 - t) * 16}px)`,
+                      background: PANEL,
+                      border: `2px solid ${BORDER}`,
+                      borderRadius: 14,
+                      padding: "20px 24px",
+                      boxShadow: SHADOW,
+                      display: "flex",
+                      gap: 14,
+                      alignItems: "flex-start",
+                    }}
+                  >
+                    <span style={{ fontFamily: MONO, fontWeight: 700, fontSize: 28, color: ACCENT }}>{String(i + 1).padStart(2, "0")}</span>
+                    <div style={{ minWidth: 0 }}>
+                      {c.teaser ? <div style={{ fontFamily: MONO, fontSize: 19, color: SUB, marginBottom: 6 }}>{c.teaser}</div> : null}
+                      <div style={{ fontFamily: MONO, fontWeight: 700, fontSize: 27, letterSpacing: 1, color: TEXT }}>{c.label.toUpperCase()}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         );
       })()}
@@ -913,9 +948,30 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
                 justifyContent: "center",
                 padding: `${CARD.padY}px ${CARD.padX}px`,
                 gap: CARD.gap,
-                overflow: "hidden",
+                overflow: p.tab ? "visible" : "hidden",
               }}
             >
+              {p.tab ? (
+                <span
+                  style={{
+                    position: "absolute",
+                    bottom: -15,
+                    left: 18,
+                    fontFamily: MONO,
+                    fontSize: 14,
+                    fontWeight: 700,
+                    letterSpacing: 1.5,
+                    color: flash > 0 ? "#ffffff" : c,
+                    background: flash > 0 ? c : PANEL,
+                    border: `1.5px solid ${flash > 0 ? c : BORDER}`,
+                    borderRadius: 8,
+                    padding: "3px 10px",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {p.tab}
+                </span>
+              ) : null}
               <div style={{ display: "flex", alignItems: "center", gap: CARD.badgeGap, minWidth: 0 }}>
                 {p.badge ? (
                   <span

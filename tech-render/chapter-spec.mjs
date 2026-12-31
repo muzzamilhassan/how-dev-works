@@ -13,6 +13,8 @@ Plan the episode as chapters first. Return ONLY minified JSON (one line, no fenc
 {"title":"<video title, <=90 chars>","hook":"<real SQL/command line that IS the topic, <=44 chars>",
  "badges":["01 · WORD", ...3-6 job chips],
  "chapters":[{"label":"THE PROBLEM","color":"red","beats":<int>,
+   "context":"<the running number this chapter is about, <=26 chars, e.g. \"100,000,000 ORDERS\", \"3 PAGE READS\">",
+   "teaser":"<one line for the chapter map, <=36 chars, e.g. \"one page reads the whole table\">",
    "headline":[{"t":"plain "},{"t":"TINTED","tint":true}],
    "goal":"<1-2 sentences: what this chapter explains, in order>",
    "visual":"<what is on screen: which cards / windows / compare, and what moves between them>"}],
@@ -110,7 +112,11 @@ export function mergeChapters(outline, chapters, { id, longform = true, voice = 
     const pre = `c${k + 1}-`;
     // a chapter may pick its auto-layout direction ("layout": {"dir": "TB"}, layout.mjs)
     const lay = c.layout && typeof c.layout === 'object' && ['LR', 'TB', 'RL', 'BT'].includes(String(c.layout.dir).toUpperCase()) ? { dir: String(c.layout.dir).toUpperCase() } : null;
-    spec.chapters.push({ beat: off, label: oc.label.slice(0, 22), ...(lay ? { layout: lay } : {}) });
+    spec.chapters.push({
+      beat: off, label: oc.label.slice(0, 22), ...(lay ? { layout: lay } : {}),
+      ...(typeof oc.context === 'string' && oc.context.trim() ? { context: oc.context.trim().slice(0, 26) } : {}),
+      ...(typeof oc.teaser === 'string' && oc.teaser.trim() ? { teaser: oc.teaser.trim().slice(0, 36) } : {}),
+    });
     if (Array.isArray(oc.headline) && oc.headline.length) spec.headlines.push({ beat: off, parts: oc.headline });
     c.beats.forEach((t) => { spec.beats.push({ i: spec.beats.length, text: t }); spec.accentPerBeat.push(oc.color); });
     const ren = (s) => (typeof s === 'string' && s ? pre + s : s);
@@ -147,6 +153,9 @@ export function mergeChapters(outline, chapters, { id, longform = true, voice = 
   spec.takeawaysBeat = last;
   spec.outro = String(outline.outro || '').slice(0, 55) || undefined;
   for (const key of ['counters', 'compares']) if (!spec[key].length) delete spec[key];
+  // "what you'll learn": the chapter map right after the hook line, until the second chapter
+  // starts (the hook chapter's own beats) — only when there are enough chapters to map
+  if (spec.chapters.length >= 4 && spec.chapters[1].beat >= 3) spec.chapterMap = { beat: 1, until: spec.chapters[1].beat };
   return spec;
 }
 

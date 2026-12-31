@@ -526,6 +526,21 @@ const cmpRects = []; // compare boxes, for the layout rules at the end
 // minutes while the voice moves on. Headline swaps and agenda badges don't count — only content.
 // Messages start with "scene"/"pacing" (never "chapters[i]") so the repair loop treats them as
 // whole-spec problems: the next attempt rewrites with them as lessons, no item patching.
+// chapter context (top-right counter), chapter-map teaser, the map itself, panel tabs
+(spec.chapters || []).forEach((c, i) => {
+  if (c?.context !== undefined && (typeof c.context !== 'string' || !c.context.trim() || c.context.length > 26)) errors.push(`chapters[${i}].context: 1-26 chars (the running number, e.g. "100,000,000 ORDERS")`);
+  if (c?.teaser !== undefined && (typeof c.teaser !== 'string' || !c.teaser.trim() || c.teaser.length > 36)) errors.push(`chapters[${i}].teaser: 1-36 chars`);
+});
+if (spec.chapterMap !== undefined) {
+  const m = spec.chapterMap;
+  if (!m || !Number.isInteger(m.beat) || !Number.isInteger(m.until) || m.beat < 0 || m.until <= m.beat || m.until > nBeats)
+    errors.push(`chapterMap: {"beat":<int>,"until":<int after beat, ≤ ${nBeats}>}`);
+  else if ((spec.chapters || []).length < 3) errors.push('chapterMap: needs at least 3 chapters to map');
+}
+(spec.panels || []).forEach((p, i) => {
+  if (p?.tab !== undefined && (typeof p.tab !== 'string' || !p.tab.trim() || p.tab.length > 18)) errors.push(`panels[${i}](${p?.id}).tab: 1-18 chars`);
+});
+
 const SCENE_FIRST_CONTENT = 2;   // a scene shows content within its first 3 beats (start + 2)
 const MAX_STILL_BEATS = 8;       // something new appears at least every 8 beats (~35 s)
 if (spec.scenes === true && nBeats >= 2) {

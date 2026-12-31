@@ -20,6 +20,7 @@ export type ThumbPlan = {
   accentWord: number; // index into the words of `lines`
   accent?: string; // palette name
   chip?: string;
+  context?: string | null; // callout tag (the chapter's running number)
 };
 export type ThumbnailProps = TimelineProps & { thumb?: ThumbPlan };
 
@@ -50,144 +51,88 @@ const feather = (b: ThumbBox, f = 36) => {
   } as React.CSSProperties;
 };
 
+// Layout (the house thumbnail): a two-tone headline across the top (and, when it is long, its
+// last line across the bottom), the episode's busiest diagram moment centred and large between
+// them, one solid callout tag with the chapter's running number. White grid paper, one accent.
 export const Thumbnail: React.FC<ThumbnailProps> = (props) => {
   const { thumb, ...timeline } = props;
-  const view = thumb?.view ?? FULL;
   const box = thumb?.box ?? FULL;
-  const s = W / view.w;
-  const accent = ACCENT[thumb?.accent ?? "cyan"] ?? ACCENT.cyan;
+  const accent = ACCENT[thumb?.accent ?? "cyan"] ?? BLUE;
   const lines = thumb?.lines?.length ? thumb.lines : [(props.spec?.title ?? "HOW DEV WORKS").toUpperCase()];
-  const longest = Math.max(...lines.map((l) => l.length), 4);
-  // Inter Black caps run ~0.64 em per character; the text column is ~600 px wide
-  const size = Math.round(Math.min(132, Math.max(64, 600 / (longest * 0.64))));
+  const top = lines.length > 1 ? lines.slice(0, -1).join(" ") : lines[0];
+  const bottom = lines.length > 1 ? lines[lines.length - 1] : null;
+  // Inter Black caps run ~0.64 em per character; each line spans up to 1180 px
+  const fontFor = (t: string, max: number) => Math.round(Math.min(max, 1180 / (Math.max(4, t.length) * 0.64)));
+  const topSize = fontFor(top, 104);
+  const botSize = bottom ? fontFor(bottom, 104) : 0;
+  const headH = topSize * 1.05 + 46;
+  const footH = bottom ? botSize * 1.05 + 40 : 26;
+  // fit the focus box into the space between the headline bands
+  const regionTop = headH + 8, regionH = H - regionTop - footH - 8;
+  const s = Math.min((W - 80) / box.w, regionH / box.h, 0.95);
+  const tx = W / 2 - (box.x + box.w / 2) * s;
+  const ty = regionTop + regionH / 2 - (box.y + box.h / 2) * s;
   let wi = 0;
+  const words = (line: string) =>
+    line.split(" ").map((w, k) => {
+      const hit = wi++ === thumb?.accentWord;
+      return (
+        <span key={k} style={{ color: hit ? accent : INK }}>
+          {k ? " " : ""}
+          {w}
+        </span>
+      );
+    });
+  const lineStyle = (size: number): React.CSSProperties => ({
+    position: "absolute",
+    left: 0,
+    right: 0,
+    textAlign: "center",
+    fontFamily: SANS,
+    fontWeight: 900,
+    fontSize: size,
+    lineHeight: 1.0,
+    letterSpacing: -1.5,
+    color: INK,
+    whiteSpace: "nowrap",
+  });
 
   return (
     <AbsoluteFill style={{ backgroundColor: BG, overflow: "hidden" }}>
-      {/* the scene, in its own 1920x1080 space, moved so `view` fills the frame */}
-      <div
+      <AbsoluteFill
         style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          width: 1920,
-          height: 1080,
-          transformOrigin: "0 0",
-          transform: `scale(${s}) translate(${-view.x}px, ${-view.y}px)`,
+          backgroundImage: "linear-gradient(#e6eaf0 1px, transparent 1px), linear-gradient(90deg, #e6eaf0 1px, transparent 1px)",
+          backgroundSize: "43px 43px",
         }}
-      >
-        {/* grid continues outside the safe area so the crop has no hard edge */}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage:
-              "linear-gradient(#e6eaf0 1px, transparent 1px), linear-gradient(90deg, #e6eaf0 1px, transparent 1px)",
-            backgroundSize: "64px 64px",
-          }}
-        />
+      />
+      {/* the scene, in its own 1920x1080 space, scaled so the focus box fills the middle band */}
+      <div style={{ position: "absolute", left: 0, top: 0, width: 1920, height: 1080, transformOrigin: "0 0", transform: `translate(${tx}px, ${ty}px) scale(${s})` }}>
         <div style={{ position: "absolute", inset: 0, ...feather(box) }}>
           <DiagramExplainer {...(timeline as TimelineProps)} still />
         </div>
       </div>
-
-      {/* headline side: white ramp from the left so the dark headline reads over the grid */}
-      <AbsoluteFill
-        style={{
-          background:
-            "linear-gradient(90deg, rgba(255,255,255,1) 0%, rgba(255,255,255,0.97) 48%, rgba(255,255,255,0.6) 58%, rgba(255,255,255,0) 70%)," +
-            "linear-gradient(0deg, rgba(255,255,255,0.85) 0%, rgba(255,255,255,0) 24%)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          top: 0,
-          bottom: 0,
-          width: 10,
-          background: `linear-gradient(180deg, ${accent}, ${accent}88 70%, ${accent}33)`,
-        }}
-      />
-
-      {thumb?.chip ? (
+      <div style={{ ...lineStyle(topSize), top: 26 }}>{words(top)}</div>
+      {bottom ? <div style={{ ...lineStyle(botSize), bottom: 24 }}>{words(bottom)}</div> : null}
+      {thumb?.context ? (
         <div
           style={{
             position: "absolute",
-            left: 60,
-            top: 52,
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            padding: "10px 24px",
-            borderRadius: 999,
-            background: "#ffffff",
-            border: `1.5px solid ${accent}66`,
-            fontFamily: SANS,
-            fontWeight: 900,
-            fontSize: 22,
-            letterSpacing: 5,
-            color: INK,
+            left: 40,
+            bottom: footH + 10,
+            fontFamily: MONO,
+            fontWeight: 700,
+            fontSize: 28,
+            letterSpacing: 2,
+            color: "#ffffff",
+            background: accent,
+            borderRadius: 10,
+            padding: "8px 18px",
           }}
         >
-          <span style={{ width: 12, height: 12, borderRadius: 6, background: accent }} />
-          {thumb.chip}
+          {thumb.context.toUpperCase()}
         </div>
       ) : null}
-
-      <div
-        style={{
-          position: "absolute",
-          left: 60,
-          right: 560,
-          top: 0,
-          bottom: 0,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-        }}
-      >
-        {lines.map((line, li) => (
-          <div
-            key={li}
-            style={{
-              fontFamily: SANS,
-              fontWeight: 900,
-              fontSize: size,
-              lineHeight: 1.0,
-              letterSpacing: -1,
-              color: INK,
-              whiteSpace: "nowrap",
-              textShadow: HARD_SHADOW,
-            }}
-          >
-            {line.split(" ").map((w, k) => {
-              const hit = wi++ === thumb?.accentWord;
-              return (
-                <span key={k} style={{ color: hit ? accent : INK }}>
-                  {k ? " " : ""}
-                  {w}
-                </span>
-              );
-            })}
-          </div>
-        ))}
-      </div>
-
-      <div
-        style={{
-          position: "absolute",
-          left: 60,
-          bottom: 44,
-          fontFamily: MONO,
-          fontSize: 24,
-          letterSpacing: 4,
-          color: BLUE,
-          textShadow: HARD_SHADOW,
-        }}
-      >
-        &gt;_ HOWDEVWORKS
-      </div>
+      <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 10, background: accent }} />
     </AbsoluteFill>
   );
 };

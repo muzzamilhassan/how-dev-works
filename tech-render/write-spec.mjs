@@ -166,6 +166,11 @@ HOUSE LAW (from channel research — never violate):
   A status can only sit on a panel that is still on screen.
 - chapters: 3-8 entries, one per chapter of the arc, beats strictly increasing, first at beat 0 or 1, usually on the
   same beats as the headlines. label: 1-3 words, <= 22 chars (e.g. "THE PROBLEM", "THE INDEX", "THE PROOF", "RECAP").
+  Each chapter also carries "context" (<= 26 chars, the running number it is about, shown top-right:
+  "100,000,000 ORDERS", "3 PAGE READS") and "teaser" (<= 36 chars, one line for the chapter map).
+- chapterMap (episodes with 4+ chapters): {"beat":1,"until":<the second chapter's beat>} — a full-screen map of
+  every chapter ("what you'll learn") right after the hook line.
+- panels may carry "tab" (<= 18 chars): a small label on the card's bottom edge naming what it is ("orders · table").
 - statuses: 3-12 total. Whenever a request/edge lands on a panel, pin the RESULT on that panel in the beat the
   narration states it: "201 CREATED", "200 OK", "CACHE HIT", "CACHE MISS", "VALID", "403 DENIED", "QUEUED", "2 ms".
   <= 18 chars. tone: ok = success, err = error/denied, warn = slow/caution/4xx, info = neutral. A later status on the
