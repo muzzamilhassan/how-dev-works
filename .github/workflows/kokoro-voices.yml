@@ -24,11 +24,12 @@ jobs:
       - name: Install Kokoro (CPU torch, espeak-ng for out-of-dictionary words)
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng
-          # exact pins: torch 2.6+ dropped torch.jit.script, which curated-transformers (pulled in by
-          # misaki's English pipeline) still calls at import (run 52996424755)
-          pip install -q torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
-          pip install -q kokoro==0.9.4 soundfile
-          pip list 2>/dev/null | grep -iE "^(torch|kokoro|misaki|spacy|numpy) "
+          # exact pins, all three: the newest torch dropped torch.jit.script, which curated-transformers
+          # (pulled in by misaki's English pipeline) still calls (run 52996424755), and the newest
+          # transformers needs torch >= 2.6 (run 52996841603). torch 2.7.1 satisfies both.
+          pip install -q torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q kokoro==0.9.4 transformers==4.53.3 soundfile
+          pip list 2>/dev/null | grep -iE "^(torch|kokoro|misaki|spacy|numpy|transformers) "
       - name: Samples
         env:
           IN_VOICES: ${{ inputs.voices }}   # env, never spliced into the script text
