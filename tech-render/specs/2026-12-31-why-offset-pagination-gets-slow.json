@@ -1,2005 +1,813 @@
 {
   "id": "2026-12-31-why-offset-pagination-gets-slow",
-  "title": "Why OFFSET Pagination Gets Slow (and What to Do)",
+  "kind": "shots",
+  "title": "Why OFFSET Pagination Gets Slow",
   "longform": true,
   "voice": "gemini:Charon",
   "rate": "+0%",
-  "scenes": true,
-  "accentPerBeat": [
-    "cyan",
-    "cyan",
-    "cyan",
-    "cyan",
-    "red",
-    "red",
-    "red",
-    "red",
-    "red",
-    "red",
-    "red",
-    "red",
-    "red",
-    "red",
-    "red",
-    "red",
-    "red",
-    "red",
-    "amber",
-    "amber",
-    "amber",
-    "amber",
-    "amber",
-    "amber",
-    "amber",
-    "amber",
-    "amber",
-    "amber",
-    "amber",
-    "amber",
-    "violet",
-    "violet",
-    "violet",
-    "violet",
-    "violet",
-    "violet",
-    "violet",
-    "violet",
-    "violet",
-    "violet",
-    "violet",
-    "violet",
-    "green",
-    "green",
-    "green",
-    "green",
-    "green",
-    "green",
-    "green",
-    "green",
-    "green",
-    "green",
-    "green",
-    "green",
-    "orange",
-    "orange",
-    "orange",
-    "orange",
-    "orange",
-    "orange",
-    "orange",
-    "orange",
-    "orange",
-    "orange",
-    "orange",
-    "orange",
-    "pink",
-    "pink",
-    "pink",
-    "pink",
-    "pink",
-    "pink",
-    "pink",
-    "pink",
-    "pink",
-    "pink",
-    "pink",
-    "pink",
-    "cyan",
-    "cyan",
-    "cyan",
-    "cyan",
-    "cyan",
-    "cyan",
-    "cyan",
-    "cyan"
+  "audio": {
+    "music": true,
+    "sfx": false
+  },
+  "beats": [
+    {
+      "text": "When Noor opens her Byteburger history, the first page of ten orders loads in two milliseconds."
+    },
+    {
+      "text": "Her phone screen fills instantly with her recent burger deliveries, right from page one."
+    },
+    {
+      "text": "But when she taps all the way back to page ten thousand, the application freezes."
+    },
+    {
+      "text": "That exact same ten-row response now takes over eight seconds to return from PostgreSQL."
+    },
+    {
+      "text": "You write a standard SQL query with limit ten and offset one hundred thousand against your orders table."
+    },
+    {
+      "text": "The limit clause restricts the database to returning at most ten rows in the final result set."
+    },
+    {
+      "text": "The offset clause tells the database engine to skip a specific number of records before beginning to collect those ten."
+    },
+    {
+      "text": "You send this text directly to your Postgres instance running behind your API gateway."
+    },
+    {
+      "text": "Postgres receives the instruction to sort every record by identifier in descending order."
+    },
+    {
+      "text": "Your table contains millions of transaction rows stored across multiple disk pages."
+    },
+    {
+      "text": "The engine looks at your query and prepares an execution plan to fulfill the request."
+    },
+    {
+      "text": "It must somehow satisfy both the sorting requirement and the massive skip instruction."
+    },
+    {
+      "text": "You watch the database read through the entire sequence of preceding tuples one by one."
+    },
+    {
+      "text": "It discards every single skipped record after loading it into memory from disk storage."
+    },
+    {
+      "text": "Only after passing the hundred thousandth row does it finally start appending items to your result."
+    },
+    {
+      "text": "This matching phase produces the exact ten rows your application requested for the user."
+    },
+    {
+      "text": "Behind the scenes, PostgreSQL cannot jump directly to row one hundred thousand without reading what came before."
+    },
+    {
+      "text": "The database engine opens the index on order identifier to scan rows in descending sequence."
+    },
+    {
+      "text": "It reads the very first tuple, increments its internal counter, and checks if it should return it."
+    },
+    {
+      "text": "Because your query specifies an offset of one hundred thousand, that first tuple is discarded immediately."
+    },
+    {
+      "text": "The engine steps to the second tuple, updates the row counter, and drops it just as fast."
+    },
+    {
+      "text": "This loop repeats for every single row preceding your target page of Byteburger orders."
+    },
+    {
+      "text": "Disk storage or memory buffers must fetch thousands of data pages just to process unneeded records."
+    },
+    {
+      "text": "Each inspected tuple consumes CPU cycles and memory bandwidth inside the database process."
+    },
+    {
+      "text": "PostgreSQL cannot skip ahead because invisible or deleted rows can shift the true offset positions dynamically."
+    },
+    {
+      "text": "The engine inspects row visibility for every record using multi-version concurrency control rules."
+    },
+    {
+      "text": "By the time the counter hits one hundred thousand, the database has completed immense work."
+    },
+    {
+      "text": "Only now does PostgreSQL collect the ten matching rows your application actually requested."
+    },
+    {
+      "text": "The database server read one hundred thousand ten tuples from disk to return ten records."
+    },
+    {
+      "text": "Ninety-nine point nine percent of the work performed by the database was immediately thrown away."
+    },
+    {
+      "text": "As your order table grows larger, deep page queries consume exponentially more server resources."
+    },
+    {
+      "text": "Memory buffers fill up with cold data, pushing frequently accessed rows out of cache."
+    },
+    {
+      "text": "Other active Byteburger customers experience slowdowns while the database churns through these skipped tuples."
+    },
+    {
+      "text": "Next, we will look at how keyset pagination eliminates this entire scanning process completely."
+    },
+    {
+      "text": "Instead of telling the database to skip a count of rows, we ask for items relative to the last seen record."
+    },
+    {
+      "text": "This technique is known as keyset pagination, or cursor-based pagination."
+    },
+    {
+      "text": "We pass the primary key of the last visible order from Noor's app feed, which is order 4096."
+    },
+    {
+      "text": "The database query replaces the offset parameter with a direct comparison on the indexed column."
+    },
+    {
+      "text": "Because the primary key column on the orders table already has a B-tree index, PostgreSQL performs a lookup."
+    },
+    {
+      "text": "The B-tree index lets the engine traverse directly to order 4096 in logarithmic time."
+    },
+    {
+      "text": "It does not scan through the preceding 100,000 rows to find the starting position."
+    },
+    {
+      "text": "Instead, the database locates order 4096 immediately and reads the next ten descending index entries."
+    },
+    {
+      "text": "The row counter drops from over 100,000 scanned records down to exactly ten rows."
+    },
+    {
+      "text": "Execution time plummets from hundreds of milliseconds to a fraction of a millisecond."
+    },
+    {
+      "text": "Fetching page one million executes just as quickly as page one because the engine jumps straight to the key."
+    },
+    {
+      "text": "Keyset pagination also handles concurrent writes smoothly without skipping or duplicating orders in Noor's feed."
+    },
+    {
+      "text": "If a new order arrives while Noor scrolls, filtering by order id keeps her position stable."
+    },
+    {
+      "text": "The query strictly fetches records with an identifier smaller than her last loaded item."
+    },
+    {
+      "text": "Newly inserted rows receive higher primary key numbers, so they appear above her current view without shifting results."
+    },
+    {
+      "text": "This cursor approach turns expensive table scans into fast index seeks that scale effortlessly."
+    },
+    {
+      "text": "You eliminate the CPU overhead of reading millions of unwanted rows from disk and memory buffers."
+    },
+    {
+      "text": "However, jumping to an arbitrary page number like page 500 requires a different trade-off."
+    },
+    {
+      "text": "We test both pagination strategies on Byteburger's production table of two million orders under peak Friday traffic."
+    },
+    {
+      "text": "The standard offset query asks PostgreSQL to skip one hundred thousand records before returning just ten rows."
+    },
+    {
+      "text": "PostgreSQL reads through every discarded tuple in sequence, loading thousands of page blocks into buffer cache."
+    },
+    {
+      "text": "That sequential discard phase drives query execution time straight up to eight thousand two hundred milliseconds."
+    },
+    {
+      "text": "Noor stares at an empty loading spinner on her phone while waiting for the API response."
+    },
+    {
+      "text": "The database read one hundred thousand and ten table records merely to deliver ten burger summaries."
+    },
+    {
+      "text": "Now compare that painful baseline directly against keyset pagination using the order id as a cursor."
+    },
+    {
+      "text": "Priya rewrites the query filter to request orders where the primary key is strictly less than 4096."
+    },
+    {
+      "text": "The database executes a direct B-tree search down to that exact starting index node."
+    },
+    {
+      "text": "Instead of traversing prior rows, PostgreSQL lands immediately on the target boundary record."
+    },
+    {
+      "text": "From that exact point, the storage engine reads ten consecutive tuples and stops immediately."
+    },
+    {
+      "text": "The scanned row counter falls instantly from one hundred thousand down to ten."
+    },
+    {
+      "text": "Execution time plummets from over eight seconds down to barely one point one milliseconds."
+    },
+    {
+      "text": "Byteburger's orders table filters instantly without touching unneeded data blocks or saturating memory."
+    },
+    {
+      "text": "Noor's screen displays her complete order history with crisp, immediate updates."
+    },
+    {
+      "text": "Riders like Sam receive new dispatch queues without competing for saturated database connections."
+    },
+    {
+      "text": "By replacing offset arithmetic with indexed ranges, the engine executes constant-time seeks regardless of table depth."
+    },
+    {
+      "text": "The benchmark proves that keyset queries maintain single-millisecond latencies across millions of rows."
+    },
+    {
+      "text": "Page numbers let users jump to arbitrary pages instantly."
+    },
+    {
+      "text": "Cursors only allow moving forward and backward sequentially."
+    },
+    {
+      "text": "Your users want to jump around historical Byteburger orders by page."
+    },
+    {
+      "text": "Your database engine hates doing that once tables grow large."
+    },
+    {
+      "text": "Offset pagination forces the database to read and discard every prior row."
+    },
+    {
+      "text": "Keyset pagination uses indexed pointers to jump directly to the target."
+    },
+    {
+      "text": "The trade off is strict navigation control versus predictable latency."
+    },
+    {
+      "text": "Page numbers break down when tables pass ten million rows."
+    },
+    {
+      "text": "Cursors maintain flat millisecond performance regardless of depth."
+    },
+    {
+      "text": "Most product managers prefer page numbers for administrative dashboards."
+    },
+    {
+      "text": "Engineering teams choose cursors when scale makes offsets unusable."
+    },
+    {
+      "text": "You can approximate page jumps by estimating row counts."
+    },
+    {
+      "text": "Exact page counts require expensive table scans on every request."
+    },
+    {
+      "text": "Design your API endpoints around the access patterns users actually need."
+    },
+    {
+      "text": "A simple cursor stream avoids the cost of deep pagination entirely."
+    },
+    {
+      "text": "Your database will thank you when traffic spikes on Friday nights."
+    }
   ],
   "chapters": [
     {
       "beat": 0,
-      "label": "THE HOOK",
-      "layout": {
-        "dir": "TB"
-      },
-      "context": "OFFSET PAGINATION",
-      "teaser": "Why page 50 slows down"
+      "label": "SLOW SCROLL",
+      "context": "100,000,000 ORDERS",
+      "teaser": "Page 1 is fast, page 10,000 fails"
     },
     {
       "beat": 4,
-      "label": "THE PROBLEM",
-      "context": "100M ROWS",
-      "teaser": "Scanning millions each page"
+      "label": "THE OFFSET QUERY",
+      "context": "LIMIT 10 OFFSET 100000",
+      "teaser": "How databases handle offset"
     },
     {
-      "beat": 18,
-      "label": "OFFSET MECHANISM",
-      "layout": {
-        "dir": "TB"
-      },
-      "context": "OFFSET 1M",
-      "teaser": "Engine reads rows one by one"
+      "beat": 16,
+      "label": "THE SLOW MECHANISM",
+      "context": "100,010 TUPLES SCANNED",
+      "teaser": "Throwing away 100,000 rows"
     },
     {
-      "beat": 30,
-      "label": "INDEX LIMITS",
-      "layout": {
-        "dir": "TB"
-      },
-      "context": "B‑TREE INDEX",
-      "teaser": "Index can't jump over offset"
+      "beat": 34,
+      "label": "KEYSET FIX",
+      "context": "WHERE ID LESS THAN LAST",
+      "teaser": "Seek directly to the target row"
     },
     {
-      "beat": 42,
-      "label": "THE NUMBER",
-      "layout": {
-        "dir": "TB"
-      },
-      "context": "1M OFFSET",
-      "teaser": "10 ms vs 2 s"
+      "beat": 52,
+      "label": "THE PROOF",
+      "context": "8200MS VS 1MS",
+      "teaser": "O(N) engine scan vs O(1) seek"
     },
     {
-      "beat": 54,
-      "label": "IMPACT",
-      "context": "PEAK TRAFFIC",
-      "teaser": "User drop‑off"
-    },
-    {
-      "beat": 66,
-      "label": "KEYSET SOLUTION",
-      "layout": {
-        "dir": "TB"
-      },
-      "context": "NEXT‑PAGE MARKER",
-      "teaser": "Fast constant‑time paging"
-    },
-    {
-      "beat": 78,
+      "beat": 70,
       "label": "RECAP",
-      "context": "TAKEAWAYS",
-      "teaser": "Switch to keyset"
+      "context": "CURSOR VS OFFSET",
+      "teaser": "Choosing the right pagination"
     }
   ],
-  "headlines": [
-    {
-      "beat": 0,
-      "parts": [
-        {
-          "t": "Why "
-        },
-        {
-          "t": "OFFSET",
-          "tint": true
-        }
-      ]
-    },
-    {
-      "beat": 4,
-      "parts": [
-        {
-          "t": "OFFSET "
-        },
-        {
-          "t": "COST",
-          "tint": true
-        }
-      ]
-    },
-    {
-      "beat": 18,
-      "parts": [
-        {
-          "t": "How "
-        },
-        {
-          "t": "OFFSET",
-          "tint": true
-        }
-      ]
-    },
-    {
-      "beat": 30,
-      "parts": [
-        {
-          "t": "Why "
-        },
-        {
-          "t": "INDEX",
-          "tint": true
-        }
-      ]
-    },
-    {
-      "beat": 42,
-      "parts": [
-        {
-          "t": "Cost "
-        },
-        {
-          "t": "NUMBERS",
-          "tint": true
-        }
-      ]
-    },
-    {
-      "beat": 54,
-      "parts": [
-        {
-          "t": "Why "
-        },
-        {
-          "t": "SLOW",
-          "tint": true
-        }
-      ]
-    },
-    {
-      "beat": 66,
-      "parts": [
-        {
-          "t": "Use "
-        },
-        {
-          "t": "KEYSET",
-          "tint": true
-        }
-      ]
-    },
-    {
-      "beat": 78,
-      "parts": [
-        {
-          "t": "Keyset "
-        },
-        {
-          "t": "PAGINATION",
-          "tint": true
-        }
-      ]
-    }
-  ],
-  "beats": [
-    {
-      "i": 0,
-      "text": "Noor's phone asks for the third page of orders."
-    },
-    {
-      "i": 1,
-      "text": "The backend sends a request with LIMIT and OFFSET."
-    },
-    {
-      "i": 2,
-      "text": "The database query selects rows, orders them, then skips two hundred before returning ten."
-    },
-    {
-      "i": 3,
-      "text": "That simple command can become a performance bottleneck."
-    },
-    {
-      "i": 4,
-      "text": "When your phone sends a request with OFFSET, the database must skip rows before returning results."
-    },
-    {
-      "i": 5,
-      "text": "The engine still evaluates the WHERE clause for every row in the orders table."
-    },
-    {
-      "i": 6,
-      "text": "It then walks forward, discarding rows until the offset count is reached."
-    },
-    {
-      "i": 7,
-      "text": "Each discarded row consumes CPU cycles and reads data pages from disk."
-    },
-    {
-      "i": 8,
-      "text": "If the offset is large, the scan may touch thousands of pages."
-    },
-    {
-      "i": 9,
-      "text": "Those pages are often not cached, forcing expensive I/O operations."
-    },
-    {
-      "i": 10,
-      "text": "Meanwhile, the rows you actually need sit further down the stream."
-    },
-    {
-      "i": 11,
-      "text": "The database cannot jump directly to the N‑th matching row without reading earlier ones."
-    },
-    {
-      "i": 12,
-      "text": "Even a perfect index only helps locate matching rows, not skip them."
-    },
-    {
-      "i": 13,
-      "text": "The engine still walks the index entries up to the offset point, then returns the requested rows."
-    },
-    {
-      "i": 14,
-      "text": "That extra work shows up as higher latency for deep pages."
-    },
-    {
-      "i": 15,
-      "text": "Users on later pages experience noticeable delays, while earlier pages feel fast."
-    },
-    {
-      "i": 16,
-      "text": "The database also holds locks longer, increasing contention under load."
-    },
-    {
-      "i": 17,
-      "text": "Thus, OFFSET pagination becomes increasingly inefficient as you scroll deeper."
-    },
-    {
-      "i": 18,
-      "text": "When the request arrives, PostgreSQL begins scanning the filtered rows."
-    },
-    {
-      "i": 19,
-      "text": "It first evaluates the WHERE clause on every candidate row."
-    },
-    {
-      "i": 20,
-      "text": "Rows that fail the predicate are discarded without further work."
-    },
-    {
-      "i": 21,
-      "text": "For rows that satisfy the filter, the engine records their position."
-    },
-    {
-      "i": 22,
-      "text": "Only after all qualifying rows are identified does OFFSET start counting."
-    },
-    {
-      "i": 23,
-      "text": "It increments a counter for each matching row until the offset limit is reached."
-    },
-    {
-      "i": 24,
-      "text": "During this phase, the database still reads the underlying pages sequentially."
-    },
-    {
-      "i": 25,
-      "text": "The physical I/O continues even though those rows will never be returned."
-    },
-    {
-      "i": 26,
-      "text": "When the counter hits the OFFSET value, scanning stops and result rows are collected."
-    },
-    {
-      "i": 27,
-      "text": "These collected rows are then passed back through the same execution pipeline."
-    },
-    {
-      "i": 28,
-      "text": "Finally, the server streams the rows to the client as the response."
-    },
-    {
-      "i": 29,
-      "text": "All the work before the offset adds latency, even though the rows are discarded."
-    },
-    {
-      "i": 30,
-      "text": "Even with an index, the SELECT query still walks past rows before the offset."
-    },
-    {
-      "i": 31,
-      "text": "The B‑tree index narrows the search to the relevant leaf pages."
-    },
-    {
-      "i": 32,
-      "text": "From the leaf, the engine still scans each row until it reaches the offset."
-    },
-    {
-      "i": 33,
-      "text": "That scan discards the first N rows even though they are already indexed."
-    },
-    {
-      "i": 34,
-      "text": "The index helps locate the start point, but cannot skip the unwanted rows."
-    },
-    {
-      "i": 35,
-      "text": "Each leaf page contains many rows, so reading them all adds I/O."
-    },
-    {
-      "i": 36,
-      "text": "If the offset is 10,000, the engine reads those 10,000 rows first."
-    },
-    {
-      "i": 37,
-      "text": "Only after those rows are skipped does it return the next LIMIT rows."
-    },
-    {
-      "i": 38,
-      "text": "Thus the index does not reduce the amount of data the engine must touch."
-    },
-    {
-      "i": 39,
-      "text": "The cost grows linearly with the offset value, regardless of indexing."
-    },
-    {
-      "i": 40,
-      "text": "A visual of the B‑tree shows the leaf and the row scan path."
-    },
-    {
-      "i": 41,
-      "text": "That path explains why OFFSET pagination slows down on large pages."
-    },
-    {
-      "i": 42,
-      "text": "The chart below visualizes latency for two offset values."
-    },
-    {
-      "i": 43,
-      "text": "At offset ten the query returns in about ten milliseconds."
-    },
-    {
-      "i": 44,
-      "text": "When the offset reaches ten thousand, latency climbs to two seconds."
-    },
-    {
-      "i": 45,
-      "text": "These two points illustrate the dramatic slowdown as offset grows."
-    },
-    {
-      "i": 46,
-      "text": "Watch the counter roll from ten milliseconds up to two seconds."
-    },
-    {
-      "i": 47,
-      "text": "The small offset case stays well under the typical API timeout."
-    },
-    {
-      "i": 48,
-      "text": "But the large offset pushes the response close to the timeout limit."
-    },
-    {
-      "i": 49,
-      "text": "Such latency spikes can cascade under load, exhausting resources."
-    },
-    {
-      "i": 50,
-      "text": "The table lists exact timings for each offset we measured."
-    },
-    {
-      "i": 51,
-      "text": "Offset ten shows ten milliseconds, well within acceptable range."
-    },
-    {
-      "i": 52,
-      "text": "Offset ten thousand shows two seconds, far above the sweet spot."
-    },
-    {
-      "i": 53,
-      "text": "These numbers confirm why OFFSET pagination becomes a performance bottleneck."
-    },
-    {
-      "i": 54,
-      "text": "When a user scrolls on their phone to page ten, the response time jumps."
-    },
-    {
-      "i": 55,
-      "text": "The API still scans thousands of rows before returning that page request."
-    },
-    {
-      "i": 56,
-      "text": "Each extra offset forces the database engine to read more data for the query."
-    },
-    {
-      "i": 57,
-      "text": "Latency grows roughly linearly as the offset size increases."
-    },
-    {
-      "i": 58,
-      "text": "Meanwhile, users abandon the view once waiting exceeds a few seconds."
-    },
-    {
-      "i": 59,
-      "text": "Active sessions drop sharply, falling from a hundred to ten."
-    },
-    {
-      "i": 60,
-      "text": "Our monitoring shows CPU usage on the database climbing toward 70%."
-    },
-    {
-      "i": 61,
-      "text": "The database reports a warning status, indicating high CPU load."
-    },
-    {
-      "i": 62,
-      "text": "The API server also consumes more memory handling larger result sets."
-    },
-    {
-      "i": 63,
-      "text": "Network bandwidth stays constant, but internal packet volume rises noticeably."
-    },
-    {
-      "i": 64,
-      "text": "Overall system cost climbs while the user experience degrades by 10%."
-    },
-    {
-      "i": 65,
-      "text": "These impacts prove offset pagination unsuitable for high‑traffic scrolling interfaces."
-    },
-    {
-      "i": 66,
-      "text": "The client uses keyset pagination instead of OFFSET, sending a cursor on the last seen key."
-    },
-    {
-      "i": 67,
-      "text": "The server receives the cursor and queries the database using the primary key index."
-    },
-    {
-      "i": 68,
-      "text": "It builds a query that selects rows where id is greater than the received cursor."
-    },
-    {
-      "i": 69,
-      "text": "An OFFSET query also uses LIMIT, but it must skip rows first."
-    },
-    {
-      "i": 70,
-      "text": "The result panel shows exactly twenty rows, no matter which method was used."
-    },
-    {
-      "i": 71,
-      "text": "Both methods return the same twenty rows, but keyset reads only those rows from the index."
-    },
-    {
-      "i": 72,
-      "text": "Compare the two approaches: OFFSET walks past N rows, keyset jumps directly."
-    },
-    {
-      "i": 73,
-      "text": "Both return the same 20 rows, yet keyset scans only the limit of rows."
-    },
-    {
-      "i": 74,
-      "text": "The database uses the primary‑key index to locate the start point instantly."
-    },
-    {
-      "i": 75,
-      "text": "No matter if the user is on page one or page five hundred, latency stays low."
-    },
-    {
-      "i": 76,
-      "text": "Keyset pagination also avoids duplicate or missing rows when data changes."
-    },
-    {
-      "i": 77,
-      "text": "Adopt keyset for infinite scroll and high‑traffic feeds to keep response times fast."
-    },
-    {
-      "i": 78,
-      "text": "Now recap the three reasons OFFSET hurts performance."
-    },
-    {
-      "i": 79,
-      "text": "First, OFFSET forces the engine to scan and discard rows before the page."
-    },
-    {
-      "i": 80,
-      "text": "Second, even indexed scans must read every preceding row, increasing I/O."
-    },
-    {
-      "i": 81,
-      "text": "Third, large offsets grow latency linearly, hurting user experience on deep pages."
-    },
-    {
-      "i": 82,
-      "text": "Keyset pagination avoids these scans by using a stable cursor on indexed columns."
-    },
-    {
-      "i": 83,
-      "text": "Switching to keyset can shave hundreds of milliseconds from each request."
-    },
-    {
-      "i": 84,
-      "text": "In our test, offset 10,000 slowed queries by 250 ms, while keyset stayed under 5 ms."
-    },
-    {
-      "i": 85,
-      "text": "Apply keyset pagination now to keep your feeds snappy and scalable."
-    }
-  ],
-  "panels": [
-    {
-      "id": "c1-phone-noor",
-      "title": "Phone – Noor",
-      "sub": "requests page 3",
-      "icon": "phone",
-      "color": "cyan",
-      "beat": 0,
-      "atWord": 1,
-      "x": 785,
-      "y": 209,
-      "w": 350,
-      "h": 140,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c1-db-postgres",
-      "title": "PostgreSQL",
-      "sub": "orders table",
-      "icon": "database",
-      "color": "amber",
-      "beat": 0,
-      "atWord": 1,
-      "x": 785,
-      "y": 511,
-      "w": 350,
-      "h": 140,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c1-term-query",
-      "kind": "terminal",
-      "title": "zsh — api",
-      "lines": [
-        "$ SELECT id, user_id FROM orders LIMIT 10 OFFSET 200;"
+  "objects": [
+    {
+      "id": "orders",
+      "type": "table",
+      "tabs": [
+        "orders",
+        "table"
       ],
-      "typeBeats": 1,
-      "beat": 0,
-      "atWord": 2,
-      "x": 650,
-      "y": 761,
-      "w": 620,
-      "h": 110,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c2-client-request",
-      "title": "API request",
-      "sub": "GET /orders?offset=1000&limit=20",
-      "icon": "phone",
-      "color": "cyan",
-      "beat": 4,
-      "atWord": 2,
-      "x": 100,
-      "y": 443,
-      "w": 560,
-      "h": 170,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c2-orders-table",
-      "kind": "table",
-      "title": "orders",
       "columns": [
         "id",
-        "user_id"
-      ],
-      "rows": [
-        [
-          "1",
-          "42"
-        ],
-        [
-          "2",
-          "43"
-        ],
-        [
-          "3",
-          "44"
-        ],
-        [
-          "4",
-          "45"
-        ],
-        [
-          "5",
-          "46"
-        ]
-      ],
-      "beat": 5,
-      "atWord": 12,
-      "x": 929,
-      "y": 358,
-      "w": 230,
-      "h": 340,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c2-offset-marker",
-      "title": "OFFSET",
-      "sub": "1000 rows",
-      "icon": "key",
-      "color": "amber",
-      "beat": 6,
-      "atWord": 8,
-      "x": 1440,
-      "y": 259,
-      "w": 380,
-      "h": 170,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c2-result-set",
-      "kind": "table",
-      "title": "Result rows",
-      "columns": [
-        "id",
-        "user_id"
-      ],
-      "rows": [
-        [
-          "1001",
-          "42"
-        ],
-        [
-          "1002",
-          "43"
-        ]
-      ],
-      "beat": 14,
-      "atWord": 5,
-      "x": 1500,
-      "y": 601,
-      "w": 260,
-      "h": 220,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c3-client-phone",
-      "kind": "phone",
-      "title": "Noor's phone",
-      "lines": [
-        "$ GET /orders?offset=1000&limit=20"
-      ],
-      "beat": 18,
-      "atWord": 2,
-      "x": 141,
-      "y": 265,
-      "w": 390,
-      "h": 550,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c3-db-server",
-      "title": "PostgreSQL",
-      "sub": "database engine",
-      "icon": "database",
-      "color": "cyan",
-      "beat": 19,
-      "atWord": 2,
-      "x": 616,
-      "y": 475,
-      "w": 320,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c3-orders-table",
-      "kind": "table",
-      "title": "orders (filtered)",
-      "columns": [
-        "id",
-        "user_id",
+        "customer_id",
         "status"
       ],
       "rows": [
         [
-          "1001",
+          "4096",
           "42",
           "paid"
         ],
         [
-          "1002",
-          "55",
-          "paid"
-        ],
-        [
-          "1003",
+          "4095",
           "42",
-          "pending"
+          "delivered"
         ],
         [
-          "1004",
-          "60",
-          "paid"
+          "4094",
+          "19",
+          "delivered"
         ],
         [
-          "1005",
-          "42",
+          "4093",
+          "88",
           "canceled"
-        ]
-      ],
-      "beat": 22,
-      "atWord": 3,
-      "steps": [
-        {
-          "beat": 23,
-          "atWord": 3,
-          "highlight": {
-            "rows": [
-              0
-            ]
-          }
-        },
-        {
-          "beat": 24,
-          "atWord": 2,
-          "highlight": {
-            "rows": [
-              1
-            ]
-          }
-        },
-        {
-          "beat": 25,
-          "atWord": 1,
-          "highlight": {
-            "rows": [
-              2
-            ]
-          }
-        },
-        {
-          "beat": 26,
-          "atWord": 2,
-          "highlight": {
-            "rows": [
-              3
-            ]
-          }
-        }
-      ],
-      "x": 1022,
-      "y": 370,
-      "w": 400,
-      "h": 340,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c4-query-term",
-      "kind": "terminal",
-      "title": "psql",
-      "lines": [
-        "$ SELECT * FROM orders ORDER BY id LIMIT 20 OFFSET 10000;"
-      ],
-      "beat": 30,
-      "atWord": 5,
-      "x": 437,
-      "y": 259,
-      "w": 610,
-      "h": 100,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c4-index-tree",
-      "kind": "tree",
-      "title": "orders.id index",
-      "root": "r",
-      "nodes": [
-        {
-          "id": "r",
-          "keys": [
-            50
-          ],
-          "children": [
-            "l1",
-            "l2"
-          ]
-        },
-        {
-          "id": "l1",
-          "keys": [
-            1,
-            25,
-            49
-          ],
-          "children": []
-        },
-        {
-          "id": "l2",
-          "keys": [
-            51,
-            75,
-            99
-          ],
-          "children": []
-        }
-      ],
-      "beat": 31,
-      "atWord": 2,
-      "steps": [
-        {
-          "beat": 31,
-          "atWord": 2,
-          "path": [
-            "r",
-            "l2"
-          ],
-          "note": "navigate to leaf"
-        }
-      ],
-      "x": 144,
-      "y": 561,
-      "w": 520,
-      "h": 260,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c4-rows-table",
-      "kind": "table",
-      "title": "orders rows",
-      "columns": [
-        "id",
-        "user_id"
-      ],
-      "rows": [
-        [
-          "1",
-          "42"
         ],
         [
-          "2",
-          "43"
-        ],
-        [
-          "3",
-          "44"
+          "4092",
+          "42",
+          "delivered"
         ]
       ],
-      "beat": 32,
-      "atWord": 8,
-      "steps": [
-        {
-          "beat": 32,
-          "atWord": 8,
-          "scan": true,
-          "highlight": {
-            "rows": [
-              0,
-              1,
-              2
-            ],
-            "cols": [
-              0,
-              1
-            ]
-          }
-        }
-      ],
-      "x": 1294,
-      "y": 561,
-      "w": 230,
-      "h": 260,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
+      "cellLabels": [
+        "order id",
+        "customer",
+        "status"
       ]
     },
     {
-      "id": "c5-offset-latency-bars",
-      "kind": "bars",
-      "title": "OFFSET LATENCY",
+      "id": "sql",
+      "type": "query",
+      "text": "SELECT * FROM orders ORDER BY id DESC LIMIT 10 OFFSET 100000;"
+    },
+    {
+      "id": "time",
+      "type": "metric",
+      "label": "query time",
       "unit": "ms",
-      "bars": [
-        {
-          "label": "offset 10",
-          "value": 10,
-          "color": "green"
-        },
-        {
-          "label": "offset 10k",
-          "value": 2000,
-          "color": "red"
-        }
-      ],
-      "steps": [
-        {
-          "beat": 42,
-          "atWord": 1,
-          "highlight": [
-            0
-          ]
-        },
-        {
-          "beat": 44,
-          "highlight": [
-            1
-          ]
-        }
-      ],
-      "beat": 42,
-      "atWord": 1,
-      "x": 428,
-      "y": 222,
-      "w": 760,
-      "h": 230,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
+      "value": 2.1
     },
     {
-      "id": "c5-offset-timings-table",
-      "kind": "table",
-      "title": "Measured timings",
-      "columns": [
-        "offset",
-        "latency"
-      ],
+      "id": "count",
+      "type": "counter",
+      "value": 10,
+      "max": 100000000,
+      "unit": "rows scanned"
+    },
+    {
+      "id": "app",
+      "type": "phone",
+      "title": "Byteburger Orders",
       "rows": [
-        [
-          "10",
-          "10 ms"
-        ],
-        [
-          "10000",
-          "2000 ms"
-        ]
-      ],
-      "steps": [
-        {
-          "beat": 51,
-          "highlight": {
-            "rows": [
-              0
-            ]
-          }
-        },
-        {
-          "beat": 52,
-          "highlight": {
-            "rows": [
-              1
-            ]
-          }
-        }
-      ],
-      "beat": 50,
-      "atWord": 1,
-      "x": 633,
-      "y": 598,
-      "w": 350,
-      "h": 260,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
+        "#4096 · delivered",
+        "#4095 · delivered",
+        "#4094 · delivered"
       ]
     },
     {
-      "id": "c6-phone",
-      "kind": "phone",
-      "title": "User Phone",
-      "lines": [
-        "Scrolling…",
-        "Loading page 10…"
-      ],
-      "beat": 54,
-      "atWord": 6,
-      "x": 100,
-      "y": 350,
-      "w": 270,
-      "h": 380,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
+      "id": "db",
+      "type": "server",
+      "label": "PostgreSQL"
     },
     {
-      "id": "c6-api",
-      "title": "API Server",
-      "sub": "handles request",
-      "icon": "server",
-      "color": "cyan",
-      "beat": 55,
-      "atWord": 1,
-      "x": 566,
-      "y": 372,
-      "w": 320,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
+      "id": "noor",
+      "type": "avatar",
+      "name": "Noor"
     },
     {
-      "id": "c6-db",
-      "title": "Orders DB",
-      "sub": "stores rows",
-      "icon": "database",
-      "color": "cyan",
-      "beat": 56,
-      "atWord": 5,
-      "x": 566,
-      "y": 579,
-      "w": 320,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c6-latency",
-      "kind": "bars",
-      "title": "Latency vs Offset",
-      "unit": "ms",
-      "bars": [
-        {
-          "label": "0",
-          "value": 50,
-          "color": "green"
-        },
-        {
-          "label": "1k",
-          "value": 200,
-          "color": "amber"
-        },
-        {
-          "label": "5k",
-          "value": 800,
-          "color": "orange"
-        },
-        {
-          "label": "10k",
-          "value": 2000,
-          "color": "red"
-        }
-      ],
-      "steps": [
-        {
-          "beat": 57,
-          "atWord": 0,
-          "highlight": [
-            3
-          ],
-          "note": "2000 ms"
-        }
-      ],
-      "beat": 57,
-      "x": 1082,
-      "y": 192,
-      "w": 560,
-      "h": 310,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c6-users",
-      "kind": "bars",
-      "title": "Active Users vs Offset",
-      "unit": "users",
-      "bars": [
-        {
-          "label": "0",
-          "value": 120,
-          "color": "green"
-        },
-        {
-          "label": "1k",
-          "value": 80,
-          "color": "amber"
-        },
-        {
-          "label": "5k",
-          "value": 30,
-          "color": "orange"
-        },
-        {
-          "label": "10k",
-          "value": 10,
-          "color": "red"
-        }
-      ],
-      "steps": [
-        {
-          "beat": 58,
-          "atWord": 1,
-          "highlight": [
-            3
-          ],
-          "note": "10 users"
-        }
-      ],
-      "beat": 58,
-      "x": 1077,
-      "y": 579,
-      "w": 570,
-      "h": 310,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c7-client",
-      "title": "CLIENT",
-      "sub": "phone",
-      "icon": "phone",
-      "color": "cyan",
-      "beat": 66,
-      "atWord": 1,
-      "x": 1448,
-      "y": 206,
-      "w": 320,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c7-database",
-      "title": "DATABASE",
-      "sub": "orders table",
-      "icon": "database",
-      "color": "amber",
-      "beat": 67,
-      "atWord": 8,
-      "x": 352,
-      "y": 754,
-      "w": 320,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c7-keyset-q",
-      "title": "KEYSET QUERY",
-      "sub": "id > cursor",
-      "icon": "key",
-      "color": "green",
-      "beat": 68,
-      "atWord": 4,
-      "x": 352,
-      "y": 485,
-      "w": 320,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c7-offset-q",
-      "title": "OFFSET QUERY",
-      "sub": "skip N rows",
-      "icon": "server",
-      "color": "red",
-      "beat": 69,
-      "atWord": 1,
-      "x": 1075,
-      "y": 485,
-      "w": 320,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c7-result",
-      "title": "RESULT",
-      "sub": "page of rows",
-      "icon": "card",
-      "color": "violet",
-      "beat": 70,
-      "atWord": 1,
-      "x": 1075,
-      "y": 754,
-      "w": 320,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c8-takeaway-1",
-      "title": "Takeaway 1",
-      "sub": "OFFSET scans and discards rows before the desired page.",
-      "icon": "database",
-      "color": "cyan",
-      "beat": 78,
-      "x": 399,
-      "y": 259,
-      "w": 870,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c8-takeaway-2",
-      "title": "Takeaway 2",
-      "sub": "Even with indexes, rows before the offset are still read.",
-      "icon": "database",
-      "color": "cyan",
-      "beat": 79,
-      "x": 384,
-      "y": 475,
-      "w": 900,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
-    },
-    {
-      "id": "c8-takeaway-3",
-      "title": "Takeaway 3",
-      "sub": "Keyset pagination eliminates the offset scan, keeping latency low.",
-      "icon": "database",
-      "color": "cyan",
-      "beat": 80,
-      "x": 334,
-      "y": 691,
-      "w": 1000,
-      "h": 130,
-      "auto": [
-        "x",
-        "y",
-        "w",
-        "h"
-      ]
+      "id": "err",
+      "type": "note",
+      "text": "DB read 100,010 rows to return 10"
     }
   ],
-  "edges": [
+  "keys": [
     {
-      "id": "c1-e-request",
-      "from": "c1-phone-noor",
-      "to": "c1-db-postgres",
-      "beat": 1,
-      "atWord": 4,
-      "label": "request",
-      "color": "green",
-      "path": "M 902 349 L 902 509",
-      "lx": 966,
-      "ly": 429,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c1-e-response",
-      "from": "c1-db-postgres",
-      "to": "c1-phone-noor",
-      "beat": 3,
-      "atWord": 2,
-      "label": "response",
-      "color": "green",
-      "path": "M 1018 511 L 1018 351",
-      "lx": 1089,
-      "ly": 431,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c2-e-query",
-      "from": "c2-client-request",
-      "to": "c2-orders-table",
-      "beat": 6,
-      "label": "query",
-      "color": "cyan",
-      "pulse": true,
-      "path": "M 660 528 L 927 528",
-      "lx": 794,
-      "ly": 500,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c2-e-scan",
-      "from": "c2-orders-table",
-      "to": "c2-orders-table",
-      "beat": 7,
-      "label": "scan",
-      "color": "amber",
-      "pulse": true,
-      "path": "M 1095 358 C 1095 263 1256 474 1161 474",
-      "lx": 1210,
-      "ly": 358,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c2-e-return",
-      "from": "c2-orders-table",
-      "to": "c2-result-set",
-      "beat": 14,
-      "label": "return",
-      "color": "green",
-      "pulse": true,
-      "path": "M 1159 650 L 1498 650",
-      "lx": 1329,
-      "ly": 622,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c3-e-request",
-      "from": "c3-client-phone",
-      "to": "c3-db-server",
-      "beat": 19,
-      "color": "cyan",
-      "label": "request",
-      "pulse": true,
-      "path": "M 531 540 L 614 540",
-      "lx": 553,
-      "ly": 512,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c3-e-scan",
-      "from": "c3-db-server",
-      "to": "c3-orders-table",
-      "beat": 22,
-      "atWord": 8,
-      "color": "green",
-      "label": "scan",
-      "pulse": true,
-      "flow": {
-        "dots": 2,
-        "beat": 23,
-        "until": 26
-      },
-      "path": "M 936 540 L 1020 540",
-      "lx": 978,
-      "ly": 512,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c4-e-term-index",
-      "from": "c4-query-term",
-      "to": "c4-index-tree",
-      "beat": 31,
-      "atWord": 2,
-      "color": "cyan",
-      "label": "search",
-      "pulse": true,
-      "path": "M 551 359 L 551 559",
-      "lx": 609,
-      "ly": 459,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c4-e-index-rows",
-      "from": "c4-index-tree",
-      "to": "c4-rows-table",
-      "beat": 32,
-      "atWord": 2,
-      "color": "cyan",
-      "label": "fetch",
-      "pulse": true,
-      "path": "M 664 691 L 1292 691",
-      "lx": 978,
-      "ly": 663,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c6-e-phone-api",
-      "from": "c6-phone",
-      "to": "c6-api",
-      "beat": 55,
-      "atWord": 11,
-      "color": "green",
-      "label": "request",
-      "pulse": true,
-      "flow": {
-        "dots": 2,
-        "beat": 55,
-        "until": 56
-      },
-      "path": "M 370 437 L 564 437",
-      "lx": 467,
-      "ly": 409,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c6-e-api-db",
-      "from": "c6-api",
-      "to": "c6-db",
-      "beat": 56,
-      "atWord": 13,
-      "color": "green",
-      "label": "query",
-      "pulse": true,
-      "flow": {
-        "dots": 2,
-        "beat": 56,
-        "until": 57
-      },
-      "path": "M 673 502 L 673 577",
-      "lx": 725,
-      "ly": 540,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c6-e-db-api",
-      "from": "c6-db",
-      "to": "c6-api",
-      "beat": 57,
-      "color": "green",
-      "label": "rows",
-      "pulse": true,
-      "flow": {
-        "dots": 2,
-        "beat": 57,
-        "until": 58,
-        "reverse": true
-      },
-      "path": "M 779 579 L 779 504",
-      "lx": 826,
-      "ly": 530,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c6-e-api-latency",
-      "from": "c6-api",
-      "to": "c6-latency",
-      "beat": 57,
+      "beat": 0,
       "atWord": 0,
-      "color": "green",
-      "label": "latency",
-      "pulse": true,
-      "flow": {
-        "dots": 2,
-        "beat": 57,
-        "until": 58
-      },
-      "path": "M 886 415 C 973 415 993 347 1080 347",
-      "lx": 1013,
-      "ly": 428,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
+      "id": "app",
+      "at": "left"
     },
     {
-      "id": "c6-e-api-users",
-      "from": "c6-api",
-      "to": "c6-users",
-      "beat": 58,
-      "atWord": 1,
-      "color": "green",
-      "label": "users",
-      "pulse": true,
-      "flow": {
-        "dots": 2,
-        "beat": 58,
-        "until": 59
-      },
-      "path": "M 886 459 C 971 459 990 734 1075 734",
-      "lx": 1023,
-      "ly": 550,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c7-e-client-keyset",
-      "from": "c7-client",
-      "to": "c7-keyset-q",
-      "label": "request",
-      "color": "cyan",
-      "beat": 68,
-      "path": "M 1448 271 C 1100 271 1022 550 674 550",
-      "lx": 1030,
-      "ly": 364,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c7-e-client-offset",
-      "from": "c7-client",
-      "to": "c7-offset-q",
-      "label": "request",
-      "color": "cyan",
-      "beat": 69,
-      "path": "M 1608 336 C 1608 402 1235 417 1235 483",
-      "lx": 1413,
-      "ly": 371,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c7-e-keyset-db",
-      "from": "c7-keyset-q",
-      "to": "c7-database",
-      "label": "read",
-      "color": "green",
-      "beat": 69,
-      "path": "M 512 615 L 512 752",
-      "lx": 559,
-      "ly": 684,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c7-e-offset-db",
-      "from": "c7-offset-q",
-      "to": "c7-database",
-      "label": "read",
-      "color": "red",
-      "beat": 70,
-      "path": "M 1075 550 C 895 550 854 797 674 797",
-      "lx": 837,
-      "ly": 640,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    },
-    {
-      "id": "c7-e-db-result",
-      "from": "c7-database",
-      "to": "c7-result",
-      "label": "rows",
-      "color": "amber",
-      "beat": 71,
-      "flow": {
-        "dots": 2,
-        "beat": 71,
-        "until": 72
-      },
-      "path": "M 672 841 C 852 841 893 819 1073 819",
-      "lx": 869,
-      "ly": 798,
-      "auto": [
-        "path",
-        "lx",
-        "ly"
-      ]
-    }
-  ],
-  "statuses": [
-    {
-      "panel": "c1-phone-noor",
-      "beat": 3,
+      "beat": 0,
       "atWord": 2,
-      "t": "200 OK",
-      "tone": "ok"
+      "id": "noor",
+      "at": "top-right"
     },
     {
-      "panel": "c3-client-phone",
-      "beat": 28,
-      "atWord": 11,
-      "t": "200 OK",
-      "tone": "ok"
+      "beat": 0,
+      "atWord": 13,
+      "id": "time",
+      "at": "bottom-right",
+      "value": 2.1,
+      "state": "ok"
     },
     {
-      "panel": "c4-rows-table",
-      "beat": 35,
-      "atWord": 1,
-      "t": "leaf page",
-      "tone": "info"
-    },
-    {
-      "panel": "c4-rows-table",
-      "beat": 36,
-      "atWord": 4,
-      "t": "10k rows skipped",
-      "tone": "info"
-    },
-    {
-      "panel": "c6-db",
-      "beat": 61,
-      "atWord": 4,
-      "t": "WARN",
-      "tone": "warn"
-    },
-    {
-      "panel": "c6-api",
-      "beat": 62,
-      "atWord": 6,
-      "t": "MEM HIGH",
-      "tone": "warn"
-    },
-    {
-      "panel": "c7-result",
-      "beat": 71,
-      "atWord": 5,
-      "t": "20 rows",
-      "tone": "ok"
-    }
-  ],
-  "counters": [
-    {
-      "id": "c3-rows-scanned",
-      "beat": 23,
+      "beat": 1,
       "atWord": 3,
-      "from": 0,
-      "to": 1001,
-      "suffix": " rows",
-      "label": "rows scanned",
-      "color": "amber",
-      "x": 1513,
-      "y": 492,
-      "auto": [
-        "x",
-        "y"
-      ]
+      "id": "app",
+      "state": "ok"
     },
     {
-      "id": "c4-offset-counter",
-      "beat": 36,
-      "atWord": 4,
-      "from": 0,
-      "to": 10000,
-      "label": "OFFSET",
-      "color": "amber",
-      "x": 1618,
-      "y": 492,
-      "auto": [
-        "x",
-        "y"
-      ]
+      "beat": 2,
+      "atWord": 12,
+      "id": "app",
+      "state": "loading"
     },
     {
-      "id": "c5-latency-counter",
-      "beat": 46,
-      "atWord": 2,
-      "from": 10,
-      "to": 2000,
-      "suffix": " ms",
-      "label": "latency",
-      "color": "amber",
-      "durationMs": 1200,
-      "x": 1565,
-      "y": 492,
-      "auto": [
-        "x",
-        "y"
-      ]
+      "beat": 3,
+      "atWord": 7,
+      "id": "time",
+      "value": 8200,
+      "state": "bad"
     },
     {
-      "id": "c6-c-cpu",
+      "beat": 4,
+      "id": "app",
+      "at": "off"
+    },
+    {
+      "beat": 4,
+      "id": "noor",
+      "at": "off"
+    },
+    {
+      "beat": 4,
+      "id": "time",
+      "at": "off"
+    },
+    {
+      "beat": 4,
+      "id": "sql",
+      "at": "left"
+    },
+    {
+      "beat": 6,
+      "id": "orders",
+      "at": "right"
+    },
+    {
+      "beat": 10,
+      "id": "orders",
+      "scan": true
+    },
+    {
+      "beat": 13,
+      "id": "count",
+      "at": "corner",
+      "value": 100000
+    },
+    {
+      "beat": 15,
+      "id": "time",
+      "value": 412.5
+    },
+    {
+      "beat": 16,
+      "id": "sql",
+      "at": "off"
+    },
+    {
+      "beat": 16,
+      "id": "db",
+      "at": "top-left",
+      "state": "loading"
+    },
+    {
+      "beat": 17,
+      "id": "orders",
+      "focus": 0
+    },
+    {
+      "beat": 18,
+      "id": "count",
+      "value": 1
+    },
+    {
+      "beat": 19,
+      "id": "orders",
+      "focus": 1
+    },
+    {
+      "beat": 20,
+      "id": "count",
+      "value": 2
+    },
+    {
+      "beat": 21,
+      "id": "orders",
+      "scan": true
+    },
+    {
+      "beat": 22,
+      "id": "db",
+      "state": "busy"
+    },
+    {
+      "beat": 23,
+      "id": "count",
+      "value": 50000
+    },
+    {
+      "beat": 24,
+      "id": "orders",
+      "focus": 3
+    },
+    {
+      "beat": 25,
+      "id": "count",
+      "value": 100000
+    },
+    {
+      "beat": 26,
+      "id": "orders",
+      "lift": 0
+    },
+    {
+      "beat": 27,
+      "id": "orders",
+      "lift": 4
+    },
+    {
+      "beat": 28,
+      "id": "err",
+      "at": "bottom-left"
+    },
+    {
+      "beat": 29,
+      "id": "db",
+      "state": "bad"
+    },
+    {
+      "beat": 30,
+      "id": "count",
+      "value": 100010
+    },
+    {
+      "beat": 31,
+      "id": "orders",
+      "split": true
+    },
+    {
+      "beat": 32,
+      "id": "db",
+      "state": "busy"
+    },
+    {
+      "beat": 33,
+      "id": "orders",
+      "at": "off"
+    },
+    {
+      "beat": 33,
+      "id": "db",
+      "at": "off"
+    },
+    {
+      "beat": 33,
+      "id": "err",
+      "at": "off"
+    },
+    {
+      "beat": 34,
+      "id": "err",
+      "at": "off"
+    },
+    {
+      "beat": 34,
+      "id": "sql",
+      "at": "bottom-left",
+      "text": "SELECT * FROM orders WHERE id < 4096 ORDER BY id DESC LIMIT 10;"
+    },
+    {
+      "beat": 38,
+      "id": "db",
+      "state": "busy"
+    },
+    {
+      "beat": 39,
+      "id": "count",
+      "value": 10
+    },
+    {
+      "beat": 41,
+      "id": "db",
+      "state": "ok"
+    },
+    {
+      "beat": 42,
+      "id": "time",
+      "value": 0.2
+    },
+    {
+      "beat": 43,
+      "id": "time",
+      "label": "keyset latency"
+    },
+    {
+      "beat": 45,
+      "id": "time",
+      "at": "off"
+    },
+    {
+      "beat": 45,
+      "id": "db",
+      "at": "off"
+    },
+    {
+      "beat": 45,
+      "id": "count",
+      "at": "off"
+    },
+    {
+      "beat": 45,
+      "id": "sql",
+      "at": "off"
+    },
+    {
+      "beat": 45,
+      "id": "app",
+      "at": "left"
+    },
+    {
+      "beat": 45,
+      "id": "orders",
+      "at": "right"
+    },
+    {
+      "beat": 47,
+      "id": "orders",
+      "focus": 0
+    },
+    {
+      "beat": 48,
+      "id": "orders",
+      "focus": 1
+    },
+    {
+      "beat": 51,
+      "id": "orders",
+      "focus": null
+    },
+    {
+      "beat": 52,
+      "id": "orders",
+      "at": "bottom-right"
+    },
+    {
+      "beat": 53,
+      "id": "sql",
+      "at": "top-right"
+    },
+    {
+      "beat": 54,
+      "id": "orders",
+      "scan": true
+    },
+    {
+      "beat": 55,
+      "id": "sql",
+      "at": "off"
+    },
+    {
+      "beat": 55,
+      "id": "time",
+      "at": "top-right",
+      "value": 8200,
+      "state": "bad",
+      "label": "offset query time"
+    },
+    {
+      "beat": 56,
+      "id": "app",
+      "state": "loading"
+    },
+    {
+      "beat": 57,
+      "id": "count",
+      "at": "corner",
+      "value": 100010
+    },
+    {
+      "beat": 58,
+      "id": "orders",
+      "focus": null
+    },
+    {
       "beat": 60,
-      "atWord": 9,
-      "from": 30,
-      "to": 70,
-      "suffix": "%",
-      "label": "DB CPU",
-      "color": "amber",
-      "durationMs": 1200,
-      "x": 1697,
-      "y": 492,
-      "auto": [
-        "x",
-        "y"
-      ]
+      "id": "orders",
+      "focus": 0
     },
     {
-      "id": "c8-saved-latency",
-      "beat": 84,
-      "atWord": 8,
-      "from": 0,
-      "to": 245,
-      "suffix": " ms",
-      "label": "saved latency",
-      "color": "amber",
-      "durationMs": 1200,
-      "x": 1618,
-      "y": 492,
-      "auto": [
-        "x",
-        "y"
-      ]
-    }
-  ],
-  "compares": [
+      "beat": 61,
+      "id": "orders",
+      "lift": 0
+    },
     {
-      "id": "c7-compare-pagination",
+      "beat": 62,
+      "id": "orders",
+      "focus": null
+    },
+    {
+      "beat": 63,
+      "atWord": 4,
+      "id": "count",
+      "value": 10
+    },
+    {
+      "beat": 64,
+      "atWord": 11,
+      "id": "time",
+      "value": 1.1,
+      "state": "ok",
+      "label": "keyset query time"
+    },
+    {
+      "beat": 65,
+      "id": "orders",
+      "stream": true
+    },
+    {
       "beat": 66,
-      "left": {
-        "title": "OFFSET pagination",
-        "rows": [
-          "Scans N rows before limit",
-          "Latency grows with page number"
-        ]
-      },
-      "right": {
-        "title": "Keyset pagination",
-        "rows": [
-          "Scans only LIMIT rows",
-          "Latency stays constant"
-        ]
-      },
-      "x": 152,
-      "y": 196,
-      "w": 720,
-      "auto": [
-        "x",
-        "y",
-        "w"
-      ]
+      "id": "app",
+      "state": "ok"
+    },
+    {
+      "beat": 70,
+      "id": "app",
+      "at": "left"
+    },
+    {
+      "beat": 70,
+      "id": "time",
+      "at": "top-right"
+    },
+    {
+      "beat": 70,
+      "id": "orders",
+      "at": "bottom-right"
+    },
+    {
+      "beat": 70,
+      "id": "count",
+      "at": "corner"
+    },
+    {
+      "beat": 73,
+      "id": "orders",
+      "state": "busy"
+    },
+    {
+      "beat": 75,
+      "id": "orders",
+      "state": "ok"
+    },
+    {
+      "beat": 78,
+      "id": "time",
+      "value": 2.1
+    },
+    {
+      "beat": 81,
+      "id": "count",
+      "value": 10000000
+    },
+    {
+      "beat": 84,
+      "id": "orders",
+      "at": "off"
+    },
+    {
+      "beat": 84,
+      "id": "count",
+      "at": "off"
+    },
+    {
+      "beat": 85,
+      "id": "app",
+      "at": "off"
+    },
+    {
+      "beat": 85,
+      "id": "time",
+      "at": "off"
     }
-  ],
-  "hook": {
-    "beat": 0,
-    "text": "SELECT * FROM orders LIMIT 20 OFFSET 1000;"
-  },
-  "badges": [
-    {
-      "t": "01 · BACKEND",
-      "beat": 1,
-      "color": "red"
-    },
-    {
-      "t": "02 · DB",
-      "beat": 1,
-      "color": "amber"
-    },
-    {
-      "t": "03 · API",
-      "beat": 1,
-      "color": "violet"
-    }
-  ],
-  "badgeFadeBeat": 4,
-  "takeaways": [
-    {
-      "t": "OFFSET scans all preceding rows – O(N) work.",
-      "color": "green"
-    },
-    {
-      "t": "Large offsets cause seconds‑level latency under load.",
-      "color": "amber"
-    },
-    {
-      "t": "Keyset pagination gives O(1) per page and scales.",
-      "color": "cyan"
-    }
-  ],
-  "takeawaysBeat": 85,
-  "outro": "Pick the right pagination, keep your app speedy.",
-  "chapterMap": {
-    "beat": 1,
-    "until": 4
-  },
-  "layoutVersion": 2
+  ]
 }

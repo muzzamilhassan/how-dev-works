@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-31T19:59:24.381Z",
+  "updated": "2026-12-31T20:25:42.082Z",
   "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
     {
@@ -7,11 +7,11 @@
       "topic": "Why OFFSET Pagination Gets Slow",
       "status": "done",
       "longform": true,
-      "generated": "2026-12-31T19:59:24.381Z",
-      "claimedAt": "2026-12-31T19:59:24.394Z",
+      "generated": "2026-12-31T20:25:42.082Z",
+      "claimedAt": "2026-12-31T20:25:42.087Z",
       "rendered": {
-        "at": "2026-12-31T20:10:18.471Z",
-        "dur": 356
+        "at": "2026-12-31T20:34:49.892Z",
+        "dur": 427
       }
     },
     {
