@@ -113,7 +113,16 @@ def transcribe(wav_path, _model=[]):
         raise GeminiError('faster-whisper is not installed (%s)' % str(e)[:80])
     if not _model:
         _model.append(WhisperModel(os.environ.get('WHISPER_MODEL', 'base.en'), device='cpu', compute_type='int8'))
-    segs, _ = _model[0].transcribe(wav_path, language='en', word_timestamps=True, vad_filter=False, beam_size=5)
+    # hand whisper 16 kHz float samples, not a file path: its file decoder (PyAV) changed its
+    # open() arguments under faster-whisper 1.1.1 (run 53000074306: 'metadata_errors')
+    import numpy as np
+    with tempfile.NamedTemporaryFile(suffix='.wav', delete=False) as tmp:
+        pass
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav_path, '-ar', '16000', '-ac', '1', '-c:a', 'pcm_s16le', tmp.name], check=True)
+    with wave.open(tmp.name, 'rb') as w:
+        samples = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    os.unlink(tmp.name)
+    segs, _ = _model[0].transcribe(samples, language='en', word_timestamps=True, vad_filter=False, beam_size=5)
     return [(w.word, float(w.start), float(w.end)) for s in segs for w in (s.words or [])]
 
 
