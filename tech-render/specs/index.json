@@ -1,7 +1,19 @@
 {
-  "updated": "2026-12-26T03:19:34.986Z",
+  "updated": "2026-12-31T19:59:24.381Z",
   "_note": "diagram-lane episode ledger. status: new | rendering | done | too-short (a longform render under 300s: not uploaded, topic stays open, next run rewrites the spec longer). longform:false specs run in test mode (never upload — the 300s law stands).",
   "specs": [
+    {
+      "file": "specs/2026-12-31-why-offset-pagination-gets-slow.json",
+      "topic": "Why OFFSET Pagination Gets Slow",
+      "status": "done",
+      "longform": true,
+      "generated": "2026-12-31T19:59:24.381Z",
+      "claimedAt": "2026-12-31T19:59:24.394Z",
+      "rendered": {
+        "at": "2026-12-31T20:10:18.471Z",
+        "dur": 356
+      }
+    },
     {
       "file": "specs/2026-12-26-how-ssh-actually-works.json",
       "topic": "How SSH Actually Works",
