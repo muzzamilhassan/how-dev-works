@@ -1,0 +1,38 @@
+name: Kokoro voice samples
+
+# Read-only: Kokoro is an open-source TTS model (Apache 2.0) that runs on the runner's CPU —
+# no API key, no quota, no throttling. Renders one paragraph per voice, checks that word
+# timings come back (captions need them), keeps the WAVs as an artifact for 7 days.
+
+on:
+  workflow_dispatch:
+    inputs:
+      voices:
+        description: "Comma-separated Kokoro voices (a* = American, b* = British)"
+        required: false
+        default: "am_michael,am_adam,am_eric,am_liam,am_onyx,am_echo,am_puck,bm_george,bm_lewis,bm_daniel,af_heart,af_bella"
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Kokoro (CPU torch, espeak-ng for out-of-dictionary words)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "kokoro>=0.9" soundfile
+      - name: Samples
+        env:
+          IN_VOICES: ${{ inputs.voices }}   # env, never spliced into the script text
+        run: cd tech-render && python tts/kokoro-voices.py "$IN_VOICES" out/kokoro-voices
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kokoro-voices
+          path: tech-render/out/kokoro-voices/*.wav
+          retention-days: 7
+          if-no-files-found: warn
