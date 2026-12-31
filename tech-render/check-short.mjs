@@ -12,6 +12,8 @@ export const SHORT_RULES = {
   linkLabel: 10, tagChars: 22, noteChars: 14, title: 100, tagParts: [1, 3], tagPartChars: 24,
   maxNodesOnScreen: 4, maxLinksOnScreen: 4, many: 14,
 };
+// "X vs Y" comparison Shorts (kind compare-short) may run a little longer: rounds take time
+export const COMPARE_RULES = { beats: [9, 18], words: [140, 260], rounds: [3, 5], sideName: 14, sideSub: 18, roundLabel: 10, cell: 34, verdict: 64 };
 export const SHORT_ICONS = ['server', 'database', 'user', 'phone', 'cache', 'queue', 'lock', 'cloud', 'globe', 'cpu', 'file', 'key', 'bell', 'card'];
 
 const words = (t) => String(t || '').split(/\s+/).filter(Boolean);
@@ -21,7 +23,9 @@ export function checkShort(spec) {
   const errors = [], warnings = [];
   const E = (m) => errors.push(m), W = (m) => warnings.push(m);
   if (!spec || typeof spec !== 'object') return { errors: ['spec: not an object'], warnings };
-  if (spec.kind !== 'concept-short') E('kind: must be "concept-short"');
+  const compare = spec.kind === 'compare-short';
+  if (spec.kind !== 'concept-short' && !compare) E('kind: must be "concept-short" or "compare-short"');
+  const BEATS = compare ? COMPARE_RULES.beats : R.beats, WORDS = compare ? COMPARE_RULES.words : R.words;
   if (typeof spec.id !== 'string' || !/^[a-z0-9-]{6,80}$/.test(spec.id)) E('id: lowercase letters, digits and dashes (6-80 chars)');
   if (typeof spec.title !== 'string' || !spec.title.trim() || spec.title.length > R.title) E(`title: 1-${R.title} chars`);
   if (!Array.isArray(spec.tag) || spec.tag.length < R.tagParts[0] || spec.tag.length > R.tagParts[1] || spec.tag.some((t) => typeof t !== 'string' || !t.trim() || t.length > R.tagPartChars))
@@ -29,7 +33,7 @@ export function checkShort(spec) {
 
   const beats = Array.isArray(spec.beats) ? spec.beats : [];
   const n = beats.length;
-  if (n < R.beats[0] || n > R.beats[1]) E(`beats: need ${R.beats[0]}-${R.beats[1]} narration sentences (got ${n})`);
+  if (n < BEATS[0] || n > BEATS[1]) E(`beats: need ${BEATS[0]}-${BEATS[1]} narration sentences (got ${n})`);
   let total = 0;
   beats.forEach((b, i) => {
     const w = words(b?.text).length;
@@ -37,7 +41,7 @@ export function checkShort(spec) {
     if (w < R.beatWords[0] || w > R.beatWords[1]) E(`beats[${i}]: ${w} words — keep each sentence ${R.beatWords[0]}-${R.beatWords[1]} words`);
     if (/[`_{}<>]|\b[a-z]+_[a-z]+\b/.test(b?.text || '')) E(`beats[${i}]: no code, symbols or snake_case read aloud — say what it does in plain words`);
   });
-  if (n && (total < R.words[0] || total > R.words[1])) E(`beats: ${total} words in total — a 60-90 s Short needs ${R.words[0]}-${R.words[1]}`);
+  if (n && (total < WORDS[0] || total > WORDS[1])) E(`beats: ${total} words in total — this Short needs ${WORDS[0]}-${WORDS[1]}`);
 
   const okBeat = (b) => Number.isInteger(b) && b >= 0 && b < n;
   const life = (el, where) => {
@@ -55,6 +59,11 @@ export function checkShort(spec) {
     if (!plain.trim() || plain.length > R.headChars) E(`heads[${i}]: 1-${R.headChars} chars (two short lines)`);
     if ((String(h?.text || '').match(/\*[^*]+\*/g) || []).length !== 1) E(`heads[${i}]: mark exactly ONE accent word or short phrase with *stars*, e.g. "Too many connections *overload* the DB"`);
   });
+
+  if (compare) {
+    checkCompare(spec, n, E, W, okBeat, heads);
+    return { errors, warnings, words: total };
+  }
 
   const nodes = Array.isArray(spec.nodes) ? spec.nodes : [];
   const ids = new Set();
@@ -134,6 +143,43 @@ export function checkShort(spec) {
     else if (b - last >= 3) { W(`pacing: nothing changes on screen at beats ${last + 1}-${b}`); last = b; }
   }
   return { errors, warnings, words: total };
+}
+
+// sides, rounds and verdict of a comparison Short (src/ComparisonShort.tsx)
+function checkCompare(spec, n, E, W, okBeat, heads) {
+  const C = COMPARE_RULES;
+  const sides = spec.sides;
+  if (!Array.isArray(sides) || sides.length !== 2) E('sides: exactly two sides, e.g. [{"name":"POSTGRES","sub":"object-relational","icon":"database"},{...}]');
+  (Array.isArray(sides) ? sides : []).forEach((sd, i) => {
+    if (typeof sd?.name !== 'string' || !sd.name.trim() || sd.name.length > C.sideName) E(`sides[${i}]: name 1-${C.sideName} chars, caps`);
+    if (sd?.sub !== undefined && (typeof sd.sub !== 'string' || sd.sub.length > C.sideSub)) E(`sides[${i}]: sub ≤ ${C.sideSub} chars`);
+    if (sd?.icon !== undefined && !SHORT_ICONS.includes(sd.icon)) E(`sides[${i}]: icon must be one of ${SHORT_ICONS.join(', ')}`);
+  });
+  const rounds = Array.isArray(spec.rounds) ? spec.rounds : [];
+  if (rounds.length < C.rounds[0] || rounds.length > C.rounds[1]) E(`rounds: need ${C.rounds[0]}-${C.rounds[1]} rounds (one row each)`);
+  let prev = -1;
+  rounds.forEach((r, i) => {
+    const w = `rounds[${i}]`;
+    if (!okBeat(r?.beat)) E(`${w}: beat ${r?.beat} out of range (0-${n - 1})`);
+    else if (r.beat <= prev) E(`${w}: rounds must come in order, each on a later beat than the one before`);
+    else prev = r.beat;
+    if (typeof r?.label !== 'string' || !r.label.trim() || r.label.length > C.roundLabel) E(`${w}: label 1-${C.roundLabel} chars in CAPS (e.g. "SPEED")`);
+    for (const k of ['left', 'right']) if (typeof r?.[k] !== 'string' || !r[k].trim() || r[k].length > C.cell) E(`${w}.${k}: 1-${C.cell} chars (fits one cell)`);
+    if (r?.win !== undefined && !['left', 'right', 'tie'].includes(r.win)) E(`${w}: win must be "left", "right" or "tie"`);
+  });
+  if (rounds.length && !rounds.some((r) => r.win)) E('rounds: mark the winner of at least one round ("win": "left" | "right" | "tie")');
+  const v = spec.verdict;
+  if (!v || !okBeat(v.beat)) E('verdict: {"beat": <after the last round>, "left": "...", "right": "..."} required');
+  else {
+    if (v.beat <= prev) E(`verdict: beat ${v.beat} must come after the last round (beat ${prev})`);
+    for (const k of ['left', 'right']) if (typeof v[k] !== 'string' || !v[k].trim() || v[k].length > C.verdict) E(`verdict.${k}: 1-${C.verdict} chars — when to pick that side`);
+  }
+  const changes = new Set([...heads.map((h) => h.beat), ...rounds.map((r) => r.beat), v?.beat].filter(Number.isInteger));
+  let last = 0;
+  for (let b = 1; b < n; b++) {
+    if (changes.has(b)) last = b;
+    else if (b - last >= 4) { W(`pacing: nothing changes on screen at beats ${last + 1}-${b}`); last = b; }
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

@@ -4,6 +4,7 @@ import { DiagramExplainer, type TimelineProps } from "../src/DiagramExplainer";
 import { Thumbnail, type ThumbnailProps } from "../src/Thumbnail";
 import { DiagramShort, SHORT_H, SHORT_W, type ShortProps } from "../src/DiagramShort";
 import { ConceptShort, CONCEPT_H, CONCEPT_W, type ConceptProps } from "../src/ConceptShort";
+import { ComparisonShort, type CompareProps } from "../src/ComparisonShort";
 
 const EMPTY: TimelineProps = {
   spec: {} as TimelineProps["spec"],
@@ -85,6 +86,23 @@ export const RemotionRoot: React.FC = () => {
       width={CONCEPT_W}
       height={CONCEPT_H}
       defaultProps={{ spec: {} as ConceptProps["spec"], beats: [], totalMs: 1000, fps: 30 }}
+      calculateMetadata={({ props }) => ({
+        durationInFrames: Math.max(Math.ceil(((props.totalMs + (props.spec.tailMs ?? 900)) / 1000) * 30), 10),
+        fps: 30,
+        width: CONCEPT_W,
+        height: CONCEPT_H,
+        props,
+      })}
+    />
+    {/* "X vs Y" comparison Short (shorts/<id>.json, kind compare-short) */}
+    <Composition
+      id="ComparisonShort"
+      component={ComparisonShort}
+      durationInFrames={30}
+      fps={30}
+      width={CONCEPT_W}
+      height={CONCEPT_H}
+      defaultProps={{ spec: {} as CompareProps["spec"], beats: [], totalMs: 1000, fps: 30 }}
       calculateMetadata={({ props }) => ({
         durationInFrames: Math.max(Math.ceil(((props.totalMs + (props.spec.tailMs ?? 900)) / 1000) * 30), 10),
         fps: 30,

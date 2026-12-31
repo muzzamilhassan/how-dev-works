@@ -25,9 +25,9 @@ if (!specFile || !fs.existsSync(specFile)) {
 const spec = JSON.parse(fs.readFileSync(specFile, 'utf8'));
 // a standalone concept Short (shorts/<id>.json) renders the vertical ConceptShort composition and
 // is checked by check-short.mjs; its narration starts after the 0.4 s cover frame
-const CONCEPT = spec.kind === 'concept-short';
+const CONCEPT = spec.kind === 'concept-short' || spec.kind === 'compare-short';
 if (CONCEPT) spec.leadMs = spec.leadMs ?? 550;
-const COMPOSITION = CONCEPT ? 'ConceptShort' : 'DiagramExplainer';
+const COMPOSITION = spec.kind === 'compare-short' ? 'ComparisonShort' : CONCEPT ? 'ConceptShort' : 'DiagramExplainer';
 const CHECKER = CONCEPT ? 'check-short.mjs' : 'check-spec.mjs';
 const AUDIO = audioSettings(spec); // music bed + SFX switch (audio.mjs) — fails fast on a bad spec.audio
 

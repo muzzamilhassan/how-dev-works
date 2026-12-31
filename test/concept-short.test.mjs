@@ -121,3 +121,32 @@ test('concept short: the related long episode needs a real keyword match and mus
   assert.equal(relatedLongVideo(ssh, uploads, load, Date.parse('2027-04-01')).videoId, 'S', 'title keyword "ssh" covered');
   assert.equal(relatedLongVideo(demo(), uploads, load, Date.parse('2027-04-01')), null, 'read replicas matches nothing');
 });
+
+test('comparison short: the hand-made B-tree vs hash Short passes; broken rounds and verdicts are caught', () => {
+  const cmp = readJson(path.join(SHORTS, 'btree-vs-hash.json'));
+  assert.equal(cmp.kind, 'compare-short');
+  assert.deepEqual(checkShort(cmp).errors, []);
+  const bad = JSON.parse(JSON.stringify(cmp));
+  bad.rounds[2].beat = 2; // before round two
+  bad.rounds[0].win = 'both';
+  bad.sides = [bad.sides[0]];
+  bad.verdict.beat = 4;
+  bad.rounds[1].left = 'A very long answer that cannot fit inside one cell';
+  const e = checkShort(bad).errors.join('\n');
+  assert.match(e, /rounds\[2\]: rounds must come in order/);
+  assert.match(e, /rounds\[0\]: win must be/);
+  assert.match(e, /sides: exactly two sides/);
+  assert.match(e, /verdict: beat 4 must come after the last round/);
+  assert.match(e, /rounds\[1\]\.left: 1-34 chars/);
+});
+
+test('comparison short: the writer asks for the comparison shape and stamps the kind itself', async () => {
+  const { buildShortMessages, normalizeShort } = await import('../tech-render/write-short.mjs');
+  const m = buildShortMessages('Redis vs a database', null, 'compare');
+  assert.match(m[0].content, /"rounds":/);
+  assert.match(m[1].content, /^COMPARE: Redis vs a database/);
+  assert.equal(normalizeShort({ kind: 'concept-short' }, 'x-y-z-1', 'compare').kind, 'compare-short');
+  const doc = readJson(path.join(SHORTS, 'ideas.json'));
+  const kinds = doc.ideas.filter((i) => i.status === 'new').slice(0, 6).map((i) => i.kind || 'concept');
+  assert.ok(kinds.includes('compare') && kinds.includes('concept'), 'concept and comparison Shorts alternate');
+});

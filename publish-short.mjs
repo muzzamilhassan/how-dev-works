@@ -249,10 +249,10 @@ async function mainConcept(isTest, topicArg) {
     notify('How Dev Works - GAP', 'Shorts run (concept) skipped: shorts/ideas.json has no new ideas.');
     return;
   }
-  log('Concept: "' + idea.topic + '" [' + idea.id + ']');
+  log((idea.kind === 'compare' ? 'Comparison' : 'Concept') + ': "' + idea.topic + '" [' + idea.id + ']');
   let specRel = idea.spec && fs.existsSync(path.join(DIAGRAM_DIR, idea.spec)) ? idea.spec : null;
   if (!specRel) {
-    const w = spawnSync('node', ['write-short.mjs', '--topic', idea.topic], {
+    const w = spawnSync('node', ['write-short.mjs', '--topic', idea.topic, '--kind', idea.kind === 'compare' ? 'compare' : 'concept'], {
       cwd: DIAGRAM_DIR, encoding: 'utf8', timeout: 20 * 60 * 1000, killSignal: 'SIGKILL', env: process.env,
     });
     process.stdout.write(w.stdout || '');
@@ -279,7 +279,8 @@ async function mainConcept(isTest, topicArg) {
   }
   // cover = frame 0 of the same render (props.json is make.mjs's output for this spec)
   const thumbRel = 'out/' + spec.id + '-short-thumb.jpg';
-  const t = spawnSync('npx', ['remotion', 'still', 'remotion/index.ts', 'ConceptShort', thumbRel, '--props=props.json',
+  const comp = spec.kind === 'compare-short' ? 'ComparisonShort' : 'ConceptShort';
+  const t = spawnSync('npx', ['remotion', 'still', 'remotion/index.ts', comp, thumbRel, '--props=props.json',
     '--frame=0', '--image-format=jpeg', '--jpeg-quality=90', '--timeout=120000'],
     { cwd: DIAGRAM_DIR, stdio: 'inherit', shell: process.platform === 'win32', timeout: 5 * 60 * 1000 });
   const thumb = t.status === 0 ? path.join(DIAGRAM_DIR, thumbRel) : null;

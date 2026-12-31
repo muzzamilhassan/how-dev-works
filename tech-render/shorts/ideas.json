@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-30T21:19:36.581Z",
-  "_note": "concept Shorts (SHORT_SOURCE=concept): publish-short.mjs takes the first status:\"new\" idea; write-short.mjs writes its script unless \"spec\" names a ready one. Our own concepts — database/backend first.",
+  "updated": "2026-12-31T16:43:48.566Z",
+  "_note": "concept and comparison Shorts (SHORT_SOURCE=concept; kind:\"compare\" = an X vs Y Short): publish-short.mjs takes the first status:\"new\" idea; write-short.mjs writes its script unless \"spec\" names a ready one. Our own concepts — database/backend first.",
   "ideas": [
     {
       "id": "cs-01",
@@ -22,8 +22,21 @@
       "status": "new"
     },
     {
+      "id": "cmp-01",
+      "kind": "compare",
+      "topic": "B-Tree vs Hash Index: Which One Should You Use?",
+      "spec": "shorts/btree-vs-hash.json",
+      "status": "new"
+    },
+    {
       "id": "cs-04",
       "topic": "Why OFFSET Pagination Gets Slow",
+      "status": "new"
+    },
+    {
+      "id": "cmp-02",
+      "kind": "compare",
+      "topic": "INNER JOIN vs LEFT JOIN",
       "status": "new"
     },
     {
@@ -32,8 +45,20 @@
       "status": "new"
     },
     {
+      "id": "cmp-03",
+      "kind": "compare",
+      "topic": "UUID vs Auto-Increment IDs",
+      "status": "new"
+    },
+    {
       "id": "cs-06",
       "topic": "Idempotency Keys: Safe Retries",
+      "status": "new"
+    },
+    {
+      "id": "cmp-04",
+      "kind": "compare",
+      "topic": "DELETE vs TRUNCATE vs DROP",
       "status": "new"
     },
     {
@@ -42,8 +67,20 @@
       "status": "new"
     },
     {
+      "id": "cmp-05",
+      "kind": "compare",
+      "topic": "Row Store vs Column Store",
+      "status": "new"
+    },
+    {
       "id": "cs-08",
       "topic": "Cache Invalidation: Why It Is Hard",
+      "status": "new"
+    },
+    {
+      "id": "cmp-06",
+      "kind": "compare",
+      "topic": "Index Scan vs Sequential Scan",
       "status": "new"
     },
     {
@@ -52,8 +89,20 @@
       "status": "new"
     },
     {
+      "id": "cmp-07",
+      "kind": "compare",
+      "topic": "Soft Delete vs Hard Delete",
+      "status": "new"
+    },
+    {
       "id": "cs-10",
       "topic": "Why Random UUIDs Slow Down Inserts",
+      "status": "new"
+    },
+    {
+      "id": "cmp-08",
+      "kind": "compare",
+      "topic": "Locks vs MVCC",
       "status": "new"
     },
     {
@@ -62,8 +111,20 @@
       "status": "new"
     },
     {
+      "id": "cmp-09",
+      "kind": "compare",
+      "topic": "WHERE vs HAVING",
+      "status": "new"
+    },
+    {
       "id": "cs-12",
       "topic": "How Full-Text Search Finds Words",
+      "status": "new"
+    },
+    {
+      "id": "cmp-10",
+      "kind": "compare",
+      "topic": "Clustered vs Non-Clustered Index",
       "status": "new"
     },
     {
@@ -72,8 +133,20 @@
       "status": "new"
     },
     {
+      "id": "cmp-11",
+      "kind": "compare",
+      "topic": "Cache-Aside vs Write-Through Caching",
+      "status": "new"
+    },
+    {
       "id": "cs-14",
       "topic": "Eventual Consistency in 60 Seconds",
+      "status": "new"
+    },
+    {
+      "id": "cmp-12",
+      "kind": "compare",
+      "topic": "Normalized vs Denormalized Tables",
       "status": "new"
     },
     {

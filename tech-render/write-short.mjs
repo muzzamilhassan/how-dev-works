@@ -10,7 +10,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { checkShort, SHORT_RULES as R, SHORT_ICONS } from './check-short.mjs';
+import { checkShort, SHORT_RULES as R, SHORT_ICONS, COMPARE_RULES as CR } from './check-short.mjs';
 import { VOICE_RULES } from './voice-rules.mjs';
 import { HASHTAG, topicCategory } from '../tools/topic-category.mjs';
 
@@ -120,18 +120,54 @@ export function conceptDescription(spec, related = null) {
   return lines.join('\n');
 }
 
+// ---------- "X vs Y" comparison Shorts (kind compare-short, src/ComparisonShort.tsx)
+export const COMPARE_RULES_TEXT = `You write ONE YouTube Short (60-100 s) that compares TWO things a developer must choose between,
+as JSON for a renderer. The screen shows a breadcrumb, a serif headline with ONE italic accent word, two side cards
+(X vs Y), one row per round that fills in as it is narrated (the winner's cell lights up with a check), round tabs,
+and a verdict card. Story: what both are for (one line each) → 3-5 rounds, each a concrete difference with a real
+fact or number → a fair verdict: when to pick each one.
+
+JSON shape (minified, no comments):
+{"title":"<YouTube title ≤ 70 chars, e.g. \"B-Tree vs Hash Index: Which One Should You Use?\">","cover":"<≤ 40 chars, ONE *accent* word>",
+ "tag":["<AREA, e.g. DATABASE>","<X VS Y, ≤ 24 chars>"],
+ "beats":[{"text":"<one spoken sentence>"}, ...],
+ "heads":[{"beat":0,"text":"<≤ ${R.headChars} chars, exactly ONE *accent* word>"}, ...],
+ "sides":[{"name":"<X, ≤ ${CR.sideName} chars CAPS>","sub":"<≤ ${CR.sideSub} chars>","icon":"<icon>"},{"name":"<Y>","sub":"...","icon":"<icon>"}],
+ "rounds":[{"label":"<≤ ${CR.roundLabel} chars CAPS>","beat":<int>,"left":"<X's answer ≤ ${CR.cell} chars>","right":"<Y's answer ≤ ${CR.cell} chars>","win":"left"|"right"|"tie"}, ...],
+ "verdict":{"beat":<int, after the last round>,"left":"<pick X if … ≤ ${CR.verdict} chars>","right":"<pick Y if … ≤ ${CR.verdict} chars>"}}
+
+Rules (checked by a program — a reply that breaks one is sent back):
+- beats: ${CR.beats[0]}-${CR.beats[1]} sentences, ${R.beatWords[0]}-${R.beatWords[1]} words each, ${CR.words[0] + 10}-${CR.words[1] - 20} words in total. Spoken English for a
+  developer: "you", concrete numbers, no code or symbols read aloud. Announce each round in its own short sentence
+  ("Round two: ranges.") on the round's beat, then explain it in the next one or two sentences.
+- heads: a new one at beat 0 and at every round and at the verdict; exactly one *accent* word each.
+- rounds: ${CR.rounds[0]}-${CR.rounds[1]}, in order, each on a later beat. Answers are short noun phrases, not sentences. Be fair: the
+  winner of a round must really be better at it, and the verdict names a real case for EACH side.
+- icon one of: ${SHORT_ICONS.join(', ')}.
+${VOICE_RULES}`;
+
+const COMPARE_EXAMPLE = JSON.stringify({
+  title: 'B-Tree vs Hash Index: Which One Should You Use?', cover: 'B-tree or *hash* index?', tag: ['DATABASE', 'B-TREE VS HASH'],
+  beats: [{ text: 'Your database can index a column in two very different ways.' }, { text: 'Round one: find one exact value.' }, { text: '…' }],
+  heads: [{ beat: 0, text: 'Two ways to *find* a row' }, { beat: 1, text: 'Round one: *exact* match' }],
+  sides: [{ name: 'B-TREE', sub: 'sorted pages', icon: 'database' }, { name: 'HASH', sub: 'buckets', icon: 'key' }],
+  rounds: [{ label: 'EXACT', beat: 1, left: 'Fast: a few page reads', right: 'Fast: about one read', win: 'right' }],
+  verdict: { beat: 11, left: 'you filter by ranges or sort — almost always', right: 'you only look up exact, long keys' },
+});
+
 export const slugify = (t) => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
-export function buildShortMessages(topic, brief) {
+const rulesFor = (kind) => (kind === 'compare' ? COMPARE_RULES_TEXT : SHORT_RULES_TEXT);
+export function buildShortMessages(topic, brief, kind = 'concept') {
   return [
-    { role: 'system', content: SHORT_RULES_TEXT + '\nA shortened example of the shape (write a FULL one):\n' + EXAMPLE },
-    { role: 'user', content: (brief ? 'EDITORIAL BRIEF: ' + brief + '\n' : '') + 'CONCEPT: ' + topic + '\nReply with the JSON only.' },
+    { role: 'system', content: rulesFor(kind) + '\nA shortened example of the shape (write a FULL one):\n' + (kind === 'compare' ? COMPARE_EXAMPLE : EXAMPLE) },
+    { role: 'user', content: (brief ? 'EDITORIAL BRIEF: ' + brief + '\n' : '') + (kind === 'compare' ? 'COMPARE: ' : 'CONCEPT: ') + topic + '\nReply with the JSON only.' },
   ];
 }
-export function buildRepairMessages(topic, spec, errors) {
-  const { id, kind, voice, rate, audio, ...body } = spec;
+export function buildRepairMessages(topic, spec, errors, kind = 'concept') {
+  const { id, kind: _k, voice, rate, audio, ...body } = spec;
   return [
-    { role: 'system', content: SHORT_RULES_TEXT },
+    { role: 'system', content: rulesFor(kind) },
     { role: 'user', content: `CONCEPT: ${topic}\nThis Short was rejected by the checker. Fix EVERY error below and keep everything else. Reply with the full corrected JSON only.\nERRORS:\n- ${errors.join('\n- ')}\nJSON:\n${JSON.stringify(body)}` },
   ];
 }
@@ -142,15 +178,15 @@ export function parseLoose(text) {
   return JSON.parse(t.slice(a, b + 1));
 }
 // the fields the renderer needs that the model must not choose
-export function normalizeShort(raw, id) {
-  return { audio: { music: true, sfx: false }, ...raw, id, kind: 'concept-short', voice: SHORT_VOICE, rate: '+0%' };
+export function normalizeShort(raw, id, kind = 'concept') {
+  return { audio: { music: true, sfx: false }, ...raw, id, kind: kind === 'compare' ? 'compare-short' : 'concept-short', voice: SHORT_VOICE, rate: '+0%' };
 }
 
-export async function writeShort({ topic, brief, id, callLLM, log = () => {} }) {
+export async function writeShort({ topic, brief, id, kind = 'concept', callLLM, log = () => {} }) {
   let spec = null, errors = ['no reply yet'];
   for (let round = 1; round <= MAX_ROUNDS; round++) {
     const fresh = !spec;
-    const messages = fresh ? buildShortMessages(topic, brief) : buildRepairMessages(topic, spec, errors);
+    const messages = fresh ? buildShortMessages(topic, brief, kind) : buildRepairMessages(topic, spec, errors, kind);
     let raw;
     try {
       raw = parseLoose(await callLLM(messages));
@@ -159,7 +195,7 @@ export async function writeShort({ topic, brief, id, callLLM, log = () => {} }) 
       spec = null; // next round starts fresh
       continue;
     }
-    spec = normalizeShort(raw, id);
+    spec = normalizeShort(raw, id, kind);
     ({ errors } = checkShort(spec));
     log(`round ${round} (${fresh ? 'write' : 'repair'}): ${errors.length ? errors.length + ' error(s)' : 'OK'}`);
     if (!errors.length) return { ok: true, spec, rounds: round };
@@ -220,12 +256,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const arg = (k) => { const i = process.argv.indexOf('--' + k); return i > -1 ? process.argv[i + 1] : undefined; };
   const topic = arg('topic');
   if (!topic) {
-    console.error('usage: node write-short.mjs --topic "<concept>" [--brief "..."]');
+    console.error('usage: node write-short.mjs --topic "<concept>" [--kind concept|compare] [--brief "..."]');
     process.exit(1);
   }
   const log = (m) => console.log('[write-short] ' + m);
   const id = new Date().toISOString().slice(0, 10) + '-' + slugify(topic);
-  const res = await writeShort({ topic, brief: arg('brief'), id, callLLM: (m) => callShortLLM(m, log), log });
+  const kind = arg('kind') === 'compare' ? 'compare' : 'concept';
+  const res = await writeShort({ topic, brief: arg('brief'), id, kind, callLLM: (m) => callShortLLM(m, log), log });
   if (!res.ok) {
     log('FAILED after ' + MAX_ROUNDS + ' rounds:\n- ' + (res.errors || []).join('\n- '));
     process.exit(1);

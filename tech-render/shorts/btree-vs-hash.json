@@ -1,0 +1,130 @@
+{
+  "id": "btree-vs-hash",
+  "kind": "compare-short",
+  "title": "B-Tree vs Hash Index: Which One Should You Use?",
+  "cover": "B-tree or *hash* index?",
+  "tag": [
+    "DATABASE",
+    "B-TREE VS HASH"
+  ],
+  "voice": "gemini:Charon",
+  "rate": "+0%",
+  "audio": {
+    "music": true,
+    "sfx": false
+  },
+  "beats": [
+    {
+      "text": "Your database can index a column in two very different ways."
+    },
+    {
+      "text": "A B-tree keeps every key sorted, in a shallow tree of pages."
+    },
+    {
+      "text": "A hash index runs each key through a hash function and jumps straight to its bucket."
+    },
+    {
+      "text": "Round one: find one exact value."
+    },
+    {
+      "text": "Both are fast. A hash lookup is often a single page read, a B-tree takes a few."
+    },
+    {
+      "text": "Round two: a range, like every order from last week."
+    },
+    {
+      "text": "The B-tree just walks its sorted leaves. The hash index cannot help, because hashing scrambles the order."
+    },
+    {
+      "text": "Round three: sorting the results."
+    },
+    {
+      "text": "B-tree entries are already in order, so there is no sort step. Hash buckets have no order at all."
+    },
+    {
+      "text": "Round four: very long keys, like full web addresses."
+    },
+    {
+      "text": "A hash index stores a small four-byte hash per key, so it can be much smaller than a B-tree on long text."
+    },
+    {
+      "text": "So, here is the verdict."
+    },
+    {
+      "text": "Use a B-tree almost always. Reach for a hash index only for exact lookups on long keys."
+    }
+  ],
+  "heads": [
+    {
+      "beat": 0,
+      "text": "Two ways to *find* a row"
+    },
+    {
+      "beat": 3,
+      "text": "Round one: *exact* match"
+    },
+    {
+      "beat": 5,
+      "text": "Round two: *ranges*"
+    },
+    {
+      "beat": 7,
+      "text": "Round three: *sorting*"
+    },
+    {
+      "beat": 9,
+      "text": "Round four: *long keys*"
+    },
+    {
+      "beat": 11,
+      "text": "The *verdict*"
+    }
+  ],
+  "sides": [
+    {
+      "name": "B-TREE",
+      "sub": "sorted pages",
+      "icon": "database"
+    },
+    {
+      "name": "HASH",
+      "sub": "buckets",
+      "icon": "key"
+    }
+  ],
+  "rounds": [
+    {
+      "label": "EXACT",
+      "beat": 3,
+      "left": "Fast: a few page reads",
+      "right": "Fast: about one read",
+      "win": "right"
+    },
+    {
+      "label": "RANGES",
+      "beat": 5,
+      "left": "Walks sorted leaves",
+      "right": "Not supported",
+      "win": "left"
+    },
+    {
+      "label": "SORTING",
+      "beat": 7,
+      "left": "Already in order",
+      "right": "No order at all",
+      "win": "left"
+    },
+    {
+      "label": "LONG KEYS",
+      "beat": 9,
+      "left": "Stores the whole key",
+      "right": "Stores a 4-byte hash",
+      "win": "right"
+    }
+  ],
+  "verdict": {
+    "beat": 11,
+    "left": "you filter by ranges or sort — almost always",
+    "right": "you only look up exact, long keys"
+  }
+}

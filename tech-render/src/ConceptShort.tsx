@@ -70,14 +70,14 @@ export const CONCEPT_COVER_FRAMES = 12; // 0.4 s title card = the thumbnail fram
 
 const BG = "#ffffff";
 const GRID = "#e6eaf0";
-const TEXT = "#0f172a";
-const SUB = "#64748b";
-const FAINT = "#a3adbd";
-const LINE = "#b6c2d1";
-const BORDER = "#dbe2ea";
-const ACCENT = "#2563eb";
+export const TEXT = "#0f172a";
+export const SUB = "#64748b";
+export const FAINT = "#a3adbd";
+export const LINE = "#b6c2d1";
+export const BORDER = "#dbe2ea";
+export const ACCENT = "#2563eb";
 
-const CARD = { x: 60, y: 500, w: 960, h: 760 };
+export const CARD = { x: 60, y: 500, w: 960, h: 760 };
 const COLS = [170, 480, 790];
 const ROWS = [180, 390, 600];
 const NODE = { w: 224, h: 178, itemH: 50, itemGap: 10 };
@@ -104,7 +104,7 @@ const headFont = (t: string) => {
   return HEAD.minFont;
 };
 
-const Icon: React.FC<{ name: IconName; size: number; color: string }> = ({ name, size, color }) => (
+export const Icon: React.FC<{ name: IconName; size: number; color: string }> = ({ name, size, color }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={ICON_STROKE} strokeLinecap="round" strokeLinejoin="round">
     {(ICON_GEOMETRY[name] ?? ICON_GEOMETRY.server).map((p, i) =>
       "rect" in p ? <rect key={i} {...p.rect} /> : "ellipse" in p ? <ellipse key={i} {...p.ellipse} /> : "circle" in p ? <circle key={i} {...p.circle} /> : <path key={i} d={p.path} />
@@ -112,7 +112,7 @@ const Icon: React.FC<{ name: IconName; size: number; color: string }> = ({ name,
   </svg>
 );
 
-const Pill: React.FC<{ text: string; solid?: boolean; scale?: number; style?: React.CSSProperties }> = ({ text, solid, scale = 1, style }) => (
+export const Pill: React.FC<{ text: string; solid?: boolean; scale?: number; style?: React.CSSProperties }> = ({ text, solid, scale = 1, style }) => (
   <div
     style={{
       fontFamily: MONO,
@@ -382,7 +382,7 @@ const Breadcrumb: React.FC<{ tag: string[] }> = ({ tag }) => (
   </>
 );
 
-const Headline: React.FC<{ text: string; size: number; style?: React.CSSProperties }> = ({ text, size, style }) => (
+export const Headline: React.FC<{ text: string; size: number; style?: React.CSSProperties }> = ({ text, size, style }) => (
   <div style={{ fontFamily: SERIF, fontWeight: 500, fontSize: size, lineHeight: 1.05, letterSpacing: -1, color: TEXT, ...style }}>
     {parseEm(text).map((p, i) => (
       <span key={i} style={p.em ? { fontStyle: "italic", color: ACCENT, fontWeight: 500 } : undefined}>
@@ -392,7 +392,14 @@ const Headline: React.FC<{ text: string; size: number; style?: React.CSSProperti
   </div>
 );
 
-export const ConceptShort: React.FC<ConceptProps> = ({ spec, beats }) => {
+// what the shared frame needs from any Short spec (concept or comparison)
+export type FrameSpec = { title: string; cover?: string; tag: string[]; beats: { text: string }[]; heads: ConceptHead[] };
+export type SceneFn = (a: { b: number; popAt: (beat: number) => number; frame: number; fps: number; settled?: boolean }) => React.ReactNode;
+
+// The frame every Short shares: grid paper, breadcrumb, serif headline (crossfades per step),
+// serif captions, the 0.4 s cover. The middle (the card) comes from `scene`; `above` draws
+// between the headline and the card (the comparison's round tabs).
+export const ShortFrame: React.FC<{ spec: FrameSpec; beats: Beat[]; scene: SceneFn; above?: (b: number) => React.ReactNode }> = ({ spec, beats, scene, above }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   if (!spec?.beats?.length || !beats?.length) return <AbsoluteFill style={{ backgroundColor: BG }} />;
@@ -421,7 +428,7 @@ export const ConceptShort: React.FC<ConceptProps> = ({ spec, beats }) => {
         <div style={{ position: "absolute", left: HEAD.left, top: HEAD.top, width: HEAD.w }}>
           <Headline text={cover} size={Math.min(118, headFont(cover) + 18)} />
         </div>
-        <Scene spec={spec} b={lastBeat} popAt={() => 0} frame={frame} fps={fps} settled />
+        {scene({ b: lastBeat, popAt: () => 0, frame, fps, settled: true })}
         <div style={{ position: "absolute", left: 0, right: 0, top: CAP.top + 30, textAlign: "center", fontFamily: MONO, fontWeight: 700, fontSize: 30, letterSpacing: 6, color: ACCENT }}>
           &gt;_ HOWDEVWORKS
         </div>
@@ -471,7 +478,8 @@ export const ConceptShort: React.FC<ConceptProps> = ({ spec, beats }) => {
         ) : null}
         {head ? <Headline text={head.text} size={headFont(head.text)} style={{ opacity: hIn, transform: `translateY(${(1 - hIn) * 18}px)` }} /> : null}
       </div>
-      <Scene spec={spec} b={b} popAt={startF} frame={frame} fps={fps} />
+      {above ? above(b) : null}
+      {scene({ b, popAt: startF, frame, fps })}
       <div style={{ position: "absolute", left: 0, right: 0, top: CAP.top, display: "flex", justifyContent: "center" }}>
         <div
           style={{
@@ -504,3 +512,7 @@ export const ConceptShort: React.FC<ConceptProps> = ({ spec, beats }) => {
     </AbsoluteFill>
   );
 };
+
+export const ConceptShort: React.FC<ConceptProps> = ({ spec, beats }) => (
+  <ShortFrame spec={spec} beats={beats} scene={(a) => <Scene spec={spec} {...a} />} />
+);
