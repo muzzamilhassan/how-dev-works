@@ -18,7 +18,7 @@ import { callShortLLM, parseLoose, slugify } from './write-short.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SHOTS_VOICE = 'gemini:Charon';
-export const CHAPTER_ROUNDS = 2;
+export const CHAPTER_ROUNDS = 3;
 export const BEAT_TARGET = 96;
 
 export const CAST_RULES = `CAST — every object the episode shows, defined ONCE (ids are lowercase words):
@@ -40,7 +40,8 @@ SLOTS: ${SHOT_SLOTS.join(', ')}. full = most of the screen; top / bottom = wide 
   quarters top-left, top-right, bottom-left, bottom-right; center = a big middle area; corner = the counter's band at the top right.
   Two objects on screen must never share space: pair top+bottom, left+right, a half with the two quarters on the other side, or
   the four quarters. full and center stand alone (with the corner counter). A phone needs a tall slot (left, right, center, full).
-RULES: the first key of an object places it ("at"). At most ${MAX_ON_SCREEN} objects on screen (corner not counted): send finished
+RULES: scan, focus, lift, split and stream are TABLE actions only — never put them on a phone, metric, note or any
+  other object (a phone uses "state", a metric "value"/"state"/"label"). The first key of an object places it ("at"). At most ${MAX_ON_SCREEN} objects on screen (corner not counted): send finished
   ones "off". Something happens at least every 2-${MAX_STILL - 1} sentences — a move, a scan, a focus, a value rolling, a state — on the
   sentence whose words name it (use "atWord" for exact timing). The screen SHOWS what the narration says; prefer one object
   morphing (moving, focusing, rolling) over adding new ones.`;
@@ -122,6 +123,27 @@ export function mergeShots(outline, chapters, { id, voice = SHOTS_VOICE, longfor
   return spec;
 }
 
+// mechanical mistakes fixed without another model call: table-only actions on other objects,
+// row indexes that do not exist, unknown states, keys for objects that are not in the cast
+const TABLE_ONLY = ['scan', 'focus', 'lift', 'split', 'stream'];
+const STATES = ['ok', 'bad', 'busy', 'loading', null];
+export function autoFix(spec) {
+  const byId = new Map(spec.objects.map((o) => [o.id, o]));
+  let fixed = 0;
+  spec.keys = spec.keys.filter((k) => {
+    const o = byId.get(k.id);
+    if (!o) { fixed++; return false; }
+    if (o.type !== 'table') for (const f of TABLE_ONLY) if (k[f] !== undefined) { delete k[f]; fixed++; }
+    if (o.type === 'table') for (const f of ['focus', 'lift']) if (k[f] !== undefined && k[f] !== null && !(Number.isInteger(k[f]) && k[f] >= 0 && k[f] < (o.rows || []).length)) { delete k[f]; fixed++; }
+    if (k.state !== undefined && !STATES.includes(k.state)) { delete k.state; fixed++; }
+    // a key left with nothing to do is dropped
+    const acts = Object.keys(k).filter((x) => !['beat', 'atWord', 'id'].includes(x));
+    if (!acts.length) { fixed++; return false; }
+    return true;
+  });
+  return fixed;
+}
+
 // which chapters an error message points at (by the beat numbers it names)
 export function chaptersForErrors(spec, errors) {
   const starts = spec.chapters.map((c) => c.beat);
@@ -153,21 +175,31 @@ export async function writeShots({ topic, brief, id, callLLM, log = () => {}, be
     }
   };
   for (let k = 0; k < outline.chapters.length; k++) chapters[k] = await writeChapter(k);
-  let spec = mergeShots(outline, chapters, { id, longform });
+  const build = () => {
+    const sp = mergeShots(outline, chapters, { id, longform });
+    const n = autoFix(sp);
+    if (n) log(`auto-fixed ${n} mechanical key problem(s)`);
+    return sp;
+  };
+  let spec = build();
+  // keep the best attempt seen (fewest errors): a rewrite can make a chapter worse
+  let best = { spec, errors: checkShots(spec).errors };
   for (let round = 1; round <= CHAPTER_ROUNDS; round++) {
     const { errors } = checkShots(spec);
+    if (errors.length < best.errors.length) best = { spec, errors };
     log(`check round ${round}: ${errors.length ? errors.length + ' error(s)' : 'OK'}`);
     if (!errors.length) return { ok: true, spec };
     const bad = chaptersForErrors(spec, errors);
-    if (!bad.length) return { ok: false, spec, errors };
+    if (!bad.length) break;
     for (const k of bad) {
       const mine = errors.filter((m) => chaptersForErrors(spec, [m]).includes(k));
       chapters[k] = await writeChapter(k, mine.map((m) => '- ' + m).join('\n'));
     }
-    spec = mergeShots(outline, chapters, { id, longform });
+    spec = build();
   }
-  const { errors } = checkShots(spec);
-  return errors.length ? { ok: false, spec, errors } : { ok: true, spec };
+  const last = checkShots(spec).errors;
+  if (last.length < best.errors.length) best = { spec, errors: last };
+  return best.errors.length ? { ok: false, spec: best.spec, errors: best.errors } : { ok: true, spec: best.spec };
 }
 
 // ---------- CLI

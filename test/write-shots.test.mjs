@@ -45,3 +45,16 @@ test('write-shots: helpers — screen state, error → chapter mapping, chapter 
   assert.throws(() => validateChapter({ beats: S(3), keys: [] }, 4), /need exactly 4/);
   assert.equal(validateChapter({ beats: S(4), keys: [{ beat: 9, id: 'a' }, { beat: 1, id: 'b' }] }, 4).keys.length, 1);
 });
+
+test('write-shots: autoFix drops table-only actions on other objects, bad rows, unknown states and ids', async () => {
+  const { autoFix } = await import('../tech-render/write-shots.mjs');
+  const spec = mergeShots(outline, [ch1, ch2good, ch3], { id: 'x', longform: false });
+  spec.keys.push({ beat: 5, id: 'sql', focus: 1, at: 'bottom' }, { beat: 6, id: 'sql', scan: true }, { beat: 7, id: 'orders', focus: 9 }, { beat: 7, id: 'ghost', at: 'top' }, { beat: 8, id: 'count', state: 'angry', value: 5 });
+  const n = autoFix(spec);
+  assert.ok(n >= 5);
+  const sqlKeys = spec.keys.filter((k) => k.id === 'sql' && k.beat >= 5 && k.beat <= 7);
+  assert.deepEqual(sqlKeys, [{ beat: 5, id: 'sql', at: 'bottom' }], 'focus stripped, scan-only key dropped');
+  assert.ok(!spec.keys.some((k) => k.id === 'ghost'));
+  assert.ok(!spec.keys.some((k) => k.id === 'orders' && k.focus === 9));
+  assert.deepEqual(spec.keys.find((k) => k.id === 'count' && k.beat === 8), { beat: 8, id: 'count', value: 5 });
+});
