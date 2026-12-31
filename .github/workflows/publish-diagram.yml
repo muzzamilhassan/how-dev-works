@@ -36,6 +36,10 @@ on:
         description: "AI provider for the spec: auto (Gemini → Cloudflare → Groq), gemini, cloudflare or groq"
         required: false
         default: "auto"
+      style:
+        description: "Episode style for a NEW spec: blank = repo variable LONG_STYLE; shots = objects morphing in one shot; diagram = classic"
+        required: false
+        default: ""
 
 concurrency:
   group: publish-diagram
@@ -92,6 +96,8 @@ jobs:
         id: render
         env:
           INPUT_TOPIC: ${{ inputs.topic }}
+          # shots = write-shots.mjs (falls back to the diagram writer); manual runs may override
+          LONG_STYLE: ${{ inputs.style != '' && inputs.style || vars.LONG_STYLE }}
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           TECH_YT_REFRESH_TOKEN: ${{ secrets.TECH_YT_REFRESH_TOKEN }}

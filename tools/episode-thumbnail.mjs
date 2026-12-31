@@ -14,6 +14,7 @@ import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { acronymsFrom } from './episode-description.mjs';
 import { CHIP, topicCategory } from './topic-category.mjs';
+import { SLOT_BOXES } from '../tech-render/check-shots.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const RENDER_DIR = path.join(ROOT, 'tech-render');
@@ -185,8 +186,39 @@ function splitEven(words, n) {
 
 export const chipFor = (title) => CHIP[topicCategory(title)] || 'HOW DEV WORKS';
 
+// shots episode: the busiest moment in the middle of the episode (most objects on screen, the
+// corner counter not counted), a second after its keys settle; the box = those objects' slots
+export function shotsThumbPlan(spec, timeline) {
+  const fps = timeline.fps || 30;
+  const n = timeline.beats.length;
+  const place = new Map();
+  const keys = [...(spec.keys || [])].sort((a, b) => a.beat - b.beat);
+  let best = null;
+  for (let b = 0; b < n; b++) {
+    for (const k of keys.filter((x) => x.beat === b)) if (k.at !== undefined) place.set(k.id, k.at);
+    if (b < n * 0.2 || b > n * 0.8) continue;
+    const on = [...place].filter(([, at]) => at !== 'off' && at !== 'corner' && SLOT_BOXES[at]);
+    if (!best || on.length >= best.on.length) best = { beat: b, on };
+  }
+  if (!best || !best.on.length) best = { beat: Math.floor(n / 2), on: [['x', 'full']] };
+  const boxes = best.on.map(([, at]) => SLOT_BOXES[at]);
+  const x0 = Math.min(...boxes.map((q) => q.x)), y0 = Math.min(...boxes.map((q) => q.y));
+  const x1 = Math.max(...boxes.map((q) => q.x + q.w)), y1 = Math.max(...boxes.map((q) => q.y + q.h));
+  const start = Math.round((timeline.beats[best.beat].startMs / 1000) * fps);
+  const next = best.beat + 1 < n ? Math.round((timeline.beats[best.beat + 1].startMs / 1000) * fps) : start + 60;
+  return { beat: best.beat, frame: Math.min(start + 30, next - 1), box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
+}
+
 export function thumbnailPlan(spec, timeline, title) {
   const fps = timeline.fps || spec.fps || 30;
+  if (spec.kind === 'shots') {
+    const p = shotsThumbPlan(spec, timeline);
+    const head = thumbnailHeadline(title || spec.title, acronymsFrom(spec));
+    return {
+      ...p, view: p.box, lines: head.lines, accentWord: head.accentWord, accent: 'cyan', chip: chipFor(title || spec.title),
+      context: [...(spec.chapters || [])].filter((c) => c.beat <= p.beat && c.context).pop()?.context || (spec.chapters || []).find((c) => c.context)?.context || null,
+    };
+  }
   const pick = pickThumbnailBeat(spec, timeline.beats, fps);
   const head = thumbnailHeadline(title || spec.title, acronymsFrom(spec));
   return {

@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import { DiagramExplainer, type TimelineProps } from "./DiagramExplainer";
+import { ShotsExplainer, type ShotsProps } from "./ShotsExplainer";
 import { MONO, SANS } from "./fonts";
 
 // Episode thumbnail (1280x720): the episode's own diagram at its busiest moment, cropped
@@ -108,7 +109,11 @@ export const Thumbnail: React.FC<ThumbnailProps> = (props) => {
       {/* the scene, in its own 1920x1080 space, scaled so the focus box fills the middle band */}
       <div style={{ position: "absolute", left: 0, top: 0, width: 1920, height: 1080, transformOrigin: "0 0", transform: `translate(${tx}px, ${ty}px) scale(${s})` }}>
         <div style={{ position: "absolute", inset: 0, ...feather(box) }}>
-          <DiagramExplainer {...(timeline as TimelineProps)} still />
+          {(props.spec as unknown as { kind?: string })?.kind === "shots" ? (
+            <ShotsExplainer {...(timeline as unknown as ShotsProps)} still />
+          ) : (
+            <DiagramExplainer {...(timeline as TimelineProps)} still />
+          )}
         </div>
       </div>
       <div style={{ ...lineStyle(topSize), top: 26 }}>{words(top)}</div>

@@ -21,11 +21,12 @@ export type ShotsSpec = {
   keys: ShotKey[];
   tailMs?: number;
 };
-export type ShotsProps = { spec: ShotsSpec; beats: Beat[]; totalMs: number; fps: number };
+// still: a thumbnail frame — the objects only (no captions, frame marks or audio)
+export type ShotsProps = { spec: ShotsSpec; beats: Beat[]; totalMs: number; fps: number; still?: boolean };
 
 const GRID = "#e6eaf0";
 
-export const ShotsExplainer: React.FC<ShotsProps> = ({ spec, beats }) => {
+export const ShotsExplainer: React.FC<ShotsProps> = ({ spec, beats, still }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   if (!spec?.objects || !beats?.length) return <AbsoluteFill style={{ background: C.BG }} />;
@@ -59,6 +60,8 @@ export const ShotsExplainer: React.FC<ShotsProps> = ({ spec, beats }) => {
     <AbsoluteFill style={{ background: C.BG, fontFamily: SANS, overflow: "hidden" }}>
       <AbsoluteFill style={{ backgroundImage: `linear-gradient(${GRID} 1px, transparent 1px), linear-gradient(90deg, ${GRID} 1px, transparent 1px)`, backgroundSize: "64px 64px", backgroundPosition: "-1px -1px" }} />
       {resolved.map((r) => <ShotObjectView key={r.obj.id} r={r} frame={frame} />)}
+      {still ? null : (
+      <>
 
       {cur >= 0 ? (
         <div key={`h${cur}`} style={{ ...mark, top: 20, left: 40, color: C.TEXT, opacity: hs }}>
@@ -94,6 +97,8 @@ export const ShotsExplainer: React.FC<ShotsProps> = ({ spec, beats }) => {
           <Audio src={staticFile(`tts/beat-${String(bt.i).padStart(2, "0")}.mp3`)} />
         </Sequence>
       ))}
+      </>
+      )}
     </AbsoluteFill>
   );
 };

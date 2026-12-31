@@ -10,7 +10,7 @@ export type Box = { x: number; y: number; w: number; h: number };
 export const SLOTS: Record<string, Box> = {
   // the band y 66-180 belongs to "corner" (the running counter), so nothing big covers it
   full: { x: 150, y: 190, w: 1620, h: 740 },
-  top: { x: 150, y: 185, w: 1620, h: 430 },
+  top: { x: 150, y: 185, w: 1620, h: 395 },
   bottom: { x: 150, y: 640, w: 1620, h: 300 },
   left: { x: 110, y: 190, w: 820, h: 740 },
   right: { x: 990, y: 190, w: 820, h: 740 },

@@ -55,3 +55,18 @@ test('check-shots: unknown slots, ids and table-only actions on other objects ar
   assert.match(e, /id "zzz" is not an object/);
   assert.match(e, /only apply to a table/);
 });
+
+test('check-shots: its slot boxes are the engine\'s; overlaps, crowding, stillness and code aloud are caught', async () => {
+  const { SLOT_BOXES } = await import('../tech-render/check-shots.mjs');
+  assert.deepEqual(SLOT_BOXES, SLOTS);
+  const beats = Array.from({ length: 10 }, (_, i) => ({ text: `This is sentence number ${i} of the test.` }));
+  const objs = [{ id: 'a', type: 'note', text: 'A' }, { id: 'b', type: 'note', text: 'B' }];
+  const spec = { kind: 'shots', id: 'x', beats, objects: objs, keys: [{ beat: 0, id: 'a', at: 'top' }, { beat: 1, id: 'b', at: 'left' }] };
+  const e = checkShots(spec).errors.join('\n');
+  assert.match(e, /layout: "a" \(top\) and "b" \(left\) overlap from beat 1/);
+  assert.match(e, /pacing: nothing moves on screen at beats 2-5/);
+  const loud = { ...spec, beats: beats.map((b, i) => (i === 3 ? { text: 'Then it runs SELECT star FROM orders WHERE id equals four.' } : b)), keys: [{ beat: 0, id: 'a', at: 'top' }, { beat: 2, id: 'b', at: 'bottom' }, { beat: 5, id: 'a', at: 'off' }, { beat: 8, id: 'b', at: 'off' }] };
+  const e2 = checkShots(loud).errors.join('\n');
+  assert.match(e2, /beats\[3\]: no code/);
+  assert.doesNotMatch(e2, /overlap/);
+});

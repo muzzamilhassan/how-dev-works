@@ -198,7 +198,17 @@ async function main() {
     if (waveNote) wargs.push('--wave-note', waveNote);
     if (brief) wargs.push('--brief', brief);
     if (!isDemo) wargs.push('--longform');
-    const w = sh('node', wargs, { cwd: 'tech-render', stdio: 'inherit' });
+    // LONG_STYLE=shots (repo variable): the episode is written as a shots script (real objects
+    // morphing in one continuous shot, write-shots.mjs). If that writer fails, the classic diagram
+    // writer still makes the episode, so a run never ends without a video.
+    let w = { status: 1 };
+    if ((process.env.LONG_STYLE || '').trim().toLowerCase() === 'shots' && !isDemo) {
+      const sargs = ['write-shots.mjs', '--topic', topicArg];
+      if (brief) sargs.push('--brief', brief);
+      w = sh('node', sargs, { cwd: 'tech-render', stdio: 'inherit' });
+      if (w.status !== 0) log('write-shots failed — falling back to the diagram writer');
+    }
+    if (w.status !== 0) w = sh('node', wargs, { cwd: 'tech-render', stdio: 'inherit' });
     if (w.status !== 0) {
       notify('How Dev Works - GAP', 'write-spec failed for "' + topicArg + '" — check GROQ_API_KEY / GEMINI_API_KEY.');
       throw new Error('write-spec failed');
