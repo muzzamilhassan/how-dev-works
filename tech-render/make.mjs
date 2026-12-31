@@ -27,8 +27,9 @@ const spec = JSON.parse(fs.readFileSync(specFile, 'utf8'));
 // is checked by check-short.mjs; its narration starts after the 0.4 s cover frame
 const CONCEPT = spec.kind === 'concept-short' || spec.kind === 'compare-short';
 if (CONCEPT) spec.leadMs = spec.leadMs ?? 550;
-const COMPOSITION = spec.kind === 'compare-short' ? 'ComparisonShort' : CONCEPT ? 'ConceptShort' : 'DiagramExplainer';
-const CHECKER = CONCEPT ? 'check-short.mjs' : 'check-spec.mjs';
+const SHOTS = spec.kind === 'shots'; // objects morphing between keyframes (ShotsExplainer)
+const COMPOSITION = SHOTS ? 'ShotsExplainer' : spec.kind === 'compare-short' ? 'ComparisonShort' : CONCEPT ? 'ConceptShort' : 'DiagramExplainer';
+const CHECKER = SHOTS ? 'check-shots.mjs' : CONCEPT ? 'check-short.mjs' : 'check-spec.mjs';
 const AUDIO = audioSettings(spec); // music bed + SFX switch (audio.mjs) — fails fast on a bad spec.audio
 
 function run(cmd, args, opts = {}) {

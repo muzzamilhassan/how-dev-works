@@ -5,6 +5,7 @@ import { Thumbnail, type ThumbnailProps } from "../src/Thumbnail";
 import { DiagramShort, SHORT_H, SHORT_W, type ShortProps } from "../src/DiagramShort";
 import { ConceptShort, CONCEPT_H, CONCEPT_W, type ConceptProps } from "../src/ConceptShort";
 import { ComparisonShort, type CompareProps } from "../src/ComparisonShort";
+import { ShotsExplainer, type ShotsProps } from "../src/ShotsExplainer";
 
 const EMPTY: TimelineProps = {
   spec: {} as TimelineProps["spec"],
@@ -91,6 +92,23 @@ export const RemotionRoot: React.FC = () => {
         fps: 30,
         width: CONCEPT_W,
         height: CONCEPT_H,
+        props,
+      })}
+    />
+    {/* shots episode (kind "shots"): objects morphing between keyframed states, one continuous shot */}
+    <Composition
+      id="ShotsExplainer"
+      component={ShotsExplainer}
+      durationInFrames={30}
+      fps={30}
+      width={1920}
+      height={1080}
+      defaultProps={{ spec: {} as ShotsProps["spec"], beats: [], totalMs: 1000, fps: 30 }}
+      calculateMetadata={({ props }) => ({
+        durationInFrames: Math.max(Math.ceil(((props.totalMs + (props.spec.tailMs ?? 900)) / 1000) * 30), 10),
+        fps: 30,
+        width: 1920,
+        height: 1080,
         props,
       })}
     />
