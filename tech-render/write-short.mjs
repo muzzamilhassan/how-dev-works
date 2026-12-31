@@ -15,7 +15,7 @@ import { VOICE_RULES } from './voice-rules.mjs';
 import { HASHTAG, topicCategory } from '../tools/topic-category.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const SHORT_VOICE = 'en-US-BrianNeural';
+export const SHORT_VOICE = 'gemini:Charon';
 export const MAX_ROUNDS = 4;
 
 export const SHORT_RULES_TEXT = `You write ONE standalone YouTube Short (60-80 s) that explains ONE software concept from

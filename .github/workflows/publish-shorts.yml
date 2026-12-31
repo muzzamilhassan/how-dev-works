@@ -51,11 +51,17 @@ jobs:
           mkdir -p ~/.fonts && cp assets/fonts/*.ttf ~/.fonts/ && fc-cache -f >/dev/null
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
+      - name: 🐍 Python 3.12 (the voice engines' pinned wheels need it)
+        if: ${{ env.SHORT_SOURCE == 'diagram' || env.SHORT_SOURCE == 'concept' }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: 📦 Install the tech-render stack (diagram / concept sources)
         if: ${{ env.SHORT_SOURCE == 'diagram' || env.SHORT_SOURCE == 'concept' }}
         run: |
           cd tech-render && npm ci --no-audit --no-fund
-          pip install edge-tts==7.4.2   # exact pin: Microsoft breaks old clients (fixed in 7.3.0)
+          bash tts/install-voices.sh   # Gemini TTS + whisper timings, Kokoro and edge-tts fallbacks
 
       - name: 🎬 Render + repack + upload
         env:

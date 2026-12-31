@@ -61,11 +61,15 @@ jobs:
         with:
           node-version: 22
 
+      - name: 🐍 Python 3.12 (the voice engines' pinned wheels need it)
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
       - name: 📦 Install render + upload stack
         run: |
           cd tech-render && npm ci --no-audit --no-fund
-          pip install edge-tts==7.4.2   # exact pin: Microsoft breaks old clients (fixed in 7.3.0)
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          bash tts/install-voices.sh   # Gemini TTS + whisper timings, Kokoro and edge-tts fallbacks, ffmpeg
           cd ..
           npm ci --no-audit --no-fund   # exact versions from package-lock.json
           mkdir -p ~/.fonts && cp assets/fonts/*.ttf ~/.fonts/ && fc-cache -f >/dev/null
