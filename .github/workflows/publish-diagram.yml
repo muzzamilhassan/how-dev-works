@@ -130,6 +130,8 @@ jobs:
           path: |
             tech-render/out/*.mp4
             !tech-render/out/*-silent.mp4
+            tech-render/out/*-thumb.png
+            tech-render/props.json
           retention-days: 7
           if-no-files-found: warn
           compression-level: 0

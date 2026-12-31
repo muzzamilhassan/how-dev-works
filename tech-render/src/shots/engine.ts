@@ -81,6 +81,17 @@ export function resolve(
     const cur = merge(fired);
     const prev = merge(fired.slice(0, -1));
     const last = fired[fired.length - 1];
+    // a lifted / split row goes back as soon as the table does something else (moves, scans,
+    // focuses, streams) without lifting again — it never lingers into later scenes
+    const resets = (k: ShotKey) => k.lift === undefined && k.split === undefined && (k.at !== undefined || k.scan || k.stream || k.focus !== undefined);
+    const clearAfter = (list: ShotKey[], m: Record<string, unknown>) => {
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i].lift !== undefined || list[i].split !== undefined) break;
+        if (resets(list[i])) { m.lift = null; m.split = false; break; }
+      }
+    };
+    clearAfter(fired, cur);
+    clearAfter(fired.slice(0, -1), prev);
     // one-off actions play only on the key that asks for them, never carried to later keys
     for (const t of TRANSIENT) {
       cur[t] = last[t] === true;

@@ -70,3 +70,14 @@ test('check-shots: its slot boxes are the engine\'s; overlaps, crowding, stillne
   assert.match(e2, /beats\[3\]: no code/);
   assert.doesNotMatch(e2, /overlap/);
 });
+
+test('shots: a lifted row goes back when the table later moves, scans or focuses', () => {
+  const objs = [{ id: 't', type: 'table', columns: ['a'], rows: [['1'], ['2']] }];
+  const ks = [{ beat: 0, id: 't', at: 'full' }, { beat: 1, id: 't', lift: 1 }, { beat: 2, id: 't', split: true }, { beat: 3, id: 't', at: 'top' }];
+  const r = (f) => resolve(objs, ks, f, (k) => k.beat * 100, () => 100)[0];
+  assert.equal(r(250).cur.lift, 1);
+  assert.equal(r(250).cur.split, true);
+  assert.equal(r(350).cur.lift, null, 'moving the table puts the row back');
+  assert.equal(r(350).cur.split, false);
+  assert.equal(r(350).prev.lift, 1, 'the previous state still has it, so it animates back');
+});

@@ -84,7 +84,11 @@ const Table: React.FC<{ r: Resolved }> = ({ r }) => {
       {/* the lifted row: one strip, then its cells with labels */}
       {lift !== null && liftP > 0 ? (() => {
         const n = Math.min(3, cols.length), gap = 60 * splitP;
-        const cw = colW.slice(0, n).map((x) => x + 60);
+        // the cells always fit inside the table (narrow tables shrink them)
+        const raw = colW.slice(0, n).map((x) => x + 60);
+        const room = w * 0.94 - gap * (n - 1);
+        const k0 = Math.min(1, room / raw.reduce((a, b) => a + b, 0));
+        const cw = raw.map((x) => x * k0);
         const total = cw.reduce((a, b) => a + b, 0) + gap * (n - 1);
         const y = lerp(TBL.head + lift * TBL.row, h / 2 - 48, liftP);
         let x = (w - total) / 2;
@@ -246,7 +250,8 @@ export function natural(o: Obj): { w: number; h: number } {
 export const ShotObjectView: React.FC<{ r: Resolved; frame: number }> = ({ r, frame }) => {
   if (!r.visible) return null;
   const n = natural(r.obj);
-  const f = fit(r.box, n.w, n.h, r.obj.type === "counter" ? 1 : 1.25);
+  // tables may grow to fill their slot (a 5-row table should fill the screen, like a real view)
+  const f = fit(r.box, n.w, n.h, r.obj.type === "counter" ? 1 : r.obj.type === "table" ? 1.8 : 1.35);
   const enter = r.prev.at === undefined ? r.p : 1;
   const body =
     r.obj.type === "table" ? <Table r={r} /> :
