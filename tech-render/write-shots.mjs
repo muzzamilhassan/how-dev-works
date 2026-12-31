@@ -11,7 +11,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { checkShots, SHOT_SLOTS, SHOT_TYPES, MAX_ON_SCREEN, MAX_STILL } from './check-shots.mjs';
+import { checkShots, SHOT_SLOTS, SHOT_TYPES, MAX_ON_SCREEN, MAX_STILL, SLOT_BOXES } from './check-shots.mjs';
 import { VOICE_RULES } from './voice-rules.mjs';
 import { UNIVERSE_PROMPT } from './universe.mjs';
 import { callShortLLM, parseLoose, slugify } from './write-short.mjs';
@@ -141,6 +141,24 @@ export function autoFix(spec) {
     if (!acts.length) { fixed++; return false; }
     return true;
   });
+  // an object whose first key forgets to place it: give it the first slot that is free (overlaps
+  // nothing on screen) at that beat — a phone prefers a tall slot
+  const ov = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 8 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 8;
+  const sorted = [...spec.keys].sort((a, b) => a.beat - b.beat || (a.atWord ?? 0) - (b.atWord ?? 0));
+  const placed = new Set();
+  const where = new Map();
+  for (const k of sorted) {
+    if (!placed.has(k.id) && k.at === undefined) {
+      const o = byId.get(k.id);
+      const order = o.type === 'counter' ? ['corner'] : o.type === 'phone' ? ['left', 'right', 'center'] :
+        ['right', 'left', 'bottom', 'top', 'bottom-right', 'bottom-left', 'top-right', 'top-left', 'center', 'full'];
+      const busy = [...where].filter(([id, at]) => id !== k.id && at !== 'off').map(([, at]) => SLOT_BOXES[at]).filter(Boolean);
+      const free = order.find((s) => !busy.some((b) => ov(SLOT_BOXES[s], b)));
+      if (free) { k.at = free; fixed++; }
+    }
+    if (k.at !== undefined) where.set(k.id, k.at);
+    placed.add(k.id);
+  }
   return fixed;
 }
 

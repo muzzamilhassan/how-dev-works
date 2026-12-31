@@ -8,6 +8,7 @@
 // CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID, GROQ_API_KEY — tried in that order. A Short
 // is ~3k tokens, so this client skips write-spec.mjs's long-episode workarounds.
 import fs from 'fs';
+import https from 'https';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { checkShort, SHORT_RULES as R, SHORT_ICONS, COMPARE_RULES as CR } from './check-short.mjs';
@@ -204,6 +205,23 @@ export async function writeShort({ topic, brief, id, kind = 'concept', callLLM, 
 }
 
 // ---------- providers (Gemini → Cloudflare → Groq)
+// Node's fetch gives up when response headers take over 300 s, and Gemini thinking through a big
+// script can take longer ("fetch failed" in run 53019054862) — plain https with a 12-minute limit,
+// like write-spec.mjs. Tests that mock globalThis.fetch (fetch.mock) keep using it.
+function longPost(url, headers, body, timeoutMs = 12 * 60 * 1000) {
+  if (globalThis.fetch?.mock) return globalThis.fetch(url, { method: 'POST', headers, body });
+  return new Promise((resolve, reject) => {
+    const req = https.request(url, { method: 'POST', headers: { ...headers, 'Content-Length': Buffer.byteLength(body) } }, (res) => {
+      let data = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => { data += c; });
+      res.on('end', () => resolve({ ok: res.statusCode >= 200 && res.statusCode < 300, status: res.statusCode, text: async () => data, json: async () => JSON.parse(data) }));
+    });
+    req.setTimeout(timeoutMs, () => req.destroy(new Error('no reply after ' + timeoutMs / 60000 + ' min')));
+    req.on('error', reject);
+    req.end(body);
+  });
+}
 const env = (k) => (process.env[k] || '').trim();
 async function gemini(messages) {
   const models = env('GEMINI_MODEL') ? [env('GEMINI_MODEL')] : ['gemini-flash-latest', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'];
@@ -215,9 +233,8 @@ async function gemini(messages) {
   });
   let last;
   for (const model of models) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env('GEMINI_API_KEY') }, body,
-    });
+    const r = await longPost(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      { 'Content-Type': 'application/json', 'x-goog-api-key': env('GEMINI_API_KEY') }, body);
     if (r.ok) return (await r.json()).candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text).join('') || '';
     last = new Error(`gemini ${model} ${r.status}: ${(await r.text()).slice(0, 200)}`);
   }

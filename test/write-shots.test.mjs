@@ -58,3 +58,16 @@ test('write-shots: autoFix drops table-only actions on other objects, bad rows, 
   assert.ok(!spec.keys.some((k) => k.id === 'orders' && k.focus === 9));
   assert.deepEqual(spec.keys.find((k) => k.id === 'count' && k.beat === 8), { beat: 8, id: 'count', value: 5 });
 });
+
+test('write-shots: autoFix places an object whose first key forgot "at" in a free slot', async () => {
+  const { autoFix } = await import('../tech-render/write-shots.mjs');
+  const { checkShots } = await import('../tech-render/check-shots.mjs');
+  const spec = mergeShots(outline, [ch1, ch2good, ch3], { id: 'x', longform: false });
+  spec.objects.push({ id: 'db', type: 'server', label: 'PostgreSQL' });
+  // beat 8: sql has just left the bottom (word 0), orders still at the top → the bottom is free
+  spec.keys.push({ beat: 8, atWord: 3, id: 'db', state: 'busy' }, { beat: 9, id: 'db', at: 'off' });
+  autoFix(spec);
+  const first = spec.keys.find((k) => k.id === 'db');
+  assert.equal(first.at, 'bottom', 'the first free slot clear of orders@top');
+  assert.ok(!checkShots(spec).errors.some((e) => /first key of "db"/.test(e)));
+});
