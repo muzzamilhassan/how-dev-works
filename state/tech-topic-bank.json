@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T07:19:50.090Z",
+  "updated": "2026-12-31T07:24:37.833Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
     {
@@ -267,6 +267,18 @@
       ],
       "score": 14,
       "addedAt": "2026-12-27",
+      "status": "new"
+    },
+    {
+      "id": "FSygXZnd3",
+      "title": "Rust Day 3: Variables extended",
+      "url": "https://dev.to/necoz/rust-day-3-variables-extended-5bmi",
+      "source": "DEV",
+      "tags": [
+        "rust"
+      ],
+      "score": 12,
+      "addedAt": "2026-12-31",
       "status": "new"
     },
     {
