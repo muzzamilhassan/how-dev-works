@@ -1,0 +1,34 @@
+name: Gemini voice samples
+
+# Read-only: asks Gemini TTS for short samples of a few prebuilt voices (two per request, to
+# spare the small free daily quota) and keeps them as a downloadable artifact for 7 days.
+# Changes nothing in the repo or on YouTube.
+
+on:
+  workflow_dispatch:
+    inputs:
+      voices:
+        description: "Comma-separated Gemini voices (an even number uses fewer requests)"
+        required: false
+        default: "Charon,Sadaltager,Iapetus,Achird,Algieba,Rasalgethi,Sulafat,Kore"
+
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Generate samples
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IN_VOICES: ${{ inputs.voices }}   # env, never spliced into the script text
+        run: cd tech-render && node tts/gemini-voices.mjs "$IN_VOICES" out/gemini-voices
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gemini-voices
+          path: tech-render/out/gemini-voices/*.wav
+          retention-days: 7
+          if-no-files-found: warn
