@@ -225,11 +225,13 @@ def _quiet(rms):
     return max(loud * 0.04, 60.0)          # below this a frame is silence (breath and tails are above)
 
 
-def beat_cuts(pcm, spans, nwords=None, start=0.0, sure=None):
+def beat_cuts(pcm, spans, nwords=None, start=0.0, sure=None, edges=None):
     """spans: per beat (first word start, last word end) in seconds, from whisper; nwords: words
     per beat (for the clip-length check); start: where the narration begins (after a leaked
     instruction); sure: per boundary, True when whisper clearly heard the words on both sides
     (then its estimate is trusted: a pause inside a sentence, e.g. after a colon, is not taken).
+    edges: per beat (end of its last word, start of its first word) where whisper heard them, else
+    None — a cut never falls before a heard last word ends or after a heard first word starts.
     Returns per beat (clip start, clip end) in seconds."""
     rms = _rms(pcm)
     thr = _quiet(rms)
@@ -265,8 +267,20 @@ def beat_cuts(pcm, spans, nwords=None, start=0.0, sure=None):
         return 1.5 * abs(math.log(d / exp[j])) if exp else 0.0
     bounds = []
     if n > 1:
-        cand = [[r for r in allruns if abs(centre(r) - ests[i]) <= 8.0] or
-                [(f(ests[i]), 1)] for i in range(n - 1)]
+        # where whisper clearly heard both sides, the cut MUST fall between them (a preference was
+        # not enough: the clip-length fit once pulled a cut into the sentence before — run of Jan 1
+        # 2027, sentences 2-9 shifted by one); elsewhere, pauses up to 8 s from the estimate
+        def window(i):
+            if sure and sure[i]:
+                lo_t, hi_t = spans[i][1] - 0.15, spans[i + 1][0] + 0.15
+                # inside this window short gaps count too (a breath splits the real pause in two)
+                inside = [r for r in runs(f(lo_t), f(hi_t)) if r[1] * HOP_S >= 0.05 and lo_t <= centre(r) <= hi_t]
+                # the LAST gap before the next sentence: the previous one keeps its whole ending
+                if inside: return [max(inside, key=centre)]
+                k0, k1 = f(lo_t), f(hi_t)
+                return [(k0 + int(min(range(max(1, k1 - k0 + 1)), key=lambda j: rms[min(len(rms) - 1, k0 + j)])), 1)]
+            return [r for r in allruns if abs(centre(r) - ests[i]) <= 8.0] or [(f(ests[i]), 1)]
+        cand = [window(i) for i in range(n - 1)]
         cost = [[own(0, r) + fit(0, centre(r) - start) for r in cand[0]]]
         back = [[-1] * len(cand[0])]
         for i in range(1, n - 1):
@@ -283,6 +297,20 @@ def beat_cuts(pcm, spans, nwords=None, start=0.0, sure=None):
         for i in range(n - 2, -1, -1):
             bounds.append(centre(cand[i][k])); k = back[i][k]
         bounds.reverse()
+    # safety: never cut a heard word off its sentence — move the cut to the first pause after the last
+    # word (or the last pause before the next sentence's first word); runs of Jan 1 2027 lost
+    # "forwarding" and "dead" to the next clip
+    if edges:
+        small = runs(0, len(rms) - 1)
+        for i in range(len(bounds)):
+            le = edges[i][0] if edges[i] else None
+            fs = edges[i + 1][1] if i + 1 < len(edges) and edges[i + 1] else None
+            if le is not None and bounds[i] < le - 0.02:
+                after = [r for r in small if r[0] * HOP_S >= le - 0.03 and r[1] * HOP_S >= 0.03 and (fs is None or (r[0] + r[1] / 2) * HOP_S <= fs + 0.05)]
+                if after: bounds[i] = centre(min(after, key=lambda r: r[0]))
+            if fs is not None and bounds[i] > fs + 0.02:
+                before = [r for r in small if (r[0] + r[1]) * HOP_S <= fs + 0.03 and r[1] * HOP_S >= 0.03 and (le is None or (r[0] + r[1] / 2) * HOP_S >= le - 0.05)]
+                if before: bounds[i] = centre(max(before, key=lambda r: r[0]))
     # the chunk's last sentence ends where its last stretch of speech ends: a short blip after it
     # (a breath, a click) is dropped. Speech = loud stretches, gaps under 60 ms bridged, >= 0.35 s.
     segs, st, quiet = [], None, 0
@@ -405,7 +433,9 @@ def cut_chunk(pcm, chunk, work, log=print, ci=0, model='gemini', strict=False):
     start = leak_end(pcm, heard)
     if start:
         log('gemini chunk %d: the style instruction was read aloud — the narration starts at %.1f s' % (ci + 1, start))
-    cuts = beat_cuts(pcm, [(a, e) for a, e, _ in spans], [len(b['text'].split()) for b in chunk], start, sure)
+    edges = [((times[sp[2][-1]][1] if ok[sp[2][-1]] else None), (times[sp[2][0]][0] if ok[sp[2][0]] else None)) for sp in spans]
+    cuts = beat_cuts(pcm, [(a, e) for a, e, _ in spans], [len(b['text'].split()) for b in chunk], start, sure, edges)
+    cuts = listen_fix(pcm, chunk, cuts, log, ci)
     rs = []
     for bi, b in enumerate(chunk):
         s0, e0 = cuts[bi]
@@ -423,6 +453,65 @@ def cut_chunk(pcm, chunk, work, log=print, ci=0, model='gemini', strict=False):
         log('tts ok beat %d (%d ms, %d words, gemini)' % (b['i'], end, len(ws)))
         rs.append({'i': b['i'], 'ms': end, 'words': ws})
     return rs
+
+
+def _hear(pcm):
+    """Words whisper hears in a short piece of 24 kHz audio (normalised)."""
+    import numpy as np
+    if not transcribe.__defaults__[0]:                     # the model list transcribe() caches
+        from faster_whisper import WhisperModel
+        transcribe.__defaults__[0].append(WhisperModel(os.environ.get('WHISPER_MODEL', 'base.en'), device='cpu', compute_type='int8'))
+    x = np.frombuffer(pcm[:len(pcm) // 2 * 2], dtype=np.int16).astype(np.float32) / 32768.0
+    if len(x) < 2400:
+        return []
+    y = np.interp(np.arange(0, len(x), 1.5), np.arange(len(x)), x).astype(np.float32)   # 24 kHz -> 16 kHz
+    segs, _ = transcribe.__defaults__[0][0].transcribe(y, language='en', beam_size=1, vad_filter=False)
+    return [norm(w) for sg in segs for w in sg.text.split() if norm(w)]
+
+
+def listen_fix(pcm, chunk, cuts, log=print, ci=0, probe=1.3):
+    """Listen to every boundary: if the next clip starts with the previous sentence's last word (or
+    a clip ends with the next sentence's first word), move the cut to the next (previous) pause.
+    Whisper's chunk timings can be ~0.5 s off; this checks the real audio."""
+    rms = _rms(pcm)
+    thr = _quiet(rms)
+    total = len(pcm) / 2 / RATE
+    B = lambda t: int(max(0, min(len(pcm) // 2, round(t * RATE)))) * 2
+    def gaps(a, b):   # quiet stretches (>= 50 ms) between a and b seconds: their centres
+        out, st = [], None
+        for k in range(int(a / HOP_S), min(len(rms), int(b / HOP_S) + 1)):
+            q = rms[k] < thr
+            if q and st is None: st = k
+            if not q and st is not None:
+                if (k - st) * HOP_S >= 0.05: out.append((st + k) / 2 * HOP_S)
+                st = None
+        return out
+    same = lambda a, b: a == b or (len(a) >= 4 and len(b) >= 4 and (a.startswith(b[:4]) or b.startswith(a[:4])))
+    moved = 0
+    for i in range(len(cuts) - 1):
+        last = norm(chunk[i]['text'].split()[-1]); first = norm(chunk[i + 1]['text'].split()[0])
+        if last == first:
+            continue
+        for _ in range(3):
+            t = cuts[i + 1][0]
+            head = _hear(pcm[B(t):B(min(total, t + probe))])
+            if head and same(head[0], last) and not same(head[0], first):
+                nxt = [g for g in gaps(t + 0.08, min(total, t + 2.0))]
+                if not nxt: break
+                t2 = nxt[0]
+                cuts[i] = (cuts[i][0], max(cuts[i][0] + 0.1, t2)); cuts[i + 1] = (t2, max(t2 + 0.1, cuts[i + 1][1])); moved += 1
+                continue
+            tail = _hear(pcm[B(max(0.0, cuts[i][1] - probe)):B(cuts[i][1])])
+            if tail and same(tail[-1], first) and not same(tail[-1], last):
+                prv = [g for g in gaps(max(0.0, cuts[i][1] - 2.0), cuts[i][1] - 0.08)]
+                if not prv: break
+                t2 = prv[-1]
+                cuts[i] = (cuts[i][0], max(cuts[i][0] + 0.1, t2)); cuts[i + 1] = (min(t2, cuts[i + 1][0]), cuts[i + 1][1]); moved += 1
+                continue
+            break
+    if moved:
+        log('gemini chunk %d: listening moved %d cut(s) to the right pause' % (ci + 1, moved))
+    return cuts
 
 
 def chunk_path(work, ci, text=''):
@@ -446,14 +535,21 @@ def narrate(beats, voice, work, log=print):
     chunks = chunk_beats(beats)
     log('gemini: %d beats in %d request(s), voice %s' % (len(beats), len(chunks), voice))
     for ci, chunk in enumerate(chunks):
-        if ci:
+        if ci and not os.path.exists(chunk_path(work, ci, chunk_text(chunk))):
             time.sleep(PAUSE_S)
         rs += voice_chunk(chunk, voice, key, work, log, ci)
     return rs
 
 
-def voice_chunk(chunk, voice, key, work, log, ci):
-    """One request; if Gemini skipped words, one more (then accept it with a warning)."""
+def voice_chunk(chunk, voice, key, work, log, ci, reuse=True):
+    """One request; if Gemini skipped words, one more (then accept it with a warning).
+    Work in parts: audio already saved for this exact text is reused (no request)."""
+    saved = chunk_path(work, ci, chunk_text(chunk))
+    if reuse and os.environ.get('GEMINI_FRESH') != '1' and os.path.exists(saved) and os.path.getsize(saved) > 1000:
+        with wave.open(saved, 'rb') as w:
+            pcm = w.readframes(w.getnframes())
+        log('gemini chunk %d: reusing saved audio (no request)' % (ci + 1))
+        return cut_chunk(pcm, chunk, work, log, ci, 'saved')
     for attempt in (1, 2):
         pcm, model = synth(chunk_text(chunk), voice, key, log)
         write_wav(chunk_path(work, ci, chunk_text(chunk)), pcm)   # kept: recut() re-cuts without new requests
@@ -489,7 +585,7 @@ if __name__ == '__main__':
         beats = json.load(open(os.path.join(here, 'tts-input.json'), encoding='utf-8'))
         ci = int(sys.argv[3]) - 1
         voice_chunk(chunk_beats(beats)[ci], sys.argv[4] if len(sys.argv) > 4 else 'Charon',
-                    (os.environ.get('GEMINI_API_KEY') or '').strip(), sys.argv[2], print, ci)
+                    (os.environ.get('GEMINI_API_KEY') or '').strip(), sys.argv[2], print, ci, reuse=False)
         rs = recut(beats, sys.argv[2])
         json.dump(rs, open(os.path.join(sys.argv[2], 'tts-durations.json'), 'w', encoding='utf-8'), ensure_ascii=False)
         print('redo: chunk %d voiced again; tts-durations.json written (%d beats)' % (ci + 1, len(rs)))

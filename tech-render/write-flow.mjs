@@ -521,10 +521,24 @@ export function patient(callLLM, log = () => {}, waitMs = 40000) {
   };
 }
 
-export async function writeFlow({ topic, brief, id, callLLM: rawLLM, log = () => {}, beatTarget = BEAT_TARGET, longform = true, waitMs }) {
+// checkpoints (work in parts): the outline and each finished concept are saved to
+// out/checkpoints/<id>.json as soon as they exist, so a lost connection or a crash costs only the
+// request in flight — a rerun with the same id + topic continues from there
+const CKPT_DIR = path.join(HERE, 'out', 'checkpoints');
+export function loadCheckpoint(id, topic, dir = CKPT_DIR) {
+  try { const c = JSON.parse(fs.readFileSync(path.join(dir, id + '.json'), 'utf8')); return c.topic === topic ? c : null; } catch { return null; }
+}
+export function saveCheckpoint(id, data, dir = CKPT_DIR) {
+  try { fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, id + '.json.tmp'), JSON.stringify(data)); fs.renameSync(path.join(dir, id + '.json.tmp'), path.join(dir, id + '.json')); } catch { /* best effort */ }
+}
+
+export async function writeFlow({ topic, brief, id, callLLM: rawLLM, log = () => {}, beatTarget = BEAT_TARGET, longform = true, waitMs, checkpoints = false }) {
   const callLLM = patient(rawLLM, log, waitMs);
+  const ck = checkpoints ? loadCheckpoint(id, topic) : null;
+  const save = (outline, concepts) => { if (checkpoints) saveCheckpoint(id, { topic, outline, concepts }); };
   // the outline gets 3 tries: a reply can be broken JSON or a whole script instead of an outline
-  let outline = null, lessons = '';
+  let outline = ck?.outline ? validateOutline(ck.outline) : null, lessons = '';
+  if (outline) log(`resuming from checkpoint: outline + ${(ck.concepts || []).filter(Boolean).length} concept(s) already written`);
   for (let attempt = 1; attempt <= 3 && !outline; attempt++) {
     try {
       outline = validateOutline(parseLoose(await callLLM(buildOutlineMessages({ topic, brief, beatTarget, lessons }))));
@@ -535,7 +549,8 @@ export async function writeFlow({ topic, brief, id, callLLM: rawLLM, log = () =>
     }
   }
   log(`outline: "${outline.title}" — ${outline.concepts.length} concepts: ${outline.concepts.map((c) => c.title + ' ' + c.beats).join(' · ')}`);
-  const concepts = [];
+  const concepts = ck?.concepts ? [...ck.concepts] : [];
+  save(outline, concepts);
   const writeConcept = async (k, lessons) => {
     const prevTail = k > 0 && concepts[k - 1] ? concepts[k - 1].beats.at(-1) : '';
     const prevKeys = concepts.slice(0, k).flatMap((c) => (c?.keys || []).map((x) => x.t)).join(', ');
@@ -551,7 +566,9 @@ export async function writeFlow({ topic, brief, id, callLLM: rawLLM, log = () =>
     }
   };
   for (let k = 0; k < outline.concepts.length; k++) {
+    if (concepts[k]) { log(`concept ${k + 1}/${outline.concepts.length} from checkpoint`); continue; }
     concepts[k] = await writeConcept(k);
+    save(outline, concepts);
     log(`concept ${k + 1}/${outline.concepts.length} "${outline.concepts[k].title}": ${concepts[k].beats.length} sentences, ${concepts[k].scenes.length} scenes, ${concepts[k].scenes.reduce((n, s) => n + s.cues.length, 0)} cues`);
   }
   const build = () => {
@@ -611,7 +628,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log('WROTE ' + rel);
     process.exit(0);
   }
-  const res = await writeFlow({ topic, brief: arg('brief'), id, callLLM: (m) => callShortLLM(m, log), log });
+  const res = await writeFlow({ topic, brief: arg('brief'), id, callLLM: (m) => callShortLLM(m, log), log, checkpoints: true });
   if (!res.ok) { log('FAILED:\n- ' + (res.errors || []).slice(0, 12).join('\n- ')); process.exit(1); }
   const rel = (arg('out') || `specs/${id}.json`).replace(/\\/g, '/');
   fs.writeFileSync(path.join(HERE, rel), JSON.stringify(res.spec, null, 2) + '\n');

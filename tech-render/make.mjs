@@ -8,6 +8,7 @@
 // dev machine (or a shared runner) can spare; silent jpeg render at low concurrency
 // is the proven-robust path, and the narration mix is trivially exact with adelay.
 import fs from 'fs';
+import crypto from 'crypto';
 import path from 'path';
 import { spawnSync } from 'child_process';
 import {
@@ -85,11 +86,45 @@ const jpegQ = process.env.JPEG_QUALITY || '95';
 const crf = process.env.CRF || '17';
 const silent = `out/${spec.id}-silent.mp4`;
 fs.mkdirSync('out', { recursive: true });
-if (!AUDIO_ONLY) run('npx', [
-  'remotion', 'render', 'remotion/index.ts', COMPOSITION, silent,
-  '--props=props.json', `--port=${port}`, `--concurrency=${conc}`, '--image-format=jpeg', '--muted',
-  `--jpeg-quality=${jpegQ}`, `--crf=${crf}`,
-]);
+// Rendered in PARTS (PART_FRAMES, default 60 s each) saved under out/<id>-parts/: a crash, a lost
+// connection or a cancelled run loses only the part in progress, and a rerun skips the finished
+// parts. A part is written under a temporary name and renamed when complete. The parts are kept
+// only while props + settings are the same (a hash in the folder); then they are joined (no
+// re-encode) into the silent video. PART_FRAMES=0 renders in one go.
+if (!AUDIO_ONLY) {
+  const fpsR = spec.fps || 30;
+  const tailMs = spec.tailMs ?? (spec.kind === 'flow' ? 1500 : spec.kind === 'flow-short' ? 1200 : 900);
+  const totalF = Math.max(Math.ceil(((t + tailMs) / 1000) * fpsR), 10);
+  const partF = Number(process.env.PART_FRAMES ?? 1800);
+  const renderArgs = (out, frames) => ['remotion', 'render', 'remotion/index.ts', COMPOSITION, out,
+    '--props=props.json', `--port=${port}`, `--concurrency=${conc}`, '--image-format=jpeg', '--muted',
+    `--jpeg-quality=${jpegQ}`, `--crf=${crf}`, ...(frames ? [`--frames=${frames}`] : [])];
+  if (!(partF > 0) || totalF <= partF * 1.5) {
+    run('npx', renderArgs(silent));
+  } else {
+    const dir = `out/${spec.id}-parts`;
+    const hash = crypto.createHash('sha1').update(fs.readFileSync('props.json')).update([COMPOSITION, crf, jpegQ, partF, totalF].join('|')).digest('hex').slice(0, 16);
+    const stamp = path.join(dir, 'HASH');
+    if (fs.existsSync(dir) && (!fs.existsSync(stamp) || fs.readFileSync(stamp, 'utf8').trim() !== hash)) fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(stamp, hash);
+    const parts = [];
+    for (let a = 0, k = 0; a < totalF; a += partF, k++) {
+      const b = Math.min(totalF - 1, a + partF - 1);
+      const file = path.join(dir, `part-${String(k).padStart(3, '0')}.mp4`);
+      parts.push(file);
+      if (fs.existsSync(file) && fs.statSync(file).size > 0) { console.log(`[make] part ${k + 1}/${Math.ceil(totalF / partF)} (frames ${a}-${b}) already rendered — skipped`); continue; }
+      console.log(`[make] part ${k + 1}/${Math.ceil(totalF / partF)}: frames ${a}-${b}`);
+      const tmp = path.join(dir, `part-${String(k).padStart(3, '0')}.tmp.mp4`);
+      run('npx', renderArgs(tmp, `${a}-${b}`));
+      fs.renameSync(tmp, file);
+    }
+    const list = path.join(dir, 'list.txt');
+    fs.writeFileSync(list, parts.map((f) => `file '${path.resolve(f).replace(/\\/g, '/')}'`).join('\n') + '\n');
+    run('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-c', 'copy', silent]);
+    console.log(`[make] joined ${parts.length} parts → ${silent}`);
+  }
+}
 
 // 6. premix narration at exact beat offsets, then mux.
 // Filtergraph passes through a script FILE (never argv): on Windows shell:true

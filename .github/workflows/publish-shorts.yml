@@ -2,9 +2,10 @@ name: Publish Short (render → vertical → YouTube)
 
 on:
   schedule:
-    # Wed/Sat 15:00 UTC (11:00 ET) — the morning after each Tue/Fri 23:30 long goes public.
-    # The diagram source cuts one Short per public episode, so a third weekly slot would only GAP.
-    - cron: '0 15 * * 3,6'
+    # one Short EVERY day at 15:00 UTC (20:00 Pakistan, 10:00 ET) — owner's order Jan 1 2027; Shorts
+    # upload private and go public SHORT_REVIEW_HOURS later. The concept source refills its idea
+    # list (refill-short-ideas.mjs) so a daily slot never runs dry.
+    - cron: '0 15 * * *'
   workflow_dispatch:
     inputs:
       topic:
@@ -66,6 +67,19 @@ jobs:
           cd tech-render && npm ci --no-audit --no-fund
           bash tts/install-voices.sh   # Gemini TTS + whisper timings, Kokoro and edge-tts fallbacks
 
+      # work in parts (Jan 2027): the writer's checkpoints, saved Gemini audio and finished render
+      # parts from an earlier attempt come back, so a retry continues instead of starting over
+      - name: ♻️ Restore saved parts from earlier attempts
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            tech-render/out/checkpoints
+            tech-render/out/gemini-chunks
+            tech-render/out/*-parts
+          key: flow-short-parts-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            flow-short-parts-
+
       - name: 🎬 Render + repack + upload
         env:
           GH_TOKEN: ${{ secrets.SECRET_WRITER_PAT }}
@@ -88,6 +102,16 @@ jobs:
 
       # a test diagram Short never reaches YouTube — keep it on the run (Summary → Artifacts)
       # so it can be watched before flipping SHORT_SOURCE
+      - name: 💽 Save parts for a retry (also when this run failed)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            tech-render/out/checkpoints
+            tech-render/out/gemini-chunks
+            tech-render/out/*-parts
+          key: flow-short-parts-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: 📼 Keep the test Short (diagram / concept source, 7 days)
         if: ${{ success() && inputs.test == 'true' && (env.SHORT_SOURCE == 'diagram' || env.SHORT_SOURCE == 'concept') }}
         uses: actions/upload-artifact@v7

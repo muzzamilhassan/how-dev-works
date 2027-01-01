@@ -248,6 +248,12 @@ const IDEAS_FILE = path.join(DIAGRAM_DIR, 'shorts', 'ideas.json');
 
 async function mainConcept(isTest, topicArg) {
   const shorts = loadJson(SHORTS_FILE, { uploads: [] });
+  // one Short a day: keep the idea list stocked (refill-short-ideas adds 20 when fewer than 10 are left)
+  if (!isTest) {
+    const rf = spawnSync('node', ['refill-short-ideas.mjs', '--min', '10', '--count', '20'], { cwd: DIAGRAM_DIR, encoding: 'utf8', timeout: 5 * 60 * 1000, env: process.env });
+    const m = /REFILL \+(\d+)/.exec(rf.stdout || '');
+    log(m ? (Number(m[1]) ? 'ideas refilled: +' + m[1] : 'ideas stocked') : 'WARN idea refill failed (continuing): ' + String(rf.stderr || rf.stdout || '').slice(-160));
+  }
   const ideasDoc = loadJson(IDEAS_FILE, { ideas: [] });
   const idea = pickConceptIdea(ideasDoc.ideas, shorts.uploads, topicArg);
   if (!idea) {

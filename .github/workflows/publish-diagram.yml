@@ -92,6 +92,19 @@ jobs:
           REDDIT_PASSWORD: ${{ secrets.REDDIT_PASSWORD }}
         run: node tools/trend-radar.mjs || echo "::warning::trend radar failed — proceeding with existing bank"
 
+      # work in parts (Jan 2027): the writer's checkpoints, saved Gemini audio and finished render
+      # parts from an earlier attempt come back, so a retry continues instead of starting over
+      - name: ♻️ Restore saved parts from earlier attempts
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            tech-render/out/checkpoints
+            tech-render/out/gemini-chunks
+            tech-render/out/*-parts
+          key: flow-long-parts-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            flow-long-parts-
+
       - name: 🎬 Render + upload
         id: render
         env:
@@ -122,6 +135,16 @@ jobs:
 
       # a test/demo render never reaches YouTube — keep the finished video on the run
       # (Summary → Artifacts) so it can be watched before anything goes public
+      - name: 💽 Save parts for a retry (also when this run failed)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            tech-render/out/checkpoints
+            tech-render/out/gemini-chunks
+            tech-render/out/*-parts
+          key: flow-long-parts-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: 📼 Keep the test render (downloadable for 7 days)
         if: ${{ success() && (inputs.test == 'true' || inputs.demo == 'true') }}
         uses: actions/upload-artifact@v7
