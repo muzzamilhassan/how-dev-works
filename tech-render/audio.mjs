@@ -48,10 +48,22 @@ export function audioSettings(spec) {
 // beats[].startMs, which captions, animation and the SFX timeline all read.
 export const PACING = { normalMs: 300, exitMs: 400, landMs: 500, chapterMs: 800 };
 
+// flow episodes breathe with the picture: connected sentences inside one scene follow closely, a new
+// scene gets a beat to land, a new concept a real pause (a fixed gap everywhere sounds mechanical)
+export const FLOW_PACING = { flow: { withinMs: 180, sceneMs: 550, conceptMs: 800, askMs: 500 }, 'flow-short': { withinMs: 140, sceneMs: 350, conceptMs: 450, askMs: 400 } };
+
 export function beatGapMs(spec, i, P = PACING) {
   const normal = spec.gapMs ?? P.normalMs;
   const n = spec.beats?.length ?? 0;
   if (i >= n - 1) return normal;
+  const FP = FLOW_PACING[spec.kind];
+  if (FP && Array.isArray(spec.concepts)) {
+    const next = i + 1;
+    if (spec.concepts.some((c) => c.b === next)) return FP.conceptMs;
+    if (spec.concepts.some((c) => (c.scenes ?? []).some((s) => s.b === next))) return FP.sceneMs;
+    if (/\?["'\u201D\u2019)\]]*$/.test(String(spec.beats[i]?.text ?? '').trim())) return FP.askMs;
+    return FP.withinMs;
+  }
   const next = i + 1;
   if ((spec.chapters ?? []).some((c) => c.beat === next && next > 0)) return Math.max(normal, P.chapterMs);
   const exits = ['panels', 'edges', 'statuses', 'counters', 'compares']

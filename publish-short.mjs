@@ -147,12 +147,18 @@ async function uploadYouTube(videoFile, topic, meta) {
         tags,
         categoryId: '27'
       },
-      status: { privacyStatus: 'public', selfDeclaredMadeForKids: false }  // Shorts go live immediately
+      // a review window: private first, YouTube publishes it by itself SHORT_REVIEW_HOURS later (default 3) —
+      // time to catch an odd pronunciation or a weak cover. SHORT_REVIEW_HOURS=0 goes public at once.
+      status: reviewHours() > 0
+        ? { privacyStatus: 'private', publishAt: new Date(Date.now() + reviewHours() * 3600e3).toISOString(), selfDeclaredMadeForKids: false }
+        : { privacyStatus: 'public', selfDeclaredMadeForKids: false }
     },
     media: { body: fs.createReadStream(videoFile) }
   });
   return { videoId: res.data.id, title, youtube };
 }
+
+const reviewHours = () => { const h = Number(process.env.SHORT_REVIEW_HOURS ?? 3); return Number.isFinite(h) && h >= 0 ? h : 3; };
 
 async function notify(title, body) {
   const t = (process.env.NTFY_TOPIC || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -220,7 +226,7 @@ async function mainDiagram(isTest, topicArg) {
   }
   // the Short's own title names its chapter (the long video already has the topic's title)
   const { videoId, title: usedTitle, youtube } = await uploadYouTube(videoFile, topic, { ...(meta || {}), title: info.title || topic, tags: meta?.tags });
-  log('SHORT LIVE: https://youtube.com/shorts/' + videoId);
+  log((reviewHours() > 0 ? 'SHORT UPLOADED (private, public in ' + reviewHours() + ' h): ' : 'SHORT LIVE: ') + 'https://youtube.com/shorts/' + videoId);
   // custom thumbnail = the cover card (best effort: waits for processing, never throws)
   const thumbRes = await setShortThumbnail(youtube, videoId, info.thumb ? path.join(DIAGRAM_DIR, info.thumb) : null, { log });
 
@@ -231,7 +237,7 @@ async function mainDiagram(isTest, topicArg) {
     chapter: info.chapter?.label || '', durationS: dur, thumbnail: thumbRes.ok ? 'cover' : 'first-frame',
   });
   saveJson(SHORTS_FILE, shorts);
-  notify('How Dev Works - SHORT live', topic + ' (' + (info.chapter?.label || 'diagram') + ')\nhttps://youtube.com/shorts/' + videoId);
+  notify(reviewHours() > 0 ? 'How Dev Works - SHORT uploaded (public in ' + reviewHours() + ' h, review now)' : 'How Dev Works - SHORT live', topic + ' (' + (info.chapter?.label || 'diagram') + ')\nhttps://youtube.com/shorts/' + videoId);
 }
 
 // ---------- SHORT_SOURCE=concept: a standalone concept Short (tech-render/shorts/, ConceptShort)
@@ -315,7 +321,7 @@ async function mainConcept(isTest, topicArg) {
   if (related) log('related episode: "' + related.title + '" (' + related.videoId + ') — shared: ' + related.shared.join(', '));
   const description = conceptDescription(spec, related) + '\n' + BUSINESS_LINE;
   const { videoId, title: usedTitle, youtube } = await uploadYouTube(videoFile, idea.topic, { ...(meta || {}), title: spec.title || idea.topic, tags: meta?.tags, description });
-  log('SHORT LIVE: https://youtube.com/shorts/' + videoId);
+  log((reviewHours() > 0 ? 'SHORT UPLOADED (private, public in ' + reviewHours() + ' h): ' : 'SHORT LIVE: ') + 'https://youtube.com/shorts/' + videoId);
   const thumbRes = await setShortThumbnail(youtube, videoId, thumb, { log });
 
   shorts.uploads.push({
@@ -329,7 +335,7 @@ async function mainConcept(isTest, topicArg) {
   if (stored) Object.assign(stored, { status: 'used', spec: specRel, videoId });
   ideasDoc.updated = new Date().toISOString();
   saveJson(IDEAS_FILE, ideasDoc);
-  notify('How Dev Works - SHORT live', idea.topic + ' (concept)\nhttps://youtube.com/shorts/' + videoId);
+  notify(reviewHours() > 0 ? 'How Dev Works - SHORT uploaded (public in ' + reviewHours() + ' h, review now)' : 'How Dev Works - SHORT live', idea.topic + ' (concept)\nhttps://youtube.com/shorts/' + videoId);
 }
 
 async function main() {
@@ -390,7 +396,7 @@ async function main() {
     log('WARN research failed (using topic as-is): ' + String(e.message || e).slice(0, 100));
   }
   const { videoId, title: usedTitle } = await uploadYouTube(verticalFile, topic, meta);
-  log('SHORT LIVE: https://youtube.com/shorts/' + videoId);
+  log((reviewHours() > 0 ? 'SHORT UPLOADED (private, public in ' + reviewHours() + ' h): ' : 'SHORT LIVE: ') + 'https://youtube.com/shorts/' + videoId);
 
   shorts.uploads.push({
     date: new Date().toISOString().slice(0, 10),
@@ -398,7 +404,7 @@ async function main() {
     artifactId: art.id, runId: run.databaseId
   });
   saveJson(SHORTS_FILE, shorts);
-  notify('How Dev Works - SHORT live', topic + '\nhttps://youtube.com/shorts/' + videoId);
+  notify(reviewHours() > 0 ? 'How Dev Works - SHORT uploaded (public in ' + reviewHours() + ' h, review now)' : 'How Dev Works - SHORT live', topic + '\nhttps://youtube.com/shorts/' + videoId);
 }
 
 main().catch(async e => {

@@ -229,7 +229,12 @@ export function flowThumbPlan(spec, timeline) {
     // real objects only (labels, counters and recap tiles don't make a scene "busy")
     const solid = s.items.filter((it) => SOLID.includes(it.type) && !['pill', 'counter', 'tile'].includes(it.type));
     const mid = s.b >= n * 0.15 && s.b <= n * 0.85;
-    const score = solid.length + (mid ? 100 : 0) + s.items.filter((it) => it.type === 'edge').length * 0.5;
+    // a thumbnail is read in a split second: a clear cause → effect with 3-5 objects (a ✗/✓ mark or a
+    // number makes the point), not the most crowded diagram
+    const marks = s.cues.some((q) => q.do === 'mark') ? 3 : 0;
+    const number = s.items.some((it) => it.type === 'counter' || it.type === 'chip') ? 1 : 0;
+    const edges = Math.min(3, s.items.filter((it) => it.type === 'edge').length) * 0.5;
+    const score = (mid ? 100 : 0) + (solid.length ? 10 - 2 * Math.abs(solid.length - 4) : -50) + marks + number + edges + (s.focus ? 2 : 0);
     if (!best || score > best.score) best = { s, k, solid, score };
   });
   if (!best || !best.solid.length) return { beat: Math.floor(n / 2), frame: startF(Math.floor(n / 2)) + 30, box: { x: 70, y: 240, w: 1330, h: 720 }, context: null };

@@ -19,7 +19,7 @@ import { nodeBox, PANEL, SHORT_STAGE, SIZES, STAGE, setStage, sx, sy, type Box }
 
 export type FlowItem = { id: string; type: string; [k: string]: any };
 export type FlowCue = { b: number; at?: string; do: string; id?: string; [k: string]: any };
-export type FlowScene = { b: number; items: FlowItem[]; cues: FlowCue[] };
+export type FlowScene = { b: number; items: FlowItem[]; cues: FlowCue[]; focus?: boolean }; // focus: full-screen zoom, panels hidden
 export type FlowKey = { t: string; sub?: string; b: number; at?: string; color?: string };
 export type FlowConcept = { n: number; title: string; b: number; keys?: FlowKey[]; scenes: FlowScene[] };
 export type FlowSpec = {
@@ -561,7 +561,10 @@ const RENDER: Record<string, React.FC<{ it: FlowItem; ctx: Ctx }>> = {
 const LAYER = (t: string) => (t === "box" ? 0 : t === "edge" || t === "ring" ? 1 : 2);
 
 // ---------- the stage: every scene inside its window (fading out when the next one starts)
-export const StageScenes: React.FC<{ spec: FlowSpec; beats: Beat[]; frame: number; fps: number; ca: string }> = ({ spec, beats, frame, fps, ca }) => {
+// 0→1→0 over a focus scene's window (in over 15 frames, out over the last 15 before the next scene)
+export const focusRamp = (frame: number, s0: number, s1: number) => Math.min(clamp01((frame - s0) / 15), s1 === Infinity ? 1 : clamp01((s1 - frame) / 15));
+
+export const StageScenes: React.FC<{ spec: FlowSpec; beats: Beat[]; frame: number; fps: number; ca: string; zoomable?: boolean }> = ({ spec, beats, frame, fps, ca, zoomable }) => {
   const cf = (b: number, at?: string) => cueFrame(beats, b, at, fps);
   const scenes = spec.concepts.flatMap((c, ci) => c.scenes.map((s) => ({ ...s, ci })));
   const starts = scenes.map((s) => cf(s.b));
@@ -582,8 +585,11 @@ export const StageScenes: React.FC<{ spec: FlowSpec; beats: Beat[]; frame: numbe
         for (const list of evMap.values()) list.sort((a, b) => a.f - b.f);
         const ctx: Ctx = { f: frame, fps, evs: (id) => evMap.get(id) ?? [], items, fade, ca };
         const ordered = [...s.items].sort((a, b) => LAYER(a.type) - LAYER(b.type));
+        // a focus scene zooms the stage to fill the screen (the frame hides meanwhile)
+        const z = zoomable && s.focus ? focusRamp(frame, s0, s1) : 0;
+        const zoom = z ? ` translate(${z * (960 - (STAGE.x + STAGE.w / 2))}px, ${z * (540 - (STAGE.y + STAGE.h / 2))}px) scale(${1 + 0.18 * z})` : "";
         return (
-          <AbsoluteFill key={k} style={{ opacity: fade, transform: `scale(${0.985 + 0.015 * fade})` }}>
+          <AbsoluteFill key={k} style={{ opacity: fade, transform: `scale(${0.985 + 0.015 * fade})${zoom}`, transformOrigin: `${STAGE.x + STAGE.w / 2}px ${STAGE.y + STAGE.h / 2}px` }}>
             {ordered.map((it) => { const R = RENDER[it.type]; return R ? <R key={it.id} it={it} ctx={ctx} /> : null; })}
           </AbsoluteFill>
         );
@@ -601,6 +607,11 @@ export const FlowExplainer: React.FC<FlowProps> = ({ spec, beats, still }) => {
   const ca = PAL[CHAPTER_COLORS[(Math.max(1, spec.chapter?.n ?? 1) - 1) % CHAPTER_COLORS.length]];
 
   setStage(STAGE);
+  // focus scenes: the frame (header, counter, key points) steps back while the stage zooms in
+  const allScenes = spec.concepts.flatMap((c) => c.scenes);
+  const sceneStarts = allScenes.map((s) => cf(s.b));
+  let focusT = 0;
+  allScenes.forEach((s, k) => { if (s.focus) focusT = Math.max(focusT, focusRamp(frame, sceneStarts[k], k + 1 < sceneStarts.length ? sceneStarts[k + 1] : Infinity)); });
   const conceptStarts = spec.concepts.map((c) => cf(c.b));
   let ci = -1;
   for (let i = 0; i < conceptStarts.length; i++) if (frame >= conceptStarts[i]) ci = i;
@@ -651,7 +662,7 @@ export const FlowExplainer: React.FC<FlowProps> = ({ spec, beats, still }) => {
       {still ? null : intro}
 
       {/* fixed frame */}
-      <AbsoluteFill style={{ opacity: still ? 0 : frameIn }}>
+      <AbsoluteFill style={{ opacity: still ? 0 : frameIn * (1 - focusT) }}>
         <div style={{ ...mark, left: 70, top: 56, fontSize: 24, color: C.SUB }}>{spec.chapter.tag ? spec.chapter.tag.toUpperCase() : `CHAPTER ${spec.chapter.n}`} · {spec.chapter.label.toUpperCase()}</div>
         {concept ? (
           <div key={ci} style={{ position: "absolute", left: 70, top: 100, display: "flex", alignItems: "center", gap: 26, opacity: headT, transform: `translateY(${(1 - headT) * 16}px)` }}>
@@ -687,11 +698,11 @@ export const FlowExplainer: React.FC<FlowProps> = ({ spec, beats, still }) => {
       </AbsoluteFill>
 
       {/* stage */}
-      <StageScenes spec={spec} beats={beats} frame={frame} fps={fps} ca={ca} />
+      <StageScenes spec={spec} beats={beats} frame={frame} fps={fps} ca={ca} zoomable={!still} />
 
       {spec.subtitles === false || still ? null : (
         <MarkerSub spec={spec} beats={beats} frame={frame} fps={fps} ca={ca} fontSize={44} maxWords={6} backing
-          box={{ left: STAGE.x + STAGE.w / 2, bottom: 20, transform: "translateX(-50%)", maxWidth: STAGE.w - 40 }} />
+          box={{ left: STAGE.x + STAGE.w / 2 + (960 - (STAGE.x + STAGE.w / 2)) * focusT, bottom: 20, transform: "translateX(-50%)", maxWidth: STAGE.w - 40 }} />
       )}
       {still ? null : <>
       <div style={{ ...mark, right: 70, bottom: 34, fontSize: 18, color: C.SUB }}>

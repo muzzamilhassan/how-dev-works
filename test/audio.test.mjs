@@ -237,3 +237,10 @@ test('urdu duckKeyframes: no narration → flat full level (still a valid 2-poin
   assert.deepEqual(late.v, [D.DUCK.high, D.DUCK.high, D.DUCK.low, D.DUCK.low, D.DUCK.high]);
   assert.equal(late.t[1], 2 - D.DUCK.attackS);
 });
+
+test('beatGapMs (flow): close inside a scene, longer at a new scene, longest at a new concept', () => {
+  const s = { kind: 'flow', beats: ['Intro.', 'One.', 'Two?', 'Three.', 'Four.', 'Five.'].map((text) => ({ text })),
+    concepts: [{ b: 1, scenes: [{ b: 1 }, { b: 4 }] }, { b: 5, scenes: [{ b: 5 }] }] };
+  assert.deepEqual(s.beats.map((_, i) => A.beatGapMs(s, i)), [800, 180, 500, 550, 800, 300]);
+  assert.equal(A.beatGapMs({ ...s, kind: 'flow-short' }, 1), 140);
+});

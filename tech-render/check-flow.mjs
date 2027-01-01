@@ -10,6 +10,8 @@ export const FLOW_TYPES = ['node', 'ghost', 'db', 'edge', 'tag', 'pill', 'counte
 export const FLOW_ACTIONS = ['in', 'out', 'draw', 'send', 'flow', 'count', 'type', 'check', 'morph', 'mark', 'pulse', 'hl', 'set'];
 const MAX_WORDS = 24;
 export const MIN_LONG_SEC = 320;
+// the "premium look" rules push the writer to rewrite; they never block a render on their own
+export const isLookRule = (e) => /only \d+ things|uses only \d+% of the stage|loose pills\/counters|covers \d+ sentences|one-sentence scenes|show nothing new/.test(e);
 // narration must never read code: symbols, snake_case, SQL, or token-like strings (base64, hashes, ids)
 export const CODE_ALOUD = /[`{}<>;=_]|\b\d{7,}\b|\b(underscore|backslash|semicolon|curly brace)\b|\b(SELECT|INSERT|UPDATE|DELETE)\b[^.?!]*\b(FROM|INTO|SET)\b|\b(?=[A-Za-z0-9]{10,}\b)(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]+\b/;
 export const MAX_SCENE = 6; // sentences one picture may cover (the reference rebuilds every 2-4; the prompt asks <= 5)
@@ -130,7 +132,9 @@ export function checkFlow(spec) {
 if (process.argv[1] && process.argv[1].endsWith('check-flow.mjs')) {
   const file = process.argv[2];
   const spec = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const { errors, warnings } = checkFlow(spec);
+  const res = checkFlow(spec);
+  const errors = res.errors.filter((e) => !isLookRule(e));
+  const warnings = [...res.warnings, ...res.errors.filter(isLookRule).map((e) => 'look: ' + e)];
   for (const w of warnings) console.log(`[check] warning: ${w}`);
   if (errors.length) {
     for (const e of errors) console.error(`[check] ERROR ${e}`);

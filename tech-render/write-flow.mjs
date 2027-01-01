@@ -40,8 +40,8 @@ export const OUTLINE_RULES = (beatTarget) => `Plan one How Dev Works explainer e
 (like a crash course: one numbered concept after another, a KEY POINTS panel filling up). Return ONLY minified JSON:
 {"title":"<YouTube title, plain, <= 80 chars>","label":"<the topic's short name for the frame, <= 24 chars>",
  "area":"<one of: ${AREAS.join(', ')}>",
- "thumb":"<the thumbnail headline: 2-4 words, <= 22 chars, the hook in big letters, e.g. \"Why OFFSET Gets Slow\">",
- "intro":"<ONE spoken sentence, <= 22 words, that says what the viewer will understand by the end>",
+ "thumb":"<the thumbnail headline: 2-4 words, <= 22 chars, that ADD curiosity instead of repeating the title (title \"How a Load Balancer Works\" → \"One Server Died\")>",
+ "intro":"<ONE spoken sentence, <= 22 words, that opens INSIDE the problem — a failure or tension with a real number (\"At 8 PM, 12,000 orders a minute hit one server, and it fell over.\"), never \"you will learn\">",
  "concepts":[{"title":"<= 26 chars, a name, e.g. \\"Client-Server\\", \\"Offset Pagination\\", \\"The Fix: Keyset\\">","goal":"<what this concept explains, one line>","beats":<11-16>}]}
 6-8 concepts in teaching order: the hook (a concrete moment in the running example where it matters, with a real number) →
 the parts and the mechanism, one idea per concept (follow one request through the system) → the problem or trade-off with
@@ -150,7 +150,9 @@ export const PREMIUM_WIDE = `PREMIUM LOOK (what makes it feel expensive, not lik
   carrying its value ("text"), a chip whose value changes on the word ("do":"set"), a node turning red with a ✗ ("mark":"bad").
 - RICH: every scene shows 4-8 things (cards, tags on them, chips, a table, a checklist) and at least one structure (edges between
   cards, a lookup table, a typer, a checklist, a ring). Labels belong to things: tags on nodes; at most 3 loose pills/counters.
-- Each scene is one clear picture: a flow left → right, a chain, a hub with a ring, a table, a before/after split.`;
+- Each scene is one clear picture: a flow left → right, a chain, a hub with a ring, a table, a before/after split.
+- FOCUS moments reset attention: at most ONE scene per concept may have "focus": true — a full-screen moment (the side panel hides
+  and the camera zooms in) for a key number or a real company/product example, with 2-4 big items and little text.`;
 
 export const CONCEPT_RULES = `Write ONE concept of the episode. Return ONLY minified JSON:
 {"beats":["<sentence>", ...exactly the requested count],"keys":[...5 key points...],"scenes":[{"b":<first sentence>,"items":[...],"cues":[...]}]}
@@ -384,6 +386,21 @@ export function autoFixFlow(spec) {
     c.scenes = c.scenes.filter((s, i) => i === 0 || s.b > c.scenes[i - 1].b);
     if (!c.scenes.length) return;
     const cEnd = ci + 1 < spec.concepts.length ? spec.concepts[ci + 1].b : nB;
+    // a picture per sentence is jumpy: a one-sentence scene joins the previous one when they fit
+    // together (<= 8 solid things); ids that clash get a suffix, the overlap repair spaces them out
+    for (let i = 1; i < c.scenes.length; i++) {
+      const cur = c.scenes[i], prev = c.scenes[i - 1];
+      const len = (i + 1 < c.scenes.length ? c.scenes[i + 1].b : cEnd) - cur.b;
+      const solid = (sc) => (sc.items || []).filter((it) => SOLID.includes(it.type)).length;
+      if (len !== 1 || solid(prev) + solid(cur) > 8 || (cur.items || []).some((it) => it.type === 'tile')) continue;
+      const taken = new Set((prev.items || []).map((it) => String(it.id)));
+      const ren = new Map();
+      for (const it of cur.items || []) { let id = String(it.id); while (taken.has(id)) id += '_'; ren.set(String(it.id), id); taken.add(id); }
+      const map = (v) => (ren.has(String(v)) ? ren.get(String(v)) : v);
+      prev.items = [...(prev.items || []), ...(cur.items || []).map((it) => ({ ...it, id: map(it.id), ...(it.from ? { from: map(it.from) } : {}), ...(it.to ? { to: map(it.to) } : {}), ...(it.on ? { on: map(it.on) } : {}), ...(it.center ? { center: map(it.center) } : {}) }))];
+      prev.cues = [...(prev.cues || []), ...(cur.cues || []).map((q) => ({ ...q, id: map(q.id) }))];
+      c.scenes.splice(i, 1); i--; fixed++;
+    }
     if (c.scenes[0].b !== c.b) { c.scenes[0].b = c.b; fixed++; }
     c.keys = (c.keys || []).filter((k) => typeof k.t === 'string').map((k) => {
       const b = clamp(Number.isInteger(k.b) ? k.b : c.b, c.b, cEnd - 1);
@@ -421,6 +438,24 @@ export function autoFixFlow(spec) {
         if (SOLID.includes(it.type) && outOfStage(it) && place(s.items, it)) fixed++;
       }
       if (spec.kind === 'flow-short') fixed += fillTall(s.items);
+      // the same card twice in one scene (a merge, or the writer repeating itself) is one card:
+      // same type + same title/text → the first copy; edges, tags and cues follow it
+      {
+        const key = (it) => (['edge', 'tag', 'checklist', 'ring'].includes(it.type) ? null : `${it.type}|${String(it.title ?? it.text ?? it.label ?? '').toLowerCase().trim()}`);
+        const first = new Map(), alias = new Map();
+        for (const it of s.items) { const k = key(it); if (!k || k.endsWith('|')) continue; if (first.has(k)) alias.set(it.id, first.get(k)); else first.set(k, it.id); }
+        if (alias.size) {
+          const to = (v) => alias.get(v) ?? v;
+          s.items = s.items.filter((it) => !alias.has(it.id)).map((it) => ({ ...it, ...(it.from ? { from: to(it.from) } : {}), ...(it.to ? { to: to(it.to) } : {}), ...(it.on ? { on: to(it.on) } : {}), ...(it.center ? { center: to(it.center) } : {}) }));
+          s.items = s.items.filter((it) => it.type !== 'edge' || it.from !== it.to);
+          // the same arrow twice (after merging its ends): keep one, its cues move to it
+          const seenE = new Map();
+          s.items = s.items.filter((it) => { if (it.type !== 'edge') return true; const k = it.from + '>' + it.to + '|' + (it.dashed ? 1 : 0); if (seenE.has(k)) { alias.set(it.id, seenE.get(k)); return false; } seenE.set(k, it.id); return true; });
+          const live2 = new Set(s.items.map((it) => it.id));
+          s.cues = s.cues.map((q) => ({ ...q, id: to(q.id) })).filter((q) => live2.has(q.id));
+          fixed += alias.size;
+        }
+      }
       for (let pass = 0; pass < 3; pass++) {
         const ov = overlaps(s.items);
         if (!ov.length) break;
@@ -558,7 +593,7 @@ export async function writeFlow({ topic, brief, id, callLLM: rawLLM, log = () =>
 
 // the "premium look" rules (rich scenes, filled stage, few loose labels) push for quality; if only they
 // remain after every rewrite, the episode is still better than falling back to the old style
-export const isPremiumOnly = (e) => /only \d+ things|uses only \d+% of the stage|loose pills\/counters|covers \d+ sentences|one-sentence scenes|show nothing new/.test(e);
+export { isLookRule as isPremiumOnly } from './check-flow.mjs';
 
 // ---------- CLI
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
