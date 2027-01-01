@@ -9,16 +9,16 @@
 export type Box = { x: number; y: number; w: number; h: number };
 export const SLOTS: Record<string, Box> = {
   // the band y 66-180 belongs to "corner" (the running counter), so nothing big covers it
-  full: { x: 150, y: 190, w: 1620, h: 740 },
+  full: { x: 150, y: 190, w: 1620, h: 800 },
   top: { x: 150, y: 185, w: 1620, h: 395 },
-  bottom: { x: 150, y: 640, w: 1620, h: 300 },
-  left: { x: 110, y: 190, w: 820, h: 740 },
-  right: { x: 990, y: 190, w: 820, h: 740 },
-  center: { x: 460, y: 220, w: 1000, h: 640 },
+  bottom: { x: 150, y: 640, w: 1620, h: 360 },
+  left: { x: 110, y: 190, w: 820, h: 800 },
+  right: { x: 990, y: 190, w: 820, h: 800 },
+  center: { x: 460, y: 220, w: 1000, h: 720 },
   "top-left": { x: 110, y: 185, w: 820, h: 380 },
   "top-right": { x: 990, y: 185, w: 820, h: 380 },
-  "bottom-left": { x: 110, y: 590, w: 820, h: 350 },
-  "bottom-right": { x: 990, y: 590, w: 820, h: 350 },
+  "bottom-left": { x: 110, y: 590, w: 820, h: 410 },
+  "bottom-right": { x: 990, y: 590, w: 820, h: 410 },
   corner: { x: 1260, y: 70, w: 620, h: 104 },
 };
 export const SLOT_NAMES = [...Object.keys(SLOTS), "off"];

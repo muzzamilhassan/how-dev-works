@@ -6,6 +6,7 @@ import { DiagramShort, SHORT_H, SHORT_W, type ShortProps } from "../src/DiagramS
 import { ConceptShort, CONCEPT_H, CONCEPT_W, type ConceptProps } from "../src/ConceptShort";
 import { ComparisonShort, type CompareProps } from "../src/ComparisonShort";
 import { ShotsExplainer, type ShotsProps } from "../src/ShotsExplainer";
+import { FlowExplainer, type FlowProps } from "../src/flow/FlowExplainer";
 
 const EMPTY: TimelineProps = {
   spec: {} as TimelineProps["spec"],
@@ -106,6 +107,23 @@ export const RemotionRoot: React.FC = () => {
       defaultProps={{ spec: {} as ShotsProps["spec"], beats: [], totalMs: 1000, fps: 30 }}
       calculateMetadata={({ props }) => ({
         durationInFrames: Math.max(Math.ceil(((props.totalMs + (props.spec.tailMs ?? 900)) / 1000) * 30), 10),
+        fps: 30,
+        width: 1920,
+        height: 1080,
+        props,
+      })}
+    />
+    {/* flow episode (kind "flow", Jan 2027): fixed frame + a stage built word by word */}
+    <Composition
+      id="FlowExplainer"
+      component={FlowExplainer}
+      durationInFrames={30}
+      fps={30}
+      width={1920}
+      height={1080}
+      defaultProps={{ spec: {} as FlowProps["spec"], beats: [], totalMs: 1000, fps: 30 }}
+      calculateMetadata={({ props }) => ({
+        durationInFrames: Math.max(Math.ceil(((props.totalMs + (props.spec.tailMs ?? 1500)) / 1000) * 30), 10),
         fps: 30,
         width: 1920,
         height: 1080,

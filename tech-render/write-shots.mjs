@@ -33,7 +33,7 @@ export const CAST_RULES = `CAST — every object the episode shows, defined ONCE
 - {"id":"noor","type":"avatar","name":"Noor"}  a person from the running example.
 - {"id":"err","type":"note","text":"sorry, too many clients already"}  <= 50 chars: an error, a rule, a key fact.`;
 
-export const KEY_RULES = `KEYS — what happens on screen, in order: {"beat":<int>,"atWord":<optional word index>,"id":"<cast id>", plus one or more of:
+export const KEY_RULES = `KEYS — what happens on screen, in order: {"beat":<int>,"atWord":<word index>,"id":"<cast id>", plus one or more of:
   "at":"<slot>" (place / move; "off" removes it), "scan":true, "focus":<row index or null>, "lift":<row index>, "split":true,
   "stream":true (tables), "value":<number> (metric / counter roll), "state":"ok"|"bad"|"busy"|"loading"|null, "label":"<new metric/note label>"}
 SLOTS: ${SHOT_SLOTS.join(', ')}. full = most of the screen; top / bottom = wide halves; left / right = tall halves; the four
@@ -42,8 +42,10 @@ SLOTS: ${SHOT_SLOTS.join(', ')}. full = most of the screen; top / bottom = wide 
   the four quarters. full and center stand alone (with the corner counter). A phone needs a tall slot (left, right, center, full).
 RULES: scan, focus, lift, split and stream are TABLE actions only — never put them on a phone, metric, note or any
   other object (a phone uses "state", a metric "value"/"state"/"label"). The first key of an object places it ("at"). At most ${MAX_ON_SCREEN} objects on screen (corner not counted): send finished
-  ones "off". Something happens at least every 2-${MAX_STILL - 1} sentences — a move, a scan, a focus, a value rolling, a state — on the
-  sentence whose words name it (use "atWord" for exact timing). The screen SHOWS what the narration says; prefer one object
+  ones "off". EVERY sentence gets at least one key — a move, a scan, a focus, a value rolling, a state — so the picture never
+  sits still while the narrator talks. EVERY key has "atWord": the 0-based index (split on spaces) of the word in that sentence
+  that names the change ("...takes over EIGHT seconds" → the metric rolls on "eight"; "...reaches POSTGRES" → the server moves
+  on "Postgres"), so the motion lands exactly as the word is said. The screen SHOWS what the narration says; prefer one object
   morphing (moving, focusing, rolling) over adding new ones.`;
 
 export const OUTLINE_RULES = (beatTarget) => `Plan the episode. Return ONLY minified JSON:

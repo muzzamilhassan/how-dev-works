@@ -28,8 +28,9 @@ const spec = JSON.parse(fs.readFileSync(specFile, 'utf8'));
 const CONCEPT = spec.kind === 'concept-short' || spec.kind === 'compare-short';
 if (CONCEPT) spec.leadMs = spec.leadMs ?? 550;
 const SHOTS = spec.kind === 'shots'; // objects morphing between keyframes (ShotsExplainer)
-const COMPOSITION = SHOTS ? 'ShotsExplainer' : spec.kind === 'compare-short' ? 'ComparisonShort' : CONCEPT ? 'ConceptShort' : 'DiagramExplainer';
-const CHECKER = SHOTS ? 'check-shots.mjs' : CONCEPT ? 'check-short.mjs' : 'check-spec.mjs';
+const FLOW = spec.kind === 'flow'; // fixed frame + stage built word by word (FlowExplainer, Jan 2027)
+const COMPOSITION = FLOW ? 'FlowExplainer' : SHOTS ? 'ShotsExplainer' : spec.kind === 'compare-short' ? 'ComparisonShort' : CONCEPT ? 'ConceptShort' : 'DiagramExplainer';
+const CHECKER = FLOW ? 'check-flow.mjs' : SHOTS ? 'check-shots.mjs' : CONCEPT ? 'check-short.mjs' : 'check-spec.mjs';
 const AUDIO = audioSettings(spec); // music bed + SFX switch (audio.mjs) — fails fast on a bad spec.audio
 
 function run(cmd, args, opts = {}) {
@@ -47,8 +48,12 @@ fs.writeFileSync(
   JSON.stringify(spec.beats.map((b, i) => ({ i, text: b.text })), null, 2)
 );
 
-// 2. synthesize (sequential beats — edge-tts rate-limits parallel streams)
-run('python', ['tts/tts.py', 'public/tts'], {
+// 2. synthesize (sequential beats — edge-tts rate-limits parallel streams).
+// SKIP_TTS=1 reuses public/tts from the last run (re-render without new voice requests).
+if (process.env.SKIP_TTS === '1' && fs.existsSync('public/tts/tts-durations.json') &&
+    JSON.parse(fs.readFileSync('public/tts/tts-durations.json', 'utf8')).length === spec.beats.length) {
+  console.log('[make] SKIP_TTS=1: reusing the voice clips in public/tts');
+} else run('python', ['tts/tts.py', 'public/tts'], {
   env: { ...process.env, TTS_VOICE: spec.voice || 'gemini:Charon', TTS_RATE: spec.rate || '+0%' },
 });
 
@@ -156,8 +161,8 @@ if (AUDIO_ONLY) {
   process.exit(0);
 }
 const final = `out/${spec.id}.mp4`;
-run('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', soundtrack,
-  '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-shortest', final]);
+run('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-i', silent, '-i', soundtrack,
+  '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-aac_coder', 'twoloop', '-b:a', '192k', '-ar', '48000', '-shortest', final]);
 try {
   const m = measureLoudness('ffmpeg', final);
   console.log(`[make] final mp4 audio: ${m.i} LUFS, ${m.tp} dBTP, LRA ${m.lra} (target ${LOUDNESS.I} LUFS)`);

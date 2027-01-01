@@ -1,15 +1,17 @@
 import React from "react";
 import { AbsoluteFill, Audio, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
-import { captionWords, type Beat } from "./DiagramExplainer";
-import { CAPTION, captionPages } from "./textFit";
+import type { Beat } from "./DiagramExplainer";
 import { MONO, SANS } from "./fonts";
-import { resolve, type ShotKey, type ShotObject } from "./shots/engine";
+import { easeInOut, MOVE_FRAMES, resolve, SLOTS, type ShotKey, type ShotObject } from "./shots/engine";
+import { anchorKeys, mentions } from "./shots/anchor";
 import { C, ShotObjectView } from "./shots/objects";
 
 // A shots episode (kind "shots"): objects that morph between keyframed states in one continuous
 // shot (shots/engine.ts + shots/objects.tsx), under the house frame — numbered section header and
-// running context (top), channel mark and chapter dashes (bottom), the white caption bar — on
-// white grid paper with one accent colour. Rendered by make.mjs like any spec (TTS → timeline).
+// running context (top), channel mark and chapter dashes (bottom) — on white grid paper with one
+// accent colour. No captions: the picture carries the words. Motion follows the narration: every
+// key lands on the word that says it (shots/anchor.ts), an object pulses when it is named, and
+// the camera drifts toward whatever just changed. Rendered by make.mjs like any spec (TTS → timeline).
 
 export type ShotsSpec = {
   id: string;
@@ -37,7 +39,31 @@ export const ShotsExplainer: React.FC<ShotsProps> = ({ spec, beats, still }) => 
     return startF(b) + Math.round((ws[Math.max(0, Math.min(w, ws.length - 1))].s / 1000) * fps);
   };
   const beatFrames = (b: number) => Math.max(1, (b + 1 < beats.length ? startF(b + 1) : startF(b) + Math.round((beats[b].ms / 1000) * fps)) - startF(b));
-  const resolved = resolve(spec.objects, spec.keys, frame, (k) => wordF(k.beat, k.atWord), beatFrames);
+  const keys = React.useMemo(() => anchorKeys(spec.objects, spec.keys, (bi) => (beats[bi]?.words ?? []).map((w) => w.w)), [spec, beats]);
+  const keyF = (k: ShotKey) => wordF(k.beat, k.atWord);
+  const resolved = resolve(spec.objects, keys, frame, keyF, beatFrames);
+
+  // camera: drifts toward the object of the latest key (a slow push, never a cut)
+  const events = React.useMemo(() => {
+    const ev: { f: number; x: number; y: number }[] = [];
+    const at = new Map<string, string>();
+    for (const k of [...keys].sort((a, c) => keyF(a) - keyF(c))) {
+      if (k.at) at.set(k.id, k.at);
+      const slot = at.get(k.id);
+      if (!slot || slot === "off" || slot === "corner") continue;
+      const bx = SLOTS[slot] ?? SLOTS.center;
+      ev.push({ f: keyF(k), x: bx.x + bx.w / 2, y: bx.y + bx.h / 2 });
+    }
+    return ev;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [keys, beats, fps]);
+  let cam = { x: 960, y: 560 };
+  for (let i = 0; i < events.length && events[i].f <= frame; i++) {
+    const t = easeInOut(Math.min(1, (frame - events[i].f) / 45));
+    cam = { x: cam.x + (events[i].x - cam.x) * t, y: cam.y + (events[i].y - cam.y) * t };
+  }
+  const zoom = 1.025 + 0.008 * Math.sin(frame / 95);
+  const stage = `translate(${(960 - cam.x) * 0.045}px, ${(560 - cam.y) * 0.045}px) scale(${zoom})`;
 
   let b = 0;
   for (let i = 0; i < beats.length; i++) if (frame >= startF(i)) b = i;
@@ -47,19 +73,29 @@ export const ShotsExplainer: React.FC<ShotsProps> = ({ spec, beats, still }) => 
   const hs = cur >= 0 ? spring({ frame: frame - startF(cs[cur].beat), fps, config: { damping: 16 } }) : 0;
   const mark: React.CSSProperties = { position: "absolute", fontFamily: MONO, fontSize: 21, fontWeight: 700, letterSpacing: 2.5, whiteSpace: "nowrap" };
 
-  // captions: current beat's words, ≤ 2 lines per page, the spoken word in the accent
-  const beat = beats[b];
-  const shown = captionWords(beat.words, spec.beats[b]?.text);
-  const pages = captionPages(shown);
-  const ms = (frame / fps) * 1000;
-  let page = 0;
-  for (let k = 1; k < pages.length; k++) if (ms >= beat.startMs + beat.words[pages[k]].s - 40) page = k;
-  const from = pages[page], to = page + 1 < pages.length ? pages[page + 1] : beat.words.length;
+  // pulse: an object on screen gives a small pop each time the narrator names it (unless it is
+  // already moving on that word)
+  const pulse = (r: (typeof resolved)[number]) => {
+    if (!r.visible || r.obj.type === "counter") return 0;
+    let best = 0;
+    for (const bi of [b - 1, b]) {
+      if (bi < 0) continue;
+      const ws = beats[bi]?.words ?? [];
+      for (const wi of mentions(r.obj, ws.map((w) => w.w))) {
+        const d = frame - wordF(bi, wi);
+        if (d < 0 || d > 18 || r.since < d + MOVE_FRAMES) continue;
+        best = Math.max(best, Math.sin((d / 18) * Math.PI));
+      }
+    }
+    return best;
+  };
 
   return (
     <AbsoluteFill style={{ background: C.BG, fontFamily: SANS, overflow: "hidden" }}>
       <AbsoluteFill style={{ backgroundImage: `linear-gradient(${GRID} 1px, transparent 1px), linear-gradient(90deg, ${GRID} 1px, transparent 1px)`, backgroundSize: "64px 64px", backgroundPosition: "-1px -1px" }} />
-      {resolved.map((r) => <ShotObjectView key={r.obj.id} r={r} frame={frame} />)}
+      <AbsoluteFill style={{ transform: still ? undefined : stage, transformOrigin: "960px 560px" }}>
+        {resolved.map((r) => <ShotObjectView key={r.obj.id} r={r} frame={frame} pulse={still ? 0 : pulse(r)} />)}
+      </AbsoluteFill>
       {still ? null : (
       <>
 
@@ -79,19 +115,6 @@ export const ShotsExplainer: React.FC<ShotsProps> = ({ spec, beats, still }) => 
         {cs.map((_, i) => <span key={i} style={{ width: i === cur ? 30 : 16, height: 3, borderRadius: 2, background: i <= cur ? C.A : C.BORDER, opacity: i < cur ? 0.5 : 1 }} />)}
       </div>
 
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: CAPTION.bottom - 6, display: "flex", justifyContent: "center" }}>
-        <div style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", columnGap: CAPTION.gap - 2, rowGap: CAPTION.rowGap, maxWidth: 1920 - 2 * CAPTION.sidePad + 56,
-          padding: "14px 28px", background: "#ffffffee", border: `1.5px solid ${C.BORDER}`, borderRadius: 18, boxShadow: "0 10px 30px #0f172a14" }}>
-          {beat.words.slice(from, to).map((w, j) => {
-            const i = from + j, abs = beat.startMs + w.s;
-            const active = ms >= abs - 40 && ms < abs + w.d + 150, spoken = ms >= abs + w.d + 150;
-            return (
-              <span key={i} style={{ fontFamily: SANS, fontSize: CAPTION.font + 2, lineHeight: CAPTION.lineH, fontWeight: 600, color: active ? C.A : spoken ? C.TEXT : "#a3adbd",
-                background: active ? `${C.A}14` : "transparent", borderRadius: 10, padding: `${CAPTION.padY}px ${CAPTION.padX - 4}px`, whiteSpace: "pre" }}>{shown[i]}</span>
-            );
-          })}
-        </div>
-      </div>
       {beats.map((bt) => (
         <Sequence key={bt.i} from={startF(bt.i)}>
           <Audio src={staticFile(`tts/beat-${String(bt.i).padStart(2, "0")}.mp3`)} />

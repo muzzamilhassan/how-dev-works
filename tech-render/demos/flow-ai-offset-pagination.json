@@ -1,0 +1,3015 @@
+{
+  "id": "2027-01-01-why-offset-pagination-gets-slow",
+  "kind": "flow",
+  "title": "Why OFFSET Pagination Gets Slower on Every Page",
+  "longform": true,
+  "voice": "gemini:Charon",
+  "rate": "+0%",
+  "audio": {
+    "music": true,
+    "sfx": false
+  },
+  "chapter": {
+    "n": 2,
+    "label": "Offset Pagination",
+    "tag": "DATABASES"
+  },
+  "total": 7,
+  "intro": {
+    "b": 0
+  },
+  "beats": [
+    {
+      "text": "You will learn why database offsets scan discarded rows and how keyset cursors make deep pagination instantaneous."
+    },
+    {
+      "text": "On Friday night, Priya checks the Byteburger admin dashboard."
+    },
+    {
+      "text": "A customer support agent requests page one of order history."
+    },
+    {
+      "text": "The database answers in two milliseconds."
+    },
+    {
+      "text": "Then the agent jumps to page five thousand."
+    },
+    {
+      "text": "The exact same endpoint takes eight hundred milliseconds."
+    },
+    {
+      "text": "Priya opens her terminal and inspects the raw SQL query."
+    },
+    {
+      "text": "The frontend requests twenty orders per page."
+    },
+    {
+      "text": "Page one runs a query with limit twenty and offset zero."
+    },
+    {
+      "text": "The database engine touches only twenty rows on disk."
+    },
+    {
+      "text": "Page five thousand uses limit twenty with offset one hundred thousand."
+    },
+    {
+      "text": "Database CPU spikes while disk read queues back up."
+    },
+    {
+      "text": "In the slow query log, Priya clocks eight hundred milliseconds."
+    },
+    {
+      "text": "Both requests return exactly twenty rows to the client."
+    },
+    {
+      "text": "Yet page five thousand runs four hundred times slower."
+    },
+    {
+      "text": "Look at how the database engine actually executes OFFSET one hundred thousand."
+    },
+    {
+      "text": "You might expect the engine to jump straight to that destination row."
+    },
+    {
+      "text": "Relational tables do not store rows as fixed-offset array slots on disk."
+    },
+    {
+      "text": "Instead, rows sit packed inside eight-kilobyte storage pages in arbitrary physical order."
+    },
+    {
+      "text": "To produce an ordered list, the engine scans rows through an index."
+    },
+    {
+      "text": "The executor starts walking index tuples from the very first entry."
+    },
+    {
+      "text": "It reads row one into memory, checks the query offset, and discards it."
+    },
+    {
+      "text": "An internal counter tracks how many preceding rows it has thrown away."
+    },
+    {
+      "text": "The engine reads row two, row three, and thousands more, dropping each immediately."
+    },
+    {
+      "text": "Shared buffer pools churn as disk blocks load only to be ignored."
+    },
+    {
+      "text": "By row fifty thousand, the database has spent hundreds of milliseconds doing throwaway work."
+    },
+    {
+      "text": "The scan plows forward until the discard counter finally hits one hundred thousand."
+    },
+    {
+      "text": "Only now does the query engine flip into collection mode for the LIMIT clause."
+    },
+    {
+      "text": "It reads the next twenty rows, packages the payload, and sends it to Priya."
+    },
+    {
+      "text": "The database scanned one hundred thousand and twenty rows to deliver twenty burgers."
+    },
+    {
+      "text": "While Noor scrolls through her Byteburger order history, new customers keep placing orders."
+    },
+    {
+      "text": "Order four thousand ninety seven lands at the top of the database table right now."
+    },
+    {
+      "text": "Every new row shifts existing orders down by one position."
+    },
+    {
+      "text": "Noor asks for page two using offset twenty and limit twenty."
+    },
+    {
+      "text": "The database skips the first twenty rows in the table."
+    },
+    {
+      "text": "But row twenty was previously row nineteen on page one."
+    },
+    {
+      "text": "Noor sees order four thousand ninety six twice on her screen."
+    },
+    {
+      "text": "Duplicate items spoil the user experience during active ordering spikes."
+    },
+    {
+      "text": "Next, a restaurant cancellation deletes order four thousand ninety."
+    },
+    {
+      "text": "The row removal shifts all lower orders up by one position."
+    },
+    {
+      "text": "Noor requests page three using offset forty."
+    },
+    {
+      "text": "The engine skips forty rows and jumps past order four thousand eighty."
+    },
+    {
+      "text": "That order vanishes from her screen without ever being displayed."
+    },
+    {
+      "text": "Offset pagination produces unstable reads because positions change during concurrent writes."
+    },
+    {
+      "text": "Keyset pagination replaces row offsets with explicit boundary filters."
+    },
+    {
+      "text": "Instead of counting positions, your application tracks the last seen order identifier."
+    },
+    {
+      "text": "Byteburger fetches page one by requesting twenty orders sorted by ID descending."
+    },
+    {
+      "text": "The server returns twenty records ending at order four thousand ninety six."
+    },
+    {
+      "text": "To load page two, the application passes that boundary ID back to the database."
+    },
+    {
+      "text": "The query uses a WHERE clause filtering for IDs smaller than four thousand ninety six."
+    },
+    {
+      "text": "The database engine jumps directly to order four thousand ninety five."
+    },
+    {
+      "text": "It reads twenty matching rows without examining any preceding records."
+    },
+    {
+      "text": "Page five thousand executes with the exact same WHERE condition structure."
+    },
+    {
+      "text": "Execution latency stays at two milliseconds regardless of page depth."
+    },
+    {
+      "text": "This seek technique also eliminates duplicate items during concurrent writes."
+    },
+    {
+      "text": "When a fresh order inserts at the top, its higher identifier changes nothing below."
+    },
+    {
+      "text": "The query still requests orders strictly smaller than four thousand ninety six."
+    },
+    {
+      "text": "Keyset paging requires indexed columns that guarantee a unique deterministic order."
+    },
+    {
+      "text": "Users lose the ability to jump directly to an arbitrary middle page number."
+    },
+    {
+      "text": "You skip the offset scan by using a B-Tree index lookup."
+    },
+    {
+      "text": "A B-Tree stores your database rows in a balanced tree structure."
+    },
+    {
+      "text": "Every node in the tree holds sorted keys and pointers to child pages."
+    },
+    {
+      "text": "The search starts at the root node sitting at the top of the tree."
+    },
+    {
+      "text": "Your database compares the target order id against the node keys."
+    },
+    {
+      "text": "It branches left if your id is smaller, or right if it is larger."
+    },
+    {
+      "text": "This traversal drops half of the remaining data on every single step."
+    },
+    {
+      "text": "A table with one million rows takes only twenty pointer hops to find your key."
+    },
+    {
+      "text": "The disk reads just twenty 8-kilobyte pages instead of scanning thousands of blocks."
+    },
+    {
+      "text": "Latency drops from eight hundred milliseconds straight back down to two milliseconds."
+    },
+    {
+      "text": "The storage engine skips the discard loop completely because it seeks directly."
+    },
+    {
+      "text": "CPU cycles plummet since the database avoids examining millions of dead rows."
+    },
+    {
+      "text": "You avoid disk I/O bottlenecks entirely on deep pagination requests."
+    },
+    {
+      "text": "Index seeks give you fast, predictable response times on every single page."
+    },
+    {
+      "text": "Your API should not expose raw database columns directly in public query parameters."
+    },
+    {
+      "text": "Exposing raw column names binds outside callers tightly to your internal storage schema."
+    },
+    {
+      "text": "Byteburger packs the last visible item's sort values into a single opaque cursor token."
+    },
+    {
+      "text": "Consider order 4096 placed at 18:42:10 during the Friday evening rush."
+    },
+    {
+      "text": "The API server concatenates the Unix millisecond timestamp and the numeric order identifier."
+    },
+    {
+      "text": "That plain text string joins the timestamp and the order number."
+    },
+    {
+      "text": "Priya encodes this payload into standard URL-safe base64 text before serializing JSON."
+    },
+    {
+      "text": "The resulting token turns into a short, opaque string of letters and digits."
+    },
+    {
+      "text": "Noor's phone receives this opaque token inside the API response next cursor field."
+    },
+    {
+      "text": "When Noor scrolls for older orders, her phone passes that cursor back verbatim."
+    },
+    {
+      "text": "The Byteburger API server decodes the token back into its original timestamp and identifier."
+    },
+    {
+      "text": "Strict server-side validation rejects any tampered strings or malformed integer values immediately."
+    },
+    {
+      "text": "The backend translates those verified values directly into an indexed keyset seek query."
+    },
+    {
+      "text": "External callers receive stable pagination without learning anything about your underlying database design."
+    },
+    {
+      "text": "Offset queries scan and discard every preceding row."
+    },
+    {
+      "text": "Keyset filtering uses index seeks to fetch deep pages in constant time."
+    },
+    {
+      "text": "Opaque cursor tokens protect schema details while preventing duplicate records."
+    },
+    {
+      "text": "Offset pagination remains acceptable for small admin panels that view only shallow pages."
+    },
+    {
+      "text": "Production pagination balances discard waste, index seeks, and shallow tooling."
+    }
+  ],
+  "concepts": [
+    {
+      "n": 1,
+      "title": "The 800ms Page Request",
+      "b": 1,
+      "keys": [
+        {
+          "t": "2 ms",
+          "sub": "page 1 order history",
+          "b": 3,
+          "at": "two milliseconds"
+        },
+        {
+          "t": "Page 5,000",
+          "sub": "deep history lookup",
+          "b": 4,
+          "at": "five thousand"
+        },
+        {
+          "t": "800 ms",
+          "sub": "latency spike",
+          "b": 5,
+          "at": "eight hundred milliseconds"
+        },
+        {
+          "t": "OFFSET 100k",
+          "sub": "skipping 100,000 rows",
+          "b": 10,
+          "at": "one hundred thousand"
+        },
+        {
+          "t": "400x slower",
+          "sub": "same 20 rows returned",
+          "b": 14,
+          "at": "four hundred times"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 1,
+          "items": [
+            {
+              "id": "priya",
+              "type": "node",
+              "icon": "laptop",
+              "title": "Priya",
+              "sub": "Byteburger admin",
+              "x": 16,
+              "y": 50
+            },
+            {
+              "id": "srv",
+              "type": "node",
+              "icon": "server",
+              "title": "API Server",
+              "sub": "api.byteburger",
+              "x": 50,
+              "y": 50
+            },
+            {
+              "id": "db",
+              "type": "db",
+              "title": "DB",
+              "sub": "orders table",
+              "x": 84,
+              "y": 50
+            },
+            {
+              "id": "req1",
+              "type": "edge",
+              "from": "priya",
+              "to": "srv",
+              "label": "GET /orders",
+              "offset": -24
+            },
+            {
+              "id": "res1",
+              "type": "edge",
+              "from": "srv",
+              "to": "priya",
+              "label": "page 1",
+              "offset": -30,
+              "dashed": true
+            },
+            {
+              "id": "lat",
+              "type": "counter",
+              "x": 50,
+              "y": 16,
+              "fmt": "{} ms",
+              "label": "latency",
+              "value": 0
+            },
+            {
+              "id": "pillP1",
+              "type": "pill",
+              "x": 50,
+              "y": 84,
+              "text": "page 1: 20 orders"
+            }
+          ],
+          "cues": [
+            {
+              "b": 1,
+              "at": "Priya",
+              "do": "in",
+              "id": "priya"
+            },
+            {
+              "b": 1,
+              "at": "checks",
+              "do": "in",
+              "id": "srv"
+            },
+            {
+              "b": 1,
+              "at": "dashboard",
+              "do": "in",
+              "id": "db"
+            },
+            {
+              "b": 2,
+              "at": "requests",
+              "do": "draw",
+              "id": "req1"
+            },
+            {
+              "b": 2,
+              "at": "page one",
+              "do": "send",
+              "id": "req1"
+            },
+            {
+              "b": 2,
+              "at": "order history",
+              "do": "in",
+              "id": "pillP1"
+            },
+            {
+              "b": 3,
+              "at": "answers",
+              "do": "draw",
+              "id": "res1"
+            },
+            {
+              "b": 3,
+              "at": "answers",
+              "do": "send",
+              "id": "res1"
+            },
+            {
+              "b": 3,
+              "at": "two milliseconds",
+              "do": "in",
+              "id": "lat"
+            },
+            {
+              "b": 3,
+              "at": "two milliseconds",
+              "do": "count",
+              "id": "lat",
+              "to": 2,
+              "dur": 20
+            },
+            {
+              "b": 4,
+              "at": "jumps",
+              "do": "out",
+              "id": "pillP1"
+            },
+            {
+              "b": 4,
+              "at": "five thousand",
+              "do": "send",
+              "id": "req1",
+              "text": "page 5000"
+            },
+            {
+              "b": 5,
+              "at": "takes",
+              "do": "send",
+              "id": "res1",
+              "text": "page 5000"
+            },
+            {
+              "b": 5,
+              "at": "eight hundred milliseconds",
+              "do": "count",
+              "id": "lat",
+              "to": 800,
+              "dur": 35
+            }
+          ]
+        },
+        {
+          "b": 6,
+          "items": [
+            {
+              "id": "term",
+              "type": "node",
+              "icon": "cpu",
+              "title": "Terminal",
+              "sub": "Priya debug",
+              "x": 18,
+              "y": 50
+            },
+            {
+              "id": "q1",
+              "type": "typer",
+              "x": 62,
+              "y": 30,
+              "w": 520,
+              "text": "LIMIT 20 OFFSET 0"
+            },
+            {
+              "id": "chip1",
+              "type": "chip",
+              "x": 62,
+              "y": 44,
+              "text": "20 rows scanned",
+              "tone": "soft"
+            },
+            {
+              "id": "q2",
+              "type": "typer",
+              "x": 62,
+              "y": 68,
+              "w": 520,
+              "text": "LIMIT 20 OFFSET 100000"
+            },
+            {
+              "id": "chip2",
+              "type": "chip",
+              "x": 62,
+              "y": 82,
+              "text": "100,020 rows scanned",
+              "tone": "soft"
+            }
+          ],
+          "cues": [
+            {
+              "b": 6,
+              "at": "terminal",
+              "do": "in",
+              "id": "term"
+            },
+            {
+              "b": 7,
+              "at": "requests",
+              "do": "in",
+              "id": "q1"
+            },
+            {
+              "b": 8,
+              "at": "limit twenty",
+              "do": "type",
+              "id": "q1"
+            },
+            {
+              "b": 9,
+              "at": "touches",
+              "do": "in",
+              "id": "chip1"
+            },
+            {
+              "b": 10,
+              "at": "uses",
+              "do": "in",
+              "id": "q2"
+            },
+            {
+              "b": 10,
+              "at": "one hundred thousand",
+              "do": "type",
+              "id": "q2"
+            },
+            {
+              "b": 10,
+              "at": "one hundred thousand",
+              "do": "in",
+              "id": "chip2",
+              "delay": 6
+            }
+          ]
+        },
+        {
+          "b": 11,
+          "items": [
+            {
+              "id": "db2",
+              "type": "db",
+              "title": "DB",
+              "sub": "Postgres",
+              "x": 18,
+              "y": 50
+            },
+            {
+              "id": "cpuTag",
+              "type": "tag",
+              "on": "db2",
+              "text": "CPU 98%",
+              "pos": "below",
+              "solid": true,
+              "color": "red"
+            },
+            {
+              "id": "slowLog",
+              "type": "node",
+              "icon": "file-text",
+              "title": "Slow Log",
+              "sub": "800ms alert",
+              "x": 52,
+              "y": 50
+            },
+            {
+              "id": "result",
+              "type": "node",
+              "icon": "list",
+              "title": "Response",
+              "sub": "20 order rows",
+              "x": 84,
+              "y": 50
+            },
+            {
+              "id": "edgeLog",
+              "type": "edge",
+              "from": "db2",
+              "to": "slowLog",
+              "label": "logged"
+            },
+            {
+              "id": "edgeRes",
+              "type": "edge",
+              "from": "db2",
+              "to": "result",
+              "label": "20 rows",
+              "offset": -24
+            },
+            {
+              "id": "pillDiff",
+              "type": "pill",
+              "x": 52,
+              "y": 84,
+              "text": "400x slower",
+              "color": "red"
+            }
+          ],
+          "cues": [
+            {
+              "b": 11,
+              "at": "Database CPU",
+              "do": "in",
+              "id": "db2"
+            },
+            {
+              "b": 11,
+              "at": "spikes",
+              "do": "in",
+              "id": "cpuTag"
+            },
+            {
+              "b": 11,
+              "at": "spikes",
+              "do": "mark",
+              "id": "db2",
+              "mark": "bad"
+            },
+            {
+              "b": 12,
+              "at": "slow query log",
+              "do": "in",
+              "id": "slowLog"
+            },
+            {
+              "b": 12,
+              "at": "clocks",
+              "do": "draw",
+              "id": "edgeLog"
+            },
+            {
+              "b": 12,
+              "at": "eight hundred milliseconds",
+              "do": "send",
+              "id": "edgeLog",
+              "text": "800 ms"
+            },
+            {
+              "b": 13,
+              "at": "return",
+              "do": "in",
+              "id": "result"
+            },
+            {
+              "b": 13,
+              "at": "return",
+              "do": "draw",
+              "id": "edgeRes"
+            },
+            {
+              "b": 13,
+              "at": "twenty rows",
+              "do": "send",
+              "id": "edgeRes"
+            },
+            {
+              "b": 14,
+              "at": "four hundred times",
+              "do": "in",
+              "id": "pillDiff"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "title": "How OFFSET Scans Rows",
+      "b": 15,
+      "keys": [
+        {
+          "t": "8 KB pages",
+          "sub": "Unordered heap storage",
+          "b": 18,
+          "at": "eight-kilobyte"
+        },
+        {
+          "t": "Full scan",
+          "sub": "Starts at index root",
+          "b": 20,
+          "at": "starts walking"
+        },
+        {
+          "t": "Discard loop",
+          "sub": "Fetched then thrown away",
+          "b": 23,
+          "at": "dropping each"
+        },
+        {
+          "t": "100,000 drops",
+          "sub": "Full offset payload lost",
+          "b": 26,
+          "at": "one hundred thousand"
+        },
+        {
+          "t": "100,020 reads",
+          "sub": "20 records kept",
+          "b": 29,
+          "at": "deliver twenty"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 15,
+          "items": [
+            {
+              "id": "q",
+              "type": "typer",
+              "x": 50,
+              "y": 18,
+              "w": 480,
+              "text": "OFFSET 100000 LIMIT 20"
+            },
+            {
+              "id": "eng",
+              "type": "node",
+              "icon": "cpu",
+              "title": "Engine",
+              "sub": "query planner",
+              "x": 20,
+              "y": 52
+            },
+            {
+              "id": "pages",
+              "type": "node",
+              "icon": "hard-drive",
+              "title": "Heap Pages",
+              "sub": "8 KB disk blocks",
+              "x": 80,
+              "y": 52
+            },
+            {
+              "id": "e1",
+              "type": "edge",
+              "from": "eng",
+              "to": "pages",
+              "label": "read page"
+            },
+            {
+              "id": "pNo",
+              "type": "pill",
+              "x": 50,
+              "y": 80,
+              "text": "no row array indexing",
+              "tone": "soft"
+            }
+          ],
+          "cues": [
+            {
+              "b": 15,
+              "at": "Look",
+              "do": "in",
+              "id": "q"
+            },
+            {
+              "b": 15,
+              "at": "Look",
+              "do": "type",
+              "id": "q"
+            },
+            {
+              "b": 15,
+              "at": "database engine",
+              "do": "in",
+              "id": "eng"
+            },
+            {
+              "b": 16,
+              "at": "jump straight",
+              "do": "in",
+              "id": "pages"
+            },
+            {
+              "b": 16,
+              "at": "jump straight",
+              "do": "draw",
+              "id": "e1"
+            },
+            {
+              "b": 17,
+              "at": "not store",
+              "do": "in",
+              "id": "pNo"
+            },
+            {
+              "b": 18,
+              "at": "storage pages",
+              "do": "pulse",
+              "id": "pages"
+            }
+          ]
+        },
+        {
+          "b": 19,
+          "items": [
+            {
+              "id": "idx",
+              "type": "node",
+              "icon": "list",
+              "title": "Index Scan",
+              "sub": "orders_created_at",
+              "x": 18,
+              "y": 52,
+              "color": "purple"
+            },
+            {
+              "id": "mem",
+              "type": "node",
+              "icon": "cpu",
+              "title": "Executor",
+              "sub": "memory evaluator",
+              "x": 50,
+              "y": 52
+            },
+            {
+              "id": "trash",
+              "type": "node",
+              "icon": "triangle-alert",
+              "title": "Discard Bin",
+              "sub": "dropped rows",
+              "x": 82,
+              "y": 52,
+              "color": "red"
+            },
+            {
+              "id": "eWalk",
+              "type": "edge",
+              "from": "idx",
+              "to": "mem",
+              "label": "next tuple"
+            },
+            {
+              "id": "eDrop",
+              "type": "edge",
+              "from": "mem",
+              "to": "trash",
+              "label": "drop row"
+            },
+            {
+              "id": "cDrop",
+              "type": "counter",
+              "x": 50,
+              "y": 18,
+              "icon": "database",
+              "fmt": "{} dropped",
+              "label": "OFFSET",
+              "value": 0
+            }
+          ],
+          "cues": [
+            {
+              "b": 19,
+              "at": "ordered list",
+              "do": "in",
+              "id": "idx"
+            },
+            {
+              "b": 19,
+              "at": "scans rows",
+              "do": "in",
+              "id": "mem"
+            },
+            {
+              "b": 19,
+              "at": "scans rows",
+              "do": "draw",
+              "id": "eWalk"
+            },
+            {
+              "b": 20,
+              "at": "very first entry",
+              "do": "send",
+              "id": "eWalk"
+            },
+            {
+              "b": 21,
+              "at": "reads row one",
+              "do": "in",
+              "id": "trash"
+            },
+            {
+              "b": 21,
+              "at": "reads row one",
+              "do": "draw",
+              "id": "eDrop"
+            },
+            {
+              "b": 21,
+              "at": "discards it",
+              "do": "send",
+              "id": "eDrop"
+            },
+            {
+              "b": 22,
+              "at": "internal counter",
+              "do": "in",
+              "id": "cDrop"
+            },
+            {
+              "b": 22,
+              "at": "thrown away",
+              "do": "count",
+              "id": "cDrop",
+              "to": 1
+            }
+          ]
+        },
+        {
+          "b": 23,
+          "items": [
+            {
+              "id": "buf",
+              "type": "node",
+              "icon": "hard-drive",
+              "title": "Buffer Pool",
+              "sub": "RAM cache churning",
+              "x": 18,
+              "y": 52,
+              "color": "orange"
+            },
+            {
+              "id": "eng2",
+              "type": "node",
+              "icon": "cpu",
+              "title": "Scan Loop",
+              "sub": "churning offset",
+              "x": 50,
+              "y": 52
+            },
+            {
+              "id": "trash2",
+              "type": "node",
+              "icon": "triangle-alert",
+              "title": "Trash Pile",
+              "sub": "discarded tuples",
+              "x": 82,
+              "y": 52,
+              "color": "red"
+            },
+            {
+              "id": "eRead",
+              "type": "edge",
+              "from": "buf",
+              "to": "eng2",
+              "label": "load 8KB"
+            },
+            {
+              "id": "ePurge",
+              "type": "edge",
+              "from": "eng2",
+              "to": "trash2",
+              "label": "discard"
+            },
+            {
+              "id": "cCount",
+              "type": "counter",
+              "x": 50,
+              "y": 18,
+              "icon": "database",
+              "fmt": "{} rows",
+              "label": "DISCARDED",
+              "value": 4
+            }
+          ],
+          "cues": [
+            {
+              "b": 23,
+              "at": "row two",
+              "do": "in",
+              "id": "buf"
+            },
+            {
+              "b": 23,
+              "at": "row two",
+              "do": "in",
+              "id": "eng2"
+            },
+            {
+              "b": 23,
+              "at": "row two",
+              "do": "in",
+              "id": "trash2"
+            },
+            {
+              "b": 23,
+              "at": "row two",
+              "do": "in",
+              "id": "cCount"
+            },
+            {
+              "b": 23,
+              "at": "row two",
+              "do": "draw",
+              "id": "eRead"
+            },
+            {
+              "b": 23,
+              "at": "row two",
+              "do": "draw",
+              "id": "ePurge"
+            },
+            {
+              "b": 23,
+              "at": "thousands more",
+              "do": "send",
+              "id": "ePurge"
+            },
+            {
+              "b": 23,
+              "at": "thousands more",
+              "do": "count",
+              "id": "cCount",
+              "to": 2400
+            },
+            {
+              "b": 24,
+              "at": "Shared buffer pools",
+              "do": "flow",
+              "id": "eRead"
+            },
+            {
+              "b": 25,
+              "at": "fifty thousand",
+              "do": "count",
+              "id": "cCount",
+              "to": 50000
+            },
+            {
+              "b": 25,
+              "at": "fifty thousand",
+              "do": "pulse",
+              "id": "eng2"
+            },
+            {
+              "b": 26,
+              "at": "one hundred thousand",
+              "do": "count",
+              "id": "cCount",
+              "to": 100000
+            },
+            {
+              "b": 26,
+              "at": "one hundred thousand",
+              "do": "mark",
+              "id": "trash2",
+              "mark": "bad"
+            }
+          ]
+        },
+        {
+          "b": 27,
+          "items": [
+            {
+              "id": "eng3",
+              "type": "node",
+              "icon": "cpu",
+              "title": "Query Engine",
+              "sub": "offset complete",
+              "x": 18,
+              "y": 50,
+              "color": "green"
+            },
+            {
+              "id": "priya",
+              "type": "node",
+              "icon": "laptop",
+              "title": "Priya",
+              "sub": "byteburger API",
+              "x": 82,
+              "y": 50,
+              "color": "blue"
+            },
+            {
+              "id": "eStream",
+              "type": "edge",
+              "from": "eng3",
+              "to": "priya",
+              "label": "20 orders",
+              "offset": -24
+            },
+            {
+              "id": "pLimit",
+              "type": "pill",
+              "x": 50,
+              "y": 20,
+              "text": "LIMIT 20 active",
+              "color": "green"
+            },
+            {
+              "id": "cTotal",
+              "type": "counter",
+              "x": 50,
+              "y": 82,
+              "icon": "database",
+              "fmt": "{} rows read",
+              "label": "TOTAL SCANNED",
+              "value": 100000
+            },
+            {
+              "id": "tagOrders",
+              "type": "tag",
+              "on": "priya",
+              "text": "orders #4096..#4115"
+            }
+          ],
+          "cues": [
+            {
+              "b": 27,
+              "at": "flip into collection",
+              "do": "in",
+              "id": "eng3"
+            },
+            {
+              "b": 27,
+              "at": "flip into collection",
+              "do": "in",
+              "id": "pLimit"
+            },
+            {
+              "b": 27,
+              "at": "LIMIT clause",
+              "do": "pulse",
+              "id": "eng3"
+            },
+            {
+              "b": 28,
+              "at": "twenty rows",
+              "do": "in",
+              "id": "priya"
+            },
+            {
+              "b": 28,
+              "at": "twenty rows",
+              "do": "draw",
+              "id": "eStream"
+            },
+            {
+              "b": 28,
+              "at": "twenty rows",
+              "do": "in",
+              "id": "tagOrders"
+            },
+            {
+              "b": 28,
+              "at": "sends it",
+              "do": "send",
+              "id": "eStream"
+            },
+            {
+              "b": 29,
+              "at": "one hundred thousand and twenty",
+              "do": "in",
+              "id": "cTotal"
+            },
+            {
+              "b": 29,
+              "at": "one hundred thousand and twenty",
+              "do": "count",
+              "id": "cTotal",
+              "to": 100020
+            },
+            {
+              "b": 29,
+              "at": "deliver twenty burgers",
+              "do": "mark",
+              "id": "eng3",
+              "mark": "ok"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "title": "The Shifting Window Bug",
+      "b": 30,
+      "keys": [
+        {
+          "t": "Concurrent",
+          "sub": "live orders inserted",
+          "b": 30,
+          "at": "placing orders"
+        },
+        {
+          "t": "+1 Shift",
+          "sub": "rows move down",
+          "b": 32,
+          "at": "shifts existing"
+        },
+        {
+          "t": "Duplicates",
+          "sub": "same row on 2 pages",
+          "b": 36,
+          "at": "twice"
+        },
+        {
+          "t": "Skipped Row",
+          "sub": "deleted row pulls up",
+          "b": 41,
+          "at": "jumps past"
+        },
+        {
+          "t": "Unstable Reads",
+          "sub": "positions drift live",
+          "b": 43,
+          "at": "unstable reads"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 30,
+          "items": [
+            {
+              "id": "phone",
+              "type": "node",
+              "icon": "smartphone",
+              "title": "Noor's phone",
+              "sub": "Byteburger app",
+              "x": 20,
+              "y": 50,
+              "size": "sm",
+              "color": "blue"
+            },
+            {
+              "id": "db",
+              "type": "db",
+              "title": "DB",
+              "sub": "orders table",
+              "x": 80,
+              "y": 50,
+              "color": "purple"
+            },
+            {
+              "id": "rowNew",
+              "type": "chip",
+              "x": 50,
+              "y": 30,
+              "w": 320,
+              "text": "Order #4097 (NEW)",
+              "tone": "soft",
+              "color": "green"
+            },
+            {
+              "id": "shift",
+              "type": "pill",
+              "x": 50,
+              "y": 70,
+              "text": "+1 Row Shift",
+              "color": "orange"
+            }
+          ],
+          "cues": [
+            {
+              "b": 30,
+              "at": "placing orders",
+              "do": "in",
+              "id": "phone"
+            },
+            {
+              "b": 30,
+              "at": "placing orders",
+              "do": "in",
+              "id": "db",
+              "delay": 4
+            },
+            {
+              "b": 31,
+              "at": "ninety seven",
+              "do": "in",
+              "id": "rowNew"
+            },
+            {
+              "b": 32,
+              "at": "shifts existing",
+              "do": "in",
+              "id": "shift"
+            },
+            {
+              "b": 33,
+              "at": "page two",
+              "do": "pulse",
+              "id": "phone"
+            }
+          ]
+        },
+        {
+          "b": 34,
+          "items": [
+            {
+              "id": "typer",
+              "type": "typer",
+              "x": 50,
+              "y": 14,
+              "w": 480,
+              "text": "OFFSET 20 LIMIT 20"
+            },
+            {
+              "id": "table",
+              "type": "lookup",
+              "x": 50,
+              "y": 55,
+              "w": 760,
+              "head": [
+                "POSITION",
+                "ORDER DATA"
+              ],
+              "rows": [
+                [
+                  "Row 19 (Page 1)",
+                  "Order #4096"
+                ],
+                [
+                  "Row 20 (Page 2)",
+                  "Order #4096"
+                ],
+                [
+                  "Row 21 (Page 2)",
+                  "Order #4095"
+                ],
+                [
+                  "Row 22 (Page 2)",
+                  "Order #4094"
+                ]
+              ]
+            },
+            {
+              "id": "dupeTag",
+              "type": "pill",
+              "x": 82,
+              "y": 42,
+              "text": "Duplicate Order",
+              "color": "red"
+            }
+          ],
+          "cues": [
+            {
+              "b": 34,
+              "at": "skips",
+              "do": "in",
+              "id": "typer"
+            },
+            {
+              "b": 34,
+              "at": "skips",
+              "do": "in",
+              "id": "table",
+              "delay": 4
+            },
+            {
+              "b": 35,
+              "at": "nineteen",
+              "do": "hl",
+              "id": "table",
+              "row": 0
+            },
+            {
+              "b": 36,
+              "at": "twice",
+              "do": "hl",
+              "id": "table",
+              "row": 1
+            },
+            {
+              "b": 36,
+              "at": "twice",
+              "do": "in",
+              "id": "dupeTag",
+              "delay": 4
+            },
+            {
+              "b": 37,
+              "at": "ordering spikes",
+              "do": "mark",
+              "id": "dupeTag",
+              "mark": "bad"
+            }
+          ]
+        },
+        {
+          "b": 38,
+          "items": [
+            {
+              "id": "table",
+              "type": "lookup",
+              "x": 50,
+              "y": 50,
+              "w": 760,
+              "head": [
+                "ID",
+                "STATUS"
+              ],
+              "rows": [
+                [
+                  "#4091",
+                  "COMPLETED"
+                ],
+                [
+                  "#4090",
+                  "CANCELLED & DELETED"
+                ],
+                [
+                  "#4080",
+                  "PENDING"
+                ],
+                [
+                  "#4079",
+                  "COMPLETED"
+                ]
+              ]
+            },
+            {
+              "id": "delPill",
+              "type": "pill",
+              "x": 50,
+              "y": 16,
+              "text": "DELETED #4090",
+              "color": "red"
+            },
+            {
+              "id": "upPill",
+              "type": "pill",
+              "x": 50,
+              "y": 84,
+              "text": "-1 Shift Up",
+              "color": "orange"
+            }
+          ],
+          "cues": [
+            {
+              "b": 38,
+              "at": "deletes",
+              "do": "in",
+              "id": "table"
+            },
+            {
+              "b": 38,
+              "at": "deletes",
+              "do": "hl",
+              "id": "table",
+              "row": 1,
+              "delay": 3
+            },
+            {
+              "b": 38,
+              "at": "deletes",
+              "do": "in",
+              "id": "delPill",
+              "delay": 6
+            },
+            {
+              "b": 39,
+              "at": "shifts",
+              "do": "in",
+              "id": "upPill"
+            },
+            {
+              "b": 40,
+              "at": "page three",
+              "do": "hl",
+              "id": "table",
+              "row": 2
+            }
+          ]
+        },
+        {
+          "b": 41,
+          "items": [
+            {
+              "id": "lookup",
+              "type": "lookup",
+              "x": 50,
+              "y": 45,
+              "w": 760,
+              "head": [
+                "OFFSET 40 RESULT",
+                "STATUS"
+              ],
+              "rows": [
+                [
+                  "Row 40",
+                  "Order #4079"
+                ],
+                [
+                  "Row 41",
+                  "Order #4078"
+                ],
+                [
+                  "Skipped",
+                  "Order #4080 (MISSING)"
+                ]
+              ]
+            },
+            {
+              "id": "skipPill",
+              "type": "pill",
+              "x": 50,
+              "y": 78,
+              "text": "Order #4080 Skipped",
+              "color": "red"
+            },
+            {
+              "id": "text",
+              "type": "chip",
+              "x": 50,
+              "y": 14,
+              "w": 360,
+              "text": "Unstable Read Window",
+              "tone": "soft",
+              "color": "red"
+            }
+          ],
+          "cues": [
+            {
+              "b": 41,
+              "at": "jumps past",
+              "do": "in",
+              "id": "lookup"
+            },
+            {
+              "b": 41,
+              "at": "jumps past",
+              "do": "hl",
+              "id": "lookup",
+              "row": 2,
+              "delay": 4
+            },
+            {
+              "b": 42,
+              "at": "vanishes",
+              "do": "in",
+              "id": "skipPill"
+            },
+            {
+              "b": 43,
+              "at": "unstable reads",
+              "do": "in",
+              "id": "text"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "n": 4,
+      "title": "Keyset Pagination",
+      "b": 44,
+      "keys": [
+        {
+          "t": "WHERE filter",
+          "sub": "filters by last key",
+          "b": 49,
+          "at": "WHERE clause"
+        },
+        {
+          "t": "2 ms latency",
+          "sub": "constant seek time",
+          "b": 53,
+          "at": "two milliseconds"
+        },
+        {
+          "t": "No duplicates",
+          "sub": "stable concurrent reads",
+          "b": 54,
+          "at": "eliminates duplicate"
+        },
+        {
+          "t": "Unique index",
+          "sub": "strict sorting required",
+          "b": 57,
+          "at": "unique deterministic"
+        },
+        {
+          "t": "No random access",
+          "sub": "cannot skip to page N",
+          "b": 58,
+          "at": "arbitrary middle page"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 44,
+          "items": [
+            {
+              "id": "app",
+              "type": "node",
+              "icon": "smartphone",
+              "title": "Noor's App",
+              "sub": "client",
+              "x": 18,
+              "y": 50,
+              "color": "blue"
+            },
+            {
+              "id": "db",
+              "type": "db",
+              "title": "DB",
+              "sub": "orders table",
+              "x": 82,
+              "y": 50,
+              "color": "purple"
+            },
+            {
+              "id": "req1",
+              "type": "edge",
+              "from": "app",
+              "to": "db",
+              "label": "page 1 req",
+              "offset": -24
+            },
+            {
+              "id": "res1",
+              "type": "edge",
+              "from": "db",
+              "to": "app",
+              "label": "last: #4096",
+              "dashed": true,
+              "offset": -30,
+              "color": "green"
+            },
+            {
+              "id": "chip",
+              "type": "chip",
+              "x": 50,
+              "y": 14,
+              "text": "Boundary ID: 4096"
+            }
+          ],
+          "cues": [
+            {
+              "b": 44,
+              "at": "Keyset pagination",
+              "do": "in",
+              "id": "app"
+            },
+            {
+              "b": 44,
+              "at": "boundary filters",
+              "do": "in",
+              "id": "db"
+            },
+            {
+              "b": 45,
+              "at": "last seen",
+              "do": "in",
+              "id": "chip"
+            },
+            {
+              "b": 46,
+              "at": "requesting twenty",
+              "do": "draw",
+              "id": "req1"
+            },
+            {
+              "b": 46,
+              "at": "requesting twenty",
+              "do": "send",
+              "id": "req1",
+              "delay": 3
+            },
+            {
+              "b": 47,
+              "at": "returns twenty",
+              "do": "draw",
+              "id": "res1"
+            },
+            {
+              "b": 47,
+              "at": "four thousand ninety six",
+              "do": "send",
+              "id": "res1",
+              "delay": 3
+            },
+            {
+              "b": 48,
+              "at": "boundary ID",
+              "do": "pulse",
+              "id": "chip"
+            }
+          ]
+        },
+        {
+          "b": 49,
+          "items": [
+            {
+              "id": "typer",
+              "type": "typer",
+              "x": 50,
+              "y": 14,
+              "w": 520,
+              "text": "WHERE id < 4096 LIMIT 20"
+            },
+            {
+              "id": "db2",
+              "type": "db",
+              "title": "DB",
+              "sub": "index seek",
+              "x": 82,
+              "y": 55,
+              "color": "purple"
+            },
+            {
+              "id": "lookup",
+              "type": "lookup",
+              "x": 40,
+              "y": 55,
+              "w": 460,
+              "head": [
+                "ORDER ID",
+                "RESTAURANT"
+              ],
+              "rows": [
+                [
+                  "4095",
+                  "Bun Stack"
+                ],
+                [
+                  "4094",
+                  "Taco Shack"
+                ],
+                [
+                  "4076",
+                  "Pizza Slice"
+                ]
+              ]
+            },
+            {
+              "id": "cnt",
+              "type": "counter",
+              "x": 82,
+              "y": 18,
+              "fmt": "{} ms",
+              "label": "latency",
+              "value": 2
+            }
+          ],
+          "cues": [
+            {
+              "b": 49,
+              "at": "WHERE clause",
+              "do": "type",
+              "id": "typer"
+            },
+            {
+              "b": 49,
+              "at": "four thousand ninety six",
+              "do": "in",
+              "id": "db2"
+            },
+            {
+              "b": 50,
+              "at": "directly to order",
+              "do": "in",
+              "id": "lookup"
+            },
+            {
+              "b": 51,
+              "at": "matching rows",
+              "do": "hl",
+              "id": "lookup",
+              "row": 0
+            },
+            {
+              "b": 52,
+              "at": "WHERE condition",
+              "do": "pulse",
+              "id": "typer"
+            },
+            {
+              "b": 53,
+              "at": "two milliseconds",
+              "do": "in",
+              "id": "cnt"
+            }
+          ]
+        },
+        {
+          "b": 54,
+          "items": [
+            {
+              "id": "box",
+              "type": "box",
+              "x": 28,
+              "y": 50,
+              "w": 34,
+              "h": 64,
+              "label": "Orders Stream"
+            },
+            {
+              "id": "nNew",
+              "type": "node",
+              "icon": "file-text",
+              "title": "Order #4116",
+              "sub": "inserted at top",
+              "x": 28,
+              "y": 30,
+              "size": "sm",
+              "color": "orange"
+            },
+            {
+              "id": "nBound",
+              "type": "node",
+              "icon": "file-text",
+              "title": "Order #4096",
+              "sub": "boundary key",
+              "x": 28,
+              "y": 65,
+              "size": "sm",
+              "color": "green"
+            },
+            {
+              "id": "queryPill",
+              "type": "pill",
+              "x": 74,
+              "y": 24,
+              "text": "id < 4096 (unaffected)",
+              "color": "green"
+            },
+            {
+              "id": "listCard",
+              "type": "node",
+              "icon": "list",
+              "title": "Keyset Rules",
+              "sub": "trade-offs",
+              "x": 74,
+              "y": 62,
+              "size": "md"
+            },
+            {
+              "id": "cl",
+              "type": "checklist",
+              "on": "listCard",
+              "items": [
+                "No duplicate rows",
+                "Requires unique index",
+                "No direct page numbers"
+              ]
+            }
+          ],
+          "cues": [
+            {
+              "b": 54,
+              "at": "concurrent writes",
+              "do": "in",
+              "id": "box"
+            },
+            {
+              "b": 54,
+              "at": "concurrent writes",
+              "do": "in",
+              "id": "nBound",
+              "delay": 4
+            },
+            {
+              "b": 55,
+              "at": "fresh order inserts",
+              "do": "in",
+              "id": "nNew"
+            },
+            {
+              "b": 56,
+              "at": "strictly smaller",
+              "do": "in",
+              "id": "queryPill"
+            },
+            {
+              "b": 57,
+              "at": "indexed columns",
+              "do": "in",
+              "id": "listCard"
+            },
+            {
+              "b": 57,
+              "at": "indexed columns",
+              "do": "check",
+              "id": "cl",
+              "n": 0
+            },
+            {
+              "b": 57,
+              "at": "unique deterministic",
+              "do": "check",
+              "id": "cl",
+              "n": 1,
+              "delay": 5
+            },
+            {
+              "b": 58,
+              "at": "arbitrary middle page",
+              "do": "check",
+              "id": "cl",
+              "n": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "n": 5,
+      "title": "B-Tree Index Seeks",
+      "b": 59,
+      "keys": [
+        {
+          "t": "B-Tree",
+          "sub": "balanced tree structure",
+          "b": 60,
+          "at": "balanced tree structure"
+        },
+        {
+          "t": "Root node",
+          "sub": "top of the tree",
+          "b": 62,
+          "at": "root node"
+        },
+        {
+          "t": "20 hops",
+          "sub": "one million rows",
+          "b": 66,
+          "at": "twenty pointer hops"
+        },
+        {
+          "t": "Seek",
+          "sub": "skips discard loop",
+          "b": 69,
+          "at": "discard loop completely"
+        },
+        {
+          "t": "O(log N)",
+          "sub": "predictable speed",
+          "b": 72,
+          "at": "predictable response times"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 59,
+          "items": [
+            {
+              "id": "seek",
+              "type": "node",
+              "icon": "git-branch",
+              "title": "B-Tree Seek",
+              "sub": "O(log N) search",
+              "x": 50,
+              "y": 35,
+              "size": "md"
+            },
+            {
+              "id": "leaf",
+              "type": "db",
+              "title": "Leaf",
+              "sub": "target row #4096",
+              "x": 50,
+              "y": 75
+            },
+            {
+              "id": "edgeS",
+              "type": "edge",
+              "from": "seek",
+              "to": "leaf",
+              "label": "pointer hop"
+            }
+          ],
+          "cues": [
+            {
+              "b": 59,
+              "at": "B-Tree index lookup",
+              "do": "in",
+              "id": "seek"
+            },
+            {
+              "b": 60,
+              "at": "balanced tree structure",
+              "do": "in",
+              "id": "leaf"
+            },
+            {
+              "b": 60,
+              "at": "balanced tree structure",
+              "do": "draw",
+              "id": "edgeS"
+            }
+          ]
+        },
+        {
+          "b": 61,
+          "items": [
+            {
+              "id": "seek",
+              "type": "node",
+              "icon": "git-branch",
+              "title": "B-Tree Seek",
+              "sub": "O(log N) search",
+              "x": 20,
+              "y": 45,
+              "size": "sm"
+            },
+            {
+              "id": "root",
+              "type": "node",
+              "icon": "layers",
+              "title": "Root Node",
+              "sub": "sorted keys",
+              "x": 50,
+              "y": 45,
+              "size": "sm"
+            },
+            {
+              "id": "child",
+              "type": "node",
+              "icon": "hard-drive",
+              "title": "Child Page",
+              "sub": "pointer blocks",
+              "x": 80,
+              "y": 45,
+              "size": "sm"
+            },
+            {
+              "id": "e1",
+              "type": "edge",
+              "from": "root",
+              "to": "child",
+              "label": "branch"
+            }
+          ],
+          "cues": [
+            {
+              "b": 61,
+              "at": "sorted keys",
+              "do": "in",
+              "id": "root"
+            },
+            {
+              "b": 61,
+              "at": "child pages",
+              "do": "in",
+              "id": "child"
+            },
+            {
+              "b": 62,
+              "at": "root node",
+              "do": "draw",
+              "id": "e1"
+            },
+            {
+              "b": 61,
+              "do": "in",
+              "id": "seek",
+              "delay": 4
+            }
+          ]
+        },
+        {
+          "b": 63,
+          "items": [
+            {
+              "id": "root",
+              "type": "node",
+              "icon": "layers",
+              "title": "Root Node",
+              "sub": "compares id",
+              "x": 30,
+              "y": 45,
+              "size": "sm"
+            },
+            {
+              "id": "leaf",
+              "type": "db",
+              "title": "Index Leaf",
+              "sub": "target #4096",
+              "x": 70,
+              "y": 45
+            },
+            {
+              "id": "e2",
+              "type": "edge",
+              "from": "root",
+              "to": "leaf",
+              "label": "traverse"
+            }
+          ],
+          "cues": [
+            {
+              "b": 63,
+              "at": "target order id",
+              "do": "pulse",
+              "id": "root"
+            },
+            {
+              "b": 64,
+              "at": "larger",
+              "do": "draw",
+              "id": "e2"
+            },
+            {
+              "b": 65,
+              "at": "every single step",
+              "do": "send",
+              "id": "e2",
+              "text": "hop"
+            },
+            {
+              "b": 63,
+              "do": "in",
+              "id": "leaf",
+              "delay": 4
+            }
+          ]
+        },
+        {
+          "b": 66,
+          "items": [
+            {
+              "id": "metrics",
+              "type": "box",
+              "x": 50,
+              "y": 50,
+              "w": 60,
+              "h": 40,
+              "label": "Traversal Stats"
+            },
+            {
+              "id": "hops",
+              "type": "counter",
+              "x": 35,
+              "y": 55,
+              "icon": "gauge",
+              "fmt": "{} hops",
+              "value": 20,
+              "label": "Pointers"
+            },
+            {
+              "id": "pages",
+              "type": "counter",
+              "x": 65,
+              "y": 55,
+              "icon": "database",
+              "fmt": "{} pages",
+              "value": 20,
+              "label": "Disk Reads"
+            }
+          ],
+          "cues": [
+            {
+              "b": 66,
+              "at": "twenty pointer hops",
+              "do": "in",
+              "id": "metrics"
+            },
+            {
+              "b": 66,
+              "at": "twenty pointer hops",
+              "do": "in",
+              "id": "hops"
+            },
+            {
+              "b": 67,
+              "at": "thousands of blocks",
+              "do": "in",
+              "id": "pages"
+            },
+            {
+              "b": 67,
+              "at": "thousands of blocks",
+              "do": "count",
+              "id": "hops",
+              "to": 20,
+              "dur": 25
+            }
+          ]
+        },
+        {
+          "b": 68,
+          "items": [
+            {
+              "id": "lat",
+              "type": "chip",
+              "x": 50,
+              "y": 20,
+              "w": 280,
+              "text": "Latency: 2 ms",
+              "tone": "soft"
+            },
+            {
+              "id": "oldLat",
+              "type": "chip",
+              "x": 50,
+              "y": 80,
+              "w": 280,
+              "text": "Old Latency: 800 ms",
+              "tone": "soft"
+            }
+          ],
+          "cues": [
+            {
+              "b": 68,
+              "at": "two milliseconds",
+              "do": "in",
+              "id": "lat"
+            },
+            {
+              "b": 68,
+              "at": "eight hundred milliseconds",
+              "do": "in",
+              "id": "oldLat"
+            }
+          ]
+        },
+        {
+          "b": 69,
+          "items": [
+            {
+              "id": "seekNode",
+              "type": "node",
+              "icon": "zap",
+              "title": "Direct Seek",
+              "sub": "no discards",
+              "x": 50,
+              "y": 50,
+              "size": "md"
+            }
+          ],
+          "cues": [
+            {
+              "b": 69,
+              "at": "seeks directly",
+              "do": "in",
+              "id": "seekNode"
+            },
+            {
+              "b": 70,
+              "at": "dead rows",
+              "do": "mark",
+              "id": "seekNode",
+              "mark": "ok"
+            }
+          ]
+        },
+        {
+          "b": 71,
+          "items": [
+            {
+              "id": "disk",
+              "type": "node",
+              "icon": "hard-drive",
+              "title": "Disk I/O",
+              "sub": "zero waste",
+              "x": 50,
+              "y": 50,
+              "size": "md"
+            }
+          ],
+          "cues": [
+            {
+              "b": 71,
+              "at": "deep pagination requests",
+              "do": "in",
+              "id": "disk"
+            },
+            {
+              "b": 72,
+              "at": "every single page",
+              "do": "pulse",
+              "id": "disk"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "n": 6,
+      "title": "Opaque Cursor Tokens",
+      "b": 73,
+      "keys": [
+        {
+          "t": "Leaky Params",
+          "sub": "schema leaks in URL",
+          "b": 74,
+          "at": "binds"
+        },
+        {
+          "t": "Compound key",
+          "sub": "timestamp + order ID",
+          "b": 78,
+          "at": "timestamp"
+        },
+        {
+          "t": "Base64 encode",
+          "sub": "opaque URL-safe token",
+          "b": 80,
+          "at": "opaque"
+        },
+        {
+          "t": "next_cursor",
+          "sub": "opaque payload in JSON",
+          "b": 81,
+          "at": "next cursor"
+        },
+        {
+          "t": "Token decode",
+          "sub": "unpack and seek",
+          "b": 83,
+          "at": "decodes the token"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 73,
+          "items": [
+            {
+              "id": "app",
+              "type": "node",
+              "icon": "smartphone",
+              "title": "Noor App",
+              "sub": "client",
+              "x": 18,
+              "y": 50,
+              "size": "sm"
+            },
+            {
+              "id": "srv",
+              "type": "node",
+              "icon": "server",
+              "title": "API Server",
+              "sub": "Byteburger",
+              "x": 80,
+              "y": 50,
+              "size": "sm"
+            },
+            {
+              "id": "leak",
+              "type": "typer",
+              "x": 50,
+              "y": 20,
+              "w": 520,
+              "text": "/orders?after_time=1700"
+            },
+            {
+              "id": "tagWarn",
+              "type": "tag",
+              "on": "leak",
+              "text": "schema exposed",
+              "solid": true,
+              "color": "red"
+            },
+            {
+              "id": "tokPill",
+              "type": "pill",
+              "x": 50,
+              "y": 78,
+              "text": "opaque cursor token",
+              "color": "teal"
+            }
+          ],
+          "cues": [
+            {
+              "b": 73,
+              "at": "expose raw",
+              "do": "in",
+              "id": "app"
+            },
+            {
+              "b": 73,
+              "at": "database columns",
+              "do": "in",
+              "id": "srv"
+            },
+            {
+              "b": 73,
+              "at": "query parameters",
+              "do": "in",
+              "id": "leak"
+            },
+            {
+              "b": 73,
+              "at": "query parameters",
+              "do": "type",
+              "id": "leak"
+            },
+            {
+              "b": 74,
+              "at": "binds",
+              "do": "in",
+              "id": "tagWarn"
+            },
+            {
+              "b": 75,
+              "at": "opaque cursor",
+              "do": "in",
+              "id": "tokPill"
+            },
+            {
+              "b": 75,
+              "at": "sort values",
+              "do": "pulse",
+              "id": "tokPill"
+            },
+            {
+              "b": 76,
+              "at": "order 4096",
+              "do": "pulse",
+              "id": "app"
+            }
+          ]
+        },
+        {
+          "b": 77,
+          "items": [
+            {
+              "id": "srv",
+              "type": "node",
+              "icon": "server",
+              "title": "API Server",
+              "sub": "Byteburger",
+              "x": 20,
+              "y": 50,
+              "size": "sm"
+            },
+            {
+              "id": "rawChip",
+              "type": "chip",
+              "x": 65,
+              "y": 34,
+              "w": 360,
+              "text": "1700073730000_4096",
+              "tone": "soft"
+            },
+            {
+              "id": "pillEnc",
+              "type": "pill",
+              "x": 65,
+              "y": 50,
+              "text": "base64 encode",
+              "color": "purple"
+            },
+            {
+              "id": "b64Chip",
+              "type": "chip",
+              "x": 65,
+              "y": 68,
+              "w": 380,
+              "text": "MTcwMDA3MzczMDAwMF80MDk2",
+              "color": "teal"
+            }
+          ],
+          "cues": [
+            {
+              "b": 77,
+              "at": "API server",
+              "do": "in",
+              "id": "srv"
+            },
+            {
+              "b": 77,
+              "at": "concatenates",
+              "do": "in",
+              "id": "rawChip"
+            },
+            {
+              "b": 78,
+              "at": "plain text",
+              "do": "pulse",
+              "id": "rawChip"
+            },
+            {
+              "b": 79,
+              "at": "encodes",
+              "do": "in",
+              "id": "pillEnc"
+            },
+            {
+              "b": 79,
+              "at": "base64",
+              "do": "in",
+              "id": "b64Chip"
+            },
+            {
+              "b": 80,
+              "at": "turns into",
+              "do": "pulse",
+              "id": "b64Chip"
+            },
+            {
+              "b": 80,
+              "at": "opaque string",
+              "do": "hl",
+              "id": "b64Chip"
+            }
+          ]
+        },
+        {
+          "b": 81,
+          "items": [
+            {
+              "id": "app",
+              "type": "node",
+              "icon": "smartphone",
+              "title": "Noor Phone",
+              "sub": "client",
+              "x": 18,
+              "y": 50,
+              "size": "sm"
+            },
+            {
+              "id": "srv",
+              "type": "node",
+              "icon": "server",
+              "title": "API Server",
+              "sub": "api.byteburger.test",
+              "x": 80,
+              "y": 50,
+              "size": "sm"
+            },
+            {
+              "id": "edgeRes",
+              "type": "edge",
+              "from": "srv",
+              "to": "app",
+              "label": "next_cursor",
+              "dashed": true,
+              "offset": -24
+            },
+            {
+              "id": "edgeReq",
+              "type": "edge",
+              "from": "app",
+              "to": "srv",
+              "label": "cursor=MTcwM...",
+              "offset": -24
+            }
+          ],
+          "cues": [
+            {
+              "b": 81,
+              "at": "Noor's phone",
+              "do": "in",
+              "id": "app"
+            },
+            {
+              "b": 81,
+              "at": "receives",
+              "do": "in",
+              "id": "srv"
+            },
+            {
+              "b": 81,
+              "at": "next cursor",
+              "do": "draw",
+              "id": "edgeRes"
+            },
+            {
+              "b": 81,
+              "at": "next cursor",
+              "do": "send",
+              "id": "edgeRes"
+            },
+            {
+              "b": 82,
+              "at": "scrolls",
+              "do": "pulse",
+              "id": "app"
+            },
+            {
+              "b": 82,
+              "at": "passes that cursor",
+              "do": "draw",
+              "id": "edgeReq"
+            },
+            {
+              "b": 82,
+              "at": "verbatim",
+              "do": "send",
+              "id": "edgeReq"
+            }
+          ]
+        },
+        {
+          "b": 83,
+          "items": [
+            {
+              "id": "srv",
+              "type": "node",
+              "icon": "server",
+              "title": "API Server",
+              "sub": "api.byteburger.test",
+              "x": 18,
+              "y": 50,
+              "size": "sm"
+            },
+            {
+              "id": "check",
+              "type": "checklist",
+              "on": "srv",
+              "items": [
+                "Base64 decoded",
+                "Timestamp valid",
+                "ID integer verified"
+              ]
+            },
+            {
+              "id": "db",
+              "type": "db",
+              "title": "DB",
+              "sub": "orders_pkey",
+              "x": 80,
+              "y": 50
+            },
+            {
+              "id": "edgeSeek",
+              "type": "edge",
+              "from": "srv",
+              "to": "db",
+              "label": "WHERE (ts, id) < ..."
+            },
+            {
+              "id": "pillClean",
+              "type": "pill",
+              "x": 50,
+              "y": 82,
+              "text": "clean API contract",
+              "color": "green"
+            }
+          ],
+          "cues": [
+            {
+              "b": 83,
+              "at": "decodes the token",
+              "do": "in",
+              "id": "srv"
+            },
+            {
+              "b": 83,
+              "at": "timestamp and identifier",
+              "do": "in",
+              "id": "check"
+            },
+            {
+              "b": 83,
+              "at": "timestamp and identifier",
+              "do": "check",
+              "id": "check",
+              "n": 0
+            },
+            {
+              "b": 84,
+              "at": "tampered",
+              "do": "check",
+              "id": "check",
+              "n": 1
+            },
+            {
+              "b": 84,
+              "at": "malformed integer",
+              "do": "check",
+              "id": "check",
+              "n": 2
+            },
+            {
+              "b": 85,
+              "at": "translates",
+              "do": "in",
+              "id": "db"
+            },
+            {
+              "b": 85,
+              "at": "seek query",
+              "do": "draw",
+              "id": "edgeSeek"
+            },
+            {
+              "b": 85,
+              "at": "seek query",
+              "do": "send",
+              "id": "edgeSeek"
+            },
+            {
+              "b": 86,
+              "at": "stable pagination",
+              "do": "in",
+              "id": "pillClean"
+            },
+            {
+              "b": 86,
+              "at": "database design",
+              "do": "pulse",
+              "id": "pillClean"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "n": 7,
+      "title": "Recap",
+      "b": 87,
+      "keys": [
+        {
+          "t": "Discard waste",
+          "sub": "O(N) read and drop",
+          "b": 87,
+          "at": "discard"
+        },
+        {
+          "t": "Constant time",
+          "sub": "seek directly via index",
+          "b": 88,
+          "at": "constant time"
+        },
+        {
+          "t": "Cursor tokens",
+          "sub": "stable stateless URLs",
+          "b": 89,
+          "at": "cursor tokens"
+        },
+        {
+          "t": "Shallow tables",
+          "sub": "fine when pages <= 5",
+          "b": 90,
+          "at": "shallow pages"
+        },
+        {
+          "t": "Architecture",
+          "sub": "match tool to data scale",
+          "b": 91,
+          "at": "Production pagination"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 87,
+          "items": [
+            {
+              "id": "cardOff",
+              "type": "node",
+              "icon": "layers",
+              "title": "Offset scan",
+              "sub": "reads and drops",
+              "x": 25,
+              "y": 35,
+              "size": "sm",
+              "color": "red"
+            },
+            {
+              "id": "tagOff",
+              "type": "tag",
+              "on": "cardOff",
+              "text": "O(N) rows",
+              "pos": "below",
+              "solid": true
+            },
+            {
+              "id": "cardKey",
+              "type": "node",
+              "icon": "zap",
+              "title": "Keyset seek",
+              "sub": "indexed jump",
+              "x": 75,
+              "y": 35,
+              "size": "sm",
+              "color": "green"
+            },
+            {
+              "id": "tagKey",
+              "type": "tag",
+              "on": "cardKey",
+              "text": "O(log N) seek",
+              "pos": "below",
+              "solid": true
+            },
+            {
+              "id": "cardCur",
+              "type": "node",
+              "icon": "key",
+              "title": "Base64 cursor",
+              "sub": "opaque payload",
+              "x": 75,
+              "y": 75,
+              "size": "xs",
+              "color": "purple"
+            },
+            {
+              "id": "edgeKeyCur",
+              "type": "edge",
+              "from": "cardKey",
+              "to": "cardCur",
+              "label": "encodes seek"
+            },
+            {
+              "id": "pillAdmin",
+              "type": "pill",
+              "x": 25,
+              "y": 75,
+              "text": "fine for page < 5",
+              "tone": "soft"
+            }
+          ],
+          "cues": [
+            {
+              "b": 87,
+              "at": "Offset",
+              "do": "in",
+              "id": "cardOff"
+            },
+            {
+              "b": 87,
+              "at": "discard",
+              "do": "in",
+              "id": "tagOff"
+            },
+            {
+              "b": 88,
+              "at": "Keyset",
+              "do": "in",
+              "id": "cardKey"
+            },
+            {
+              "b": 88,
+              "at": "index seeks",
+              "do": "in",
+              "id": "tagKey"
+            },
+            {
+              "b": 89,
+              "at": "Opaque cursor tokens",
+              "do": "in",
+              "id": "cardCur"
+            },
+            {
+              "b": 89,
+              "at": "preventing",
+              "do": "draw",
+              "id": "edgeKeyCur"
+            },
+            {
+              "b": 90,
+              "at": "acceptable",
+              "do": "in",
+              "id": "pillAdmin"
+            }
+          ]
+        },
+        {
+          "b": 91,
+          "items": [
+            {
+              "id": "tWaste",
+              "type": "tile",
+              "icon": "layers",
+              "x": 22,
+              "y": 38,
+              "color": "red"
+            },
+            {
+              "id": "tSeek",
+              "type": "tile",
+              "icon": "zap",
+              "x": 50,
+              "y": 38,
+              "color": "green"
+            },
+            {
+              "id": "tTool",
+              "type": "tile",
+              "icon": "list",
+              "x": 78,
+              "y": 38,
+              "color": "blue"
+            },
+            {
+              "id": "pWaste",
+              "type": "pill",
+              "x": 22,
+              "y": 70,
+              "text": "discard waste",
+              "color": "red"
+            },
+            {
+              "id": "pSeek",
+              "type": "pill",
+              "x": 50,
+              "y": 70,
+              "text": "index seeks",
+              "color": "green"
+            },
+            {
+              "id": "pTool",
+              "type": "pill",
+              "x": 78,
+              "y": 70,
+              "text": "shallow tooling",
+              "color": "blue"
+            }
+          ],
+          "cues": [
+            {
+              "b": 91,
+              "at": "discard waste",
+              "do": "in",
+              "id": "tWaste"
+            },
+            {
+              "b": 91,
+              "at": "discard waste",
+              "do": "in",
+              "id": "pWaste",
+              "delay": 3
+            },
+            {
+              "b": 91,
+              "at": "index seeks",
+              "do": "in",
+              "id": "tSeek"
+            },
+            {
+              "b": 91,
+              "at": "index seeks",
+              "do": "in",
+              "id": "pSeek",
+              "delay": 3
+            },
+            {
+              "b": 91,
+              "at": "shallow tooling",
+              "do": "in",
+              "id": "tTool"
+            },
+            {
+              "b": 91,
+              "at": "shallow tooling",
+              "do": "in",
+              "id": "pTool",
+              "delay": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "chapters": [
+    {
+      "beat": 1,
+      "label": "The 800ms Page Request"
+    },
+    {
+      "beat": 15,
+      "label": "How OFFSET Scans Rows"
+    },
+    {
+      "beat": 30,
+      "label": "The Shifting Window Bug"
+    },
+    {
+      "beat": 44,
+      "label": "Keyset Pagination"
+    },
+    {
+      "beat": 59,
+      "label": "B-Tree Index Seeks"
+    },
+    {
+      "beat": 73,
+      "label": "Opaque Cursor Tokens"
+    },
+    {
+      "beat": 87,
+      "label": "Recap"
+    }
+  ]
+}

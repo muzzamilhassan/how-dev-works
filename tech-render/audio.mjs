@@ -370,7 +370,9 @@ export function mixGraph({ durS, music, events }) {
 //           no loudnorm "dynamic mode" pumping on speech)
 //   pass 2  apply              loudnorm=…:measured_*=…:linear=true, resampled to 48 kHz
 // Also used by the Urdu lane (urdu-render/build-episode.mjs) on its rendered mp4s.
-export const LOUDNESS = { I: -14, TP: -1, LRA: 11 };
+// TP -2 (not -1): the AAC encode after mastering adds up to ~1.8 dB of overshoot (flow episode 2027-01-01
+// measured +0.82 dBTP in the final mp4 from a -1 dBTP master) — the extra headroom keeps the upload under 0 dBTP
+export const LOUDNESS = { I: -14, TP: -2, LRA: 11 };
 const PRELIMIT_MARGIN_DB = 1.0; // sample-peak ceiling sits this far under TP (inter-sample overs)
 const SILENT_LUFS = -60; // quieter than this = nothing to normalise (silent / broken input)
 
@@ -433,7 +435,7 @@ export function masterLoudness({ input, output, ffmpeg = 'ffmpeg', video = false
   const before = measureLoudness(ffmpeg, input, target);
   const plan = loudnessPlan(before, target);
   const enc = video
-    ? ['-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart']
+    ? ['-c:v', 'copy', '-c:a', 'aac', '-aac_coder', 'twoloop', '-b:a', '192k', '-movflags', '+faststart']
     : ['-c:a', 'pcm_s16le'];
   if (plan.skip) {
     log(`[loudness] input ${before.i} LUFS — silent, left as is`);

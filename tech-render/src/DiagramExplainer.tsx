@@ -13,7 +13,7 @@ import {
 import { Lottie, type LottieAnimationData } from "@remotion/lottie";
 import { MONO, SANS } from "./fonts";
 import { ICON_GEOMETRY, ICON_STROKE, RING_PAD, freshIconLottie, freshRingLottie, type IconName } from "./elements/icons";
-import { CAPTION, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSize } from "./textFit";
+import { CAPTION, CAPTIONS_ON, CARD, CHIP, STATUS, captionPages, chipWidth, fitCard, statusSize } from "./textFit";
 import { planStage, union, type Box, type Cam, type SafeArea, type StageEl, type StagePlan } from "./stage";
 import { CodeBlock } from "./elements/CodeBlock"; // panel kind "code"
 import { asCodePanel, codeFocusBeats } from "./codeLayout";
@@ -1209,7 +1209,7 @@ export const DiagramExplainer: React.FC<TimelineProps> = (props) => {
           left: 0,
           right: 0,
           bottom: CAPTION.bottom - 6,
-          display: props.bare ? "none" : "flex",
+          display: props.bare || !CAPTIONS_ON ? "none" : "flex",
           justifyContent: "center",
         }}
       >

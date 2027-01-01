@@ -37,7 +37,7 @@ on:
         required: false
         default: "auto"
       style:
-        description: "Episode style for a NEW spec: blank = repo variable LONG_STYLE; shots = objects morphing in one shot; diagram = classic"
+        description: "Episode style for a NEW spec: blank = repo variable LONG_STYLE; flow = crash-course template (word-synced stage); shots = objects morphing in one shot; diagram = classic"
         required: false
         default: ""
 

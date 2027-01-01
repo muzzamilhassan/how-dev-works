@@ -247,7 +247,7 @@ export function natural(o: Obj): { w: number; h: number } {
 }
 
 // one object, fitted into its tweened box, with its edge tabs
-export const ShotObjectView: React.FC<{ r: Resolved; frame: number }> = ({ r, frame }) => {
+export const ShotObjectView: React.FC<{ r: Resolved; frame: number; pulse?: number }> = ({ r, frame, pulse = 0 }) => {
   if (!r.visible) return null;
   const n = natural(r.obj);
   // tables may grow to fill their slot (a 5-row table should fill the screen, like a real view)
@@ -263,8 +263,12 @@ export const ShotObjectView: React.FC<{ r: Resolved; frame: number }> = ({ r, fr
     r.obj.type === "avatar" ? <Avatar r={r} /> :
     <Note r={r} />;
   const tabs = arr<string>(r.obj.tabs);
+  // pulse (0..1): named by the narrator — a small pop about the centre and an accent glow
+  const pop = 1 + 0.035 * pulse;
   return (
-    <div style={{ position: "absolute", left: f.x, top: f.y, width: n.w, height: n.h, transformOrigin: "0 0", transform: `scale(${f.s * (0.94 + 0.06 * enter)})`, opacity: r.opacity }}>
+    <div style={{ position: "absolute", left: f.x, top: f.y, width: n.w, height: n.h, transformOrigin: "0 0", opacity: r.opacity,
+      transform: `translate(${(n.w * f.s * (1 - pop)) / 2}px, ${(n.h * f.s * (1 - pop)) / 2}px) scale(${f.s * (0.94 + 0.06 * enter) * pop})`,
+      filter: pulse > 0.01 ? `drop-shadow(0 0 ${18 * pulse}px ${C.A}55)` : undefined }}>
       {body}
       {tabs.map((t, i) => <Chip key={i} text={t} solid={i === tabs.length - 1} style={{ top: -22, left: 28 + tabs.slice(0, i).reduce((a, x) => a + x.length * 14 + 46, 0) }} />)}
     </div>

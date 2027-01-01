@@ -44,27 +44,27 @@ test('parseLoudnorm takes the LAST block and maps -inf to null', () => {
 });
 
 test('measure filter = pass 1 with the target and JSON output', () => {
-  assert.equal(A.loudnormMeasureFilter(), 'loudnorm=I=-14:TP=-1:LRA=11:print_format=json');
-  assert.deepEqual(A.LOUDNESS, { I: -14, TP: -1, LRA: 11 });
+  assert.equal(A.loudnormMeasureFilter(), 'loudnorm=I=-14:TP=-2:LRA=11:print_format=json');
+  assert.deepEqual(A.LOUDNESS, { I: -14, TP: -2, LRA: 11 });
 });
 
 test('apply filter = pass 2: measured values fed back, linear', () => {
   const f = A.loudnormApplyFilter({ i: -16.456, tp: -1.81, lra: 1.9, thresh: -26.7, offset: 0.19 });
   assert.equal(f,
-    'loudnorm=I=-14:TP=-1:LRA=11:measured_I=-16.46:measured_TP=-1.81:measured_LRA=1.90:' +
+    'loudnorm=I=-14:TP=-2:LRA=11:measured_I=-16.46:measured_TP=-1.81:measured_LRA=1.90:' +
     'measured_thresh=-26.70:offset=0.19:linear=true:print_format=json');
 });
 
 test('loudnessPlan: gain to target; pre-limit only when true peaks would pass TP', () => {
   const quietPeaky = A.loudnessPlan({ i: -17, tp: -1 });
   assert.equal(quietPeaky.gainDb, 3);
-  assert.equal(quietPeaky.prelimit, true); // -1 + 3 = +2 dBTP > -1
-  assert.equal(quietPeaky.ceilingDb, -2);
-  assert.ok(Math.abs(quietPeaky.ceiling - 0.7943) < 1e-3);
+  assert.equal(quietPeaky.prelimit, true); // -1 + 3 = +2 dBTP > -2
+  assert.equal(quietPeaky.ceilingDb, -3);
+  assert.ok(Math.abs(quietPeaky.ceiling - 0.7079) < 1e-3);
 
   const headroom = A.loudnessPlan({ i: -20, tp: -9 });
   assert.equal(headroom.gainDb, 6);
-  assert.equal(headroom.prelimit, false); // -9 + 6 = -3 dBTP — linear gain fits
+  assert.equal(headroom.prelimit, false); // -9 + 6 = -3 dBTP — under -2, linear gain fits
 
   const loud = A.loudnessPlan({ i: -10, tp: 0.5 });
   assert.equal(loud.gainDb, -4);
@@ -76,7 +76,7 @@ test('loudnessPlan: gain to target; pre-limit only when true peaks would pass TP
 
 test('prelimitFilter: gain, then a delay-compensated limiter at the ceiling', () => {
   const f = A.prelimitFilter(A.loudnessPlan({ i: -17, tp: -1 }));
-  assert.match(f, /^volume=3\.00dB,apad=pad_dur=0\.005,alimiter=limit=0\.7943:level=0:/);
+  assert.match(f, /^volume=3\.00dB,apad=pad_dur=0\.005,alimiter=limit=0\.7079:level=0:/);
   assert.match(f, /atrim=start=0\.005,asetpts=PTS-STARTPTS$/);
 });
 

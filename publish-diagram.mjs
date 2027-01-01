@@ -201,12 +201,16 @@ async function main() {
     // LONG_STYLE=shots (repo variable): the episode is written as a shots script (real objects
     // morphing in one continuous shot, write-shots.mjs). If that writer fails, the classic diagram
     // writer still makes the episode, so a run never ends without a video.
+    // LONG_STYLE=flow (Jan 2027): the crash-course template — fixed frame, a stage built word by
+    // word, several colours, phrase subtitles (write-flow.mjs, src/flow/FlowExplainer.tsx).
     let w = { status: 1 };
-    if ((process.env.LONG_STYLE || '').trim().toLowerCase() === 'shots' && !isDemo) {
-      const sargs = ['write-shots.mjs', '--topic', topicArg];
+    const style = (process.env.LONG_STYLE || '').trim().toLowerCase();
+    if ((style === 'flow' || style === 'shots') && !isDemo) {
+      const writer = style === 'flow' ? 'write-flow.mjs' : 'write-shots.mjs';
+      const sargs = [writer, '--topic', topicArg];
       if (brief) sargs.push('--brief', brief);
       w = sh('node', sargs, { cwd: 'tech-render', stdio: 'inherit' });
-      if (w.status !== 0) log('write-shots failed — falling back to the diagram writer');
+      if (w.status !== 0) log(`${writer} failed — falling back to the diagram writer`);
     }
     if (w.status !== 0) w = sh('node', wargs, { cwd: 'tech-render', stdio: 'inherit' });
     if (w.status !== 0) {

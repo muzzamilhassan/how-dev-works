@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { captionWords, type Beat } from "./DiagramExplainer";
+import { CAPTIONS_ON } from "./textFit";
 import { MONO, SANS, SERIF } from "./fonts";
 import { ICON_GEOMETRY, ICON_STROKE, type IconName } from "./elements/icons";
 
@@ -480,7 +481,7 @@ export const ShortFrame: React.FC<{ spec: FrameSpec; beats: Beat[]; scene: Scene
       </div>
       {above ? above(b) : null}
       {scene({ b, popAt: startF, frame, fps })}
-      <div style={{ position: "absolute", left: 0, right: 0, top: CAP.top, display: "flex", justifyContent: "center" }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: CAP.top, display: CAPTIONS_ON ? "flex" : "none", justifyContent: "center" }}>
         <div
           style={{
             maxWidth: CAP.w + 60,

@@ -15,6 +15,8 @@ import { fileURLToPath } from 'url';
 import { acronymsFrom } from './episode-description.mjs';
 import { CHIP, topicCategory } from './topic-category.mjs';
 import { SLOT_BOXES } from '../tech-render/check-shots.mjs';
+import { nodeBox, SOLID } from '../tech-render/src/flow/layout.ts';
+import { cueFrame } from '../tech-render/src/flow/cues.ts';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const RENDER_DIR = path.join(ROOT, 'tech-render');
@@ -209,8 +211,42 @@ export function shotsThumbPlan(spec, timeline) {
   return { beat: best.beat, frame: Math.min(start + 30, next - 1), box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 } };
 }
 
+// flow episode: the busiest scene in the middle of the episode (most solid items), once all its
+// cues have fired; the box = those items (with room for their tags); the callout = the key point
+// on screen then
+export function flowThumbPlan(spec, timeline) {
+  const fps = timeline.fps || 30;
+  const beats = timeline.beats;
+  const n = beats.length;
+  const scenes = (spec.concepts || []).flatMap((c) => c.scenes.map((s) => ({ ...s, concept: c })));
+  const startF = (b) => Math.round(((beats[Math.min(b, n - 1)]?.startMs ?? 0) / 1000) * fps);
+  let best = null;
+  scenes.forEach((s, k) => {
+    const solid = s.items.filter((it) => SOLID.includes(it.type));
+    const mid = s.b >= n * 0.15 && s.b <= n * 0.85;
+    const score = solid.length + (mid ? 100 : 0) + s.items.filter((it) => it.type === 'edge').length * 0.5;
+    if (!best || score > best.score) best = { s, k, solid, score };
+  });
+  if (!best || !best.solid.length) return { beat: Math.floor(n / 2), frame: startF(Math.floor(n / 2)) + 30, box: { x: 70, y: 240, w: 1330, h: 720 }, context: null };
+  const { s, k, solid } = best;
+  const next = k + 1 < scenes.length ? startF(scenes[k + 1].b) : startF(n - 1) + 90;
+  const last = Math.max(...s.cues.map((q) => cueFrame(beats, q.b, q.at, fps) + (q.delay || 0)));
+  const frame = Math.max(startF(s.b) + 10, Math.min(last + 30, next - 3));
+  const bx = [...solid, ...s.items.filter((it) => it.type === 'box')].map((it) => nodeBox(it));
+  const x0 = Math.min(...bx.map((b) => b.cx - b.w / 2)) - 40, y0 = Math.min(...bx.map((b) => b.cy - b.h / 2)) - 40;
+  const x1 = Math.max(...bx.map((b) => b.cx + b.w / 2)) + 40, y1 = Math.max(...bx.map((b) => b.cy + b.h / 2)) + 80;
+  const keys = (s.concept.keys || []).filter((kp) => cueFrame(beats, kp.b, kp.at, fps) <= frame);
+  const lastBeat = beats.findIndex((b) => Math.round((b.startMs / 1000) * fps) > frame);
+  return { beat: lastBeat > 0 ? lastBeat - 1 : s.b, frame, box: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, context: keys.length ? keys[keys.length - 1].t : null };
+}
+
 export function thumbnailPlan(spec, timeline, title) {
   const fps = timeline.fps || spec.fps || 30;
+  if (spec.kind === 'flow') {
+    const p = flowThumbPlan(spec, timeline);
+    const head = thumbnailHeadline(title || spec.title, acronymsFrom(spec));
+    return { ...p, view: p.box, lines: head.lines, accentWord: head.accentWord, accent: 'cyan', chip: chipFor(title || spec.title), context: p.context || spec.chapter?.label || null };
+  }
   if (spec.kind === 'shots') {
     const p = shotsThumbPlan(spec, timeline);
     const head = thumbnailHeadline(title || spec.title, acronymsFrom(spec));

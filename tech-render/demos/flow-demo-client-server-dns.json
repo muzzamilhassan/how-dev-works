@@ -1,0 +1,1513 @@
+{
+  "id": "flow-demo-client-server-dns",
+  "kind": "flow",
+  "title": "Client-Server and DNS (flow template demo)",
+  "voice": "gemini:Charon",
+  "chapter": {
+    "n": 1,
+    "label": "The Basics"
+  },
+  "intro": {
+    "b": 0
+  },
+  "beats": [
+    {
+      "text": "Chapter one, the basics."
+    },
+    {
+      "text": "You open your banking app and tap refresh."
+    },
+    {
+      "text": "Somewhere far away, a machine you never see does the work."
+    },
+    {
+      "text": "That split has a name: client and server."
+    },
+    {
+      "text": "The client asks, and the server answers."
+    },
+    {
+      "text": "Your phone, your laptop and your browser are all clients."
+    },
+    {
+      "text": "A client draws the screen and sends the requests."
+    },
+    {
+      "text": "The server lives in a data center, next to the database."
+    },
+    {
+      "text": "It owns the data and the business rules."
+    },
+    {
+      "text": "Follow one request: show my balance."
+    },
+    {
+      "text": "The server checks who you are, reads the database, and builds a reply."
+    },
+    {
+      "text": "Ninety milliseconds later, your screen shows the new balance."
+    },
+    {
+      "text": "One server can answer thousands of clients, because each request is short."
+    },
+    {
+      "text": "Client and server. Clients ask, servers answer, and the data stays in one place."
+    },
+    {
+      "text": "You type github dot com into your browser."
+    },
+    {
+      "text": "But the network only routes to numbers, called IP addresses."
+    },
+    {
+      "text": "Nobody remembers a number like that for every site."
+    },
+    {
+      "text": "DNS is the phone book of the internet."
+    },
+    {
+      "text": "It turns a name into an address."
+    },
+    {
+      "text": "First, your computer checks its own cache."
+    },
+    {
+      "text": "On a miss, it asks a resolver."
+    },
+    {
+      "text": "The resolver asks a root server, then the dot com servers."
+    },
+    {
+      "text": "They point to the server that owns github dot com."
+    },
+    {
+      "text": "It answers with the address and a time to live."
+    },
+    {
+      "text": "The resolver caches it, so the next lookup takes one millisecond instead of eighty."
+    },
+    {
+      "text": "DNS. Names become numbers, through a chain of servers, with caching everywhere."
+    }
+  ],
+  "concepts": [
+    {
+      "n": 1,
+      "title": "Client-Server",
+      "b": 1,
+      "keys": [
+        {
+          "t": "Client",
+          "sub": "asks · draws the screen",
+          "b": 5,
+          "at": "clients"
+        },
+        {
+          "t": "Server",
+          "sub": "owns data + rules",
+          "b": 8,
+          "at": "owns"
+        },
+        {
+          "t": "~90 ms",
+          "sub": "one round trip",
+          "b": 11,
+          "at": "Ninety"
+        },
+        {
+          "t": "1 : many",
+          "sub": "one server, many clients",
+          "b": 12,
+          "at": "thousands"
+        },
+        {
+          "t": "1 source",
+          "sub": "data in one place",
+          "b": 13,
+          "at": "one place"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 1,
+          "items": [
+            {
+              "id": "app",
+              "type": "node",
+              "icon": "smartphone",
+              "title": "Your app",
+              "sub": "tap refresh",
+              "x": 17,
+              "y": 50
+            },
+            {
+              "id": "srv",
+              "type": "ghost",
+              "icon": "server",
+              "title": "Server",
+              "sub": "does the work",
+              "x": 76,
+              "y": 50
+            },
+            {
+              "id": "req",
+              "type": "edge",
+              "from": "app",
+              "to": "srv",
+              "label": "request",
+              "offset": -24
+            },
+            {
+              "id": "res",
+              "type": "edge",
+              "from": "srv",
+              "to": "app",
+              "label": "response",
+              "offset": -30,
+              "dashed": true,
+              "labelDy": 70
+            },
+            {
+              "id": "tagC",
+              "type": "tag",
+              "on": "app",
+              "text": "client"
+            },
+            {
+              "id": "tagS",
+              "type": "tag",
+              "on": "srv",
+              "text": "server"
+            },
+            {
+              "id": "pAsk",
+              "type": "pill",
+              "x": 46.5,
+              "y": 20,
+              "text": "asks"
+            },
+            {
+              "id": "pAns",
+              "type": "pill",
+              "x": 46.5,
+              "y": 84,
+              "text": "answers",
+              "color": "green"
+            }
+          ],
+          "cues": [
+            {
+              "b": 1,
+              "at": "open",
+              "do": "in",
+              "id": "app"
+            },
+            {
+              "b": 1,
+              "at": "refresh",
+              "do": "pulse",
+              "id": "app"
+            },
+            {
+              "b": 2,
+              "at": "machine",
+              "do": "in",
+              "id": "srv"
+            },
+            {
+              "b": 2,
+              "at": "never",
+              "do": "draw",
+              "id": "req"
+            },
+            {
+              "b": 2,
+              "at": "work",
+              "do": "send",
+              "id": "req"
+            },
+            {
+              "b": 3,
+              "at": "client",
+              "do": "in",
+              "id": "tagC"
+            },
+            {
+              "b": 3,
+              "at": "server",
+              "do": "morph",
+              "id": "srv"
+            },
+            {
+              "b": 3,
+              "at": "server",
+              "do": "in",
+              "id": "tagS",
+              "delay": 5
+            },
+            {
+              "b": 4,
+              "at": "asks",
+              "do": "in",
+              "id": "pAsk"
+            },
+            {
+              "b": 4,
+              "at": "asks",
+              "do": "send",
+              "id": "req"
+            },
+            {
+              "b": 4,
+              "at": "server answers",
+              "do": "draw",
+              "id": "res"
+            },
+            {
+              "b": 4,
+              "at": "answers",
+              "do": "in",
+              "id": "pAns"
+            },
+            {
+              "b": 4,
+              "at": "answers",
+              "do": "send",
+              "id": "res",
+              "delay": 4
+            }
+          ]
+        },
+        {
+          "b": 5,
+          "items": [
+            {
+              "id": "ph",
+              "type": "node",
+              "size": "sm",
+              "icon": "smartphone",
+              "title": "Phone",
+              "x": 13,
+              "y": 17
+            },
+            {
+              "id": "lp",
+              "type": "node",
+              "size": "sm",
+              "icon": "laptop",
+              "title": "Laptop",
+              "x": 13,
+              "y": 50
+            },
+            {
+              "id": "br",
+              "type": "node",
+              "size": "sm",
+              "icon": "globe",
+              "title": "Browser",
+              "x": 13,
+              "y": 83
+            },
+            {
+              "id": "scr",
+              "type": "screen",
+              "x": 52,
+              "y": 50
+            },
+            {
+              "id": "tReq",
+              "type": "tag",
+              "on": "scr",
+              "pos": "right",
+              "text": "sends requests",
+              "solid": true
+            },
+            {
+              "id": "tDraw",
+              "type": "tag",
+              "on": "scr",
+              "pos": "above",
+              "text": "draws the UI"
+            }
+          ],
+          "cues": [
+            {
+              "b": 5,
+              "at": "phone",
+              "do": "in",
+              "id": "ph"
+            },
+            {
+              "b": 5,
+              "at": "laptop",
+              "do": "in",
+              "id": "lp"
+            },
+            {
+              "b": 5,
+              "at": "browser",
+              "do": "in",
+              "id": "br"
+            },
+            {
+              "b": 6,
+              "at": "client",
+              "do": "in",
+              "id": "scr"
+            },
+            {
+              "b": 6,
+              "at": "draws",
+              "do": "draw",
+              "id": "scr"
+            },
+            {
+              "b": 6,
+              "at": "draws",
+              "do": "in",
+              "id": "tDraw"
+            },
+            {
+              "b": 6,
+              "at": "requests",
+              "do": "in",
+              "id": "tReq"
+            }
+          ]
+        },
+        {
+          "b": 7,
+          "items": [
+            {
+              "id": "dc",
+              "type": "box",
+              "x": 63,
+              "y": 52,
+              "w": 62,
+              "h": 86,
+              "label": "data center"
+            },
+            {
+              "id": "d1",
+              "type": "node",
+              "size": "xs",
+              "icon": "smartphone",
+              "title": "Phone",
+              "x": 8,
+              "y": 18
+            },
+            {
+              "id": "d2",
+              "type": "node",
+              "size": "xs",
+              "icon": "laptop",
+              "title": "Laptop",
+              "x": 8,
+              "y": 50
+            },
+            {
+              "id": "d3",
+              "type": "node",
+              "size": "xs",
+              "icon": "globe",
+              "title": "Browser",
+              "x": 8,
+              "y": 82
+            },
+            {
+              "id": "s2",
+              "type": "node",
+              "icon": "server",
+              "title": "Server",
+              "sub": "runs your code",
+              "x": 50,
+              "y": 48
+            },
+            {
+              "id": "db",
+              "type": "db",
+              "title": "DB",
+              "x": 80,
+              "y": 46
+            },
+            {
+              "id": "e1",
+              "type": "edge",
+              "from": "d1",
+              "to": "s2",
+              "noHead": true
+            },
+            {
+              "id": "e2",
+              "type": "edge",
+              "from": "d2",
+              "to": "s2",
+              "noHead": true
+            },
+            {
+              "id": "e3",
+              "type": "edge",
+              "from": "d3",
+              "to": "s2",
+              "noHead": true
+            },
+            {
+              "id": "e4",
+              "type": "edge",
+              "from": "s2",
+              "to": "db"
+            },
+            {
+              "id": "tData",
+              "type": "tag",
+              "on": "db",
+              "text": "your data"
+            },
+            {
+              "id": "tRules",
+              "type": "tag",
+              "on": "s2",
+              "text": "business rules"
+            }
+          ],
+          "cues": [
+            {
+              "b": 7,
+              "at": "The",
+              "do": "in",
+              "id": "d1"
+            },
+            {
+              "b": 7,
+              "at": "The",
+              "do": "in",
+              "id": "d2",
+              "delay": 3
+            },
+            {
+              "b": 7,
+              "at": "The",
+              "do": "in",
+              "id": "d3",
+              "delay": 6
+            },
+            {
+              "b": 7,
+              "at": "server",
+              "do": "in",
+              "id": "s2"
+            },
+            {
+              "b": 7,
+              "at": "lives",
+              "do": "draw",
+              "id": "e1"
+            },
+            {
+              "b": 7,
+              "at": "lives",
+              "do": "draw",
+              "id": "e2",
+              "delay": 3
+            },
+            {
+              "b": 7,
+              "at": "lives",
+              "do": "draw",
+              "id": "e3",
+              "delay": 6
+            },
+            {
+              "b": 7,
+              "at": "data center",
+              "do": "in",
+              "id": "dc"
+            },
+            {
+              "b": 7,
+              "at": "data center",
+              "do": "flow",
+              "id": "e1"
+            },
+            {
+              "b": 7,
+              "at": "data center",
+              "do": "flow",
+              "id": "e2",
+              "delay": 8
+            },
+            {
+              "b": 7,
+              "at": "data center",
+              "do": "flow",
+              "id": "e3",
+              "delay": 16
+            },
+            {
+              "b": 7,
+              "at": "database",
+              "do": "in",
+              "id": "db"
+            },
+            {
+              "b": 7,
+              "at": "database",
+              "do": "draw",
+              "id": "e4",
+              "delay": 4
+            },
+            {
+              "b": 8,
+              "at": "data",
+              "do": "in",
+              "id": "tData"
+            },
+            {
+              "b": 8,
+              "at": "rules",
+              "do": "in",
+              "id": "tRules"
+            }
+          ]
+        },
+        {
+          "b": 9,
+          "items": [
+            {
+              "id": "cl",
+              "type": "node",
+              "icon": "smartphone",
+              "title": "Client",
+              "sub": "your app",
+              "x": 12,
+              "y": 40
+            },
+            {
+              "id": "sv",
+              "type": "node",
+              "icon": "server",
+              "title": "Server",
+              "x": 49,
+              "y": 40
+            },
+            {
+              "id": "dbb",
+              "type": "db",
+              "title": "DB",
+              "x": 86,
+              "y": 38
+            },
+            {
+              "id": "ecs",
+              "type": "edge",
+              "from": "cl",
+              "to": "sv"
+            },
+            {
+              "id": "esd",
+              "type": "edge",
+              "from": "sv",
+              "to": "dbb"
+            },
+            {
+              "id": "tm",
+              "type": "counter",
+              "x": 49,
+              "y": 6,
+              "icon": "timer",
+              "fmt": "{} ms",
+              "value": 0,
+              "minW": 110,
+              "color": "orange"
+            },
+            {
+              "id": "ck",
+              "type": "checklist",
+              "on": "sv",
+              "items": [
+                "check who you are",
+                "read the database",
+                "build the reply"
+              ]
+            },
+            {
+              "id": "bal",
+              "type": "chip",
+              "x": 12,
+              "y": 76,
+              "w": 280,
+              "text": "$2,430",
+              "tone": "soft"
+            },
+            {
+              "id": "done",
+              "type": "pill",
+              "x": 12,
+              "y": 94,
+              "text": "screen updated",
+              "size": 24,
+              "color": "green"
+            }
+          ],
+          "cues": [
+            {
+              "b": 9,
+              "at": "Follow",
+              "do": "in",
+              "id": "cl"
+            },
+            {
+              "b": 9,
+              "at": "Follow",
+              "do": "in",
+              "id": "sv",
+              "delay": 4
+            },
+            {
+              "b": 9,
+              "at": "Follow",
+              "do": "in",
+              "id": "dbb",
+              "delay": 8
+            },
+            {
+              "b": 9,
+              "at": "request",
+              "do": "in",
+              "id": "tm"
+            },
+            {
+              "b": 9,
+              "at": "request",
+              "do": "draw",
+              "id": "ecs"
+            },
+            {
+              "b": 9,
+              "at": "balance",
+              "do": "send",
+              "id": "ecs",
+              "text": "GET /balance",
+              "dur": 26
+            },
+            {
+              "b": 9,
+              "at": "balance",
+              "do": "count",
+              "id": "tm",
+              "to": 12
+            },
+            {
+              "b": 10,
+              "at": "checks",
+              "do": "check",
+              "id": "ck",
+              "n": 0
+            },
+            {
+              "b": 10,
+              "at": "checks",
+              "do": "count",
+              "id": "tm",
+              "to": 28
+            },
+            {
+              "b": 10,
+              "at": "reads",
+              "do": "check",
+              "id": "ck",
+              "n": 1
+            },
+            {
+              "b": 10,
+              "at": "reads",
+              "do": "draw",
+              "id": "esd"
+            },
+            {
+              "b": 10,
+              "at": "database",
+              "do": "send",
+              "id": "esd"
+            },
+            {
+              "b": 10,
+              "at": "reads",
+              "do": "count",
+              "id": "tm",
+              "to": 55
+            },
+            {
+              "b": 10,
+              "at": "builds",
+              "do": "check",
+              "id": "ck",
+              "n": 2
+            },
+            {
+              "b": 10,
+              "at": "builds",
+              "do": "count",
+              "id": "tm",
+              "to": 74
+            },
+            {
+              "b": 11,
+              "at": "Ninety",
+              "do": "count",
+              "id": "tm",
+              "to": 90
+            },
+            {
+              "b": 11,
+              "at": "later",
+              "do": "send",
+              "id": "ecs",
+              "back": true,
+              "text": "200 OK",
+              "dur": 22
+            },
+            {
+              "b": 11,
+              "at": "screen",
+              "do": "in",
+              "id": "bal"
+            },
+            {
+              "b": 11,
+              "at": "screen",
+              "do": "mark",
+              "id": "cl",
+              "mark": "ok"
+            },
+            {
+              "b": 11,
+              "at": "balance",
+              "do": "in",
+              "id": "done"
+            }
+          ]
+        },
+        {
+          "b": 12,
+          "items": [
+            {
+              "id": "hub",
+              "type": "node",
+              "icon": "server",
+              "title": "Server",
+              "x": 50,
+              "y": 56
+            },
+            {
+              "id": "rg",
+              "type": "ring",
+              "center": "hub",
+              "n": 12,
+              "rx": 500,
+              "ry": 255,
+              "flow": true,
+              "icons": [
+                "user",
+                "laptop",
+                "smartphone"
+              ]
+            },
+            {
+              "id": "cnt",
+              "type": "counter",
+              "x": 50,
+              "y": 2,
+              "icon": "users",
+              "fmt": "{}",
+              "label": "clients",
+              "value": 0,
+              "minW": 120
+            }
+          ],
+          "cues": [
+            {
+              "b": 12,
+              "at": "One",
+              "do": "in",
+              "id": "hub"
+            },
+            {
+              "b": 12,
+              "at": "thousands",
+              "do": "in",
+              "id": "rg"
+            },
+            {
+              "b": 12,
+              "at": "thousands",
+              "do": "in",
+              "id": "cnt"
+            },
+            {
+              "b": 12,
+              "at": "thousands",
+              "do": "count",
+              "id": "cnt",
+              "to": 3000,
+              "dur": 45
+            },
+            {
+              "b": 12,
+              "at": "short",
+              "do": "mark",
+              "id": "rg"
+            }
+          ]
+        },
+        {
+          "b": 13,
+          "items": [
+            {
+              "id": "t1",
+              "type": "tile",
+              "icon": "smartphone",
+              "x": 22,
+              "y": 38
+            },
+            {
+              "id": "t2",
+              "type": "tile",
+              "icon": "server",
+              "x": 50,
+              "y": 38,
+              "color": "purple"
+            },
+            {
+              "id": "t3",
+              "type": "tile",
+              "icon": "database",
+              "x": 78,
+              "y": 38,
+              "color": "teal"
+            },
+            {
+              "id": "p1",
+              "type": "pill",
+              "x": 22,
+              "y": 70,
+              "text": "clients ask",
+              "color": "blue"
+            },
+            {
+              "id": "p2",
+              "type": "pill",
+              "x": 50,
+              "y": 70,
+              "text": "servers answer",
+              "color": "purple"
+            },
+            {
+              "id": "p3",
+              "type": "pill",
+              "x": 78,
+              "y": 70,
+              "text": "data in one place",
+              "color": "teal"
+            }
+          ],
+          "cues": [
+            {
+              "b": 13,
+              "at": "Clients ask",
+              "do": "in",
+              "id": "t1"
+            },
+            {
+              "b": 13,
+              "at": "Clients ask",
+              "do": "in",
+              "id": "p1",
+              "delay": 4
+            },
+            {
+              "b": 13,
+              "at": "servers answer",
+              "do": "in",
+              "id": "t2"
+            },
+            {
+              "b": 13,
+              "at": "servers answer",
+              "do": "in",
+              "id": "p2",
+              "delay": 4
+            },
+            {
+              "b": 13,
+              "at": "data stays",
+              "do": "in",
+              "id": "t3"
+            },
+            {
+              "b": 13,
+              "at": "data stays",
+              "do": "in",
+              "id": "p3",
+              "delay": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "title": "DNS",
+      "b": 14,
+      "keys": [
+        {
+          "t": "DNS",
+          "sub": "name → address",
+          "b": 17,
+          "at": "phone book"
+        },
+        {
+          "t": "Cache first",
+          "sub": "checked before asking",
+          "b": 19,
+          "at": "cache"
+        },
+        {
+          "t": "Chain",
+          "sub": "root → .com → owner",
+          "b": 21,
+          "at": "root"
+        },
+        {
+          "t": "TTL",
+          "sub": "how long to keep it",
+          "b": 23,
+          "at": "time to live"
+        },
+        {
+          "t": "1 ms",
+          "sub": "a cached lookup",
+          "b": 24,
+          "at": "one millisecond"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 14,
+          "items": [
+            {
+              "id": "url",
+              "type": "typer",
+              "x": 50,
+              "y": 14,
+              "w": 560,
+              "text": "github.com"
+            },
+            {
+              "id": "ip",
+              "type": "chip",
+              "x": 50,
+              "y": 52,
+              "w": 420,
+              "text": "140.82.112.3"
+            },
+            {
+              "id": "eu",
+              "type": "edge",
+              "from": "url",
+              "to": "ip"
+            },
+            {
+              "id": "tIP",
+              "type": "tag",
+              "on": "ip",
+              "text": "ip address"
+            },
+            {
+              "id": "many",
+              "type": "chips",
+              "x": 50,
+              "y": 80,
+              "cols": 4,
+              "list": [
+                "142.250.72.14",
+                "157.240.22.35",
+                "208.80.154.224",
+                "13.107.42.14",
+                "104.16.132.229",
+                "17.253.144.10",
+                "151.101.1.140",
+                "52.94.236.248"
+              ]
+            }
+          ],
+          "cues": [
+            {
+              "b": 14,
+              "at": "type",
+              "do": "in",
+              "id": "url"
+            },
+            {
+              "b": 14,
+              "at": "type",
+              "do": "type",
+              "id": "url",
+              "speed": 2.2
+            },
+            {
+              "b": 15,
+              "at": "routes",
+              "do": "draw",
+              "id": "eu"
+            },
+            {
+              "b": 15,
+              "at": "numbers",
+              "do": "in",
+              "id": "ip"
+            },
+            {
+              "b": 15,
+              "at": "IP addresses",
+              "do": "in",
+              "id": "tIP"
+            },
+            {
+              "b": 16,
+              "at": "Nobody",
+              "do": "in",
+              "id": "many"
+            }
+          ]
+        },
+        {
+          "b": 17,
+          "items": [
+            {
+              "id": "bk",
+              "type": "pill",
+              "x": 50,
+              "y": 10,
+              "text": "the phone book of the internet",
+              "tone": "soft"
+            },
+            {
+              "id": "tbl",
+              "type": "lookup",
+              "x": 50,
+              "y": 56,
+              "w": 820,
+              "head": [
+                "NAME",
+                "ADDRESS"
+              ],
+              "rows": [
+                [
+                  "github.com",
+                  "140.82.112.3"
+                ],
+                [
+                  "google.com",
+                  "142.250.72.14"
+                ],
+                [
+                  "wikipedia.org",
+                  "208.80.154.224"
+                ]
+              ]
+            }
+          ],
+          "cues": [
+            {
+              "b": 17,
+              "at": "DNS",
+              "do": "in",
+              "id": "tbl"
+            },
+            {
+              "b": 17,
+              "at": "phone book",
+              "do": "in",
+              "id": "bk"
+            },
+            {
+              "b": 18,
+              "at": "name",
+              "do": "hl",
+              "id": "tbl",
+              "row": 0,
+              "part": "name"
+            },
+            {
+              "b": 18,
+              "at": "address",
+              "do": "hl",
+              "id": "tbl",
+              "row": 0,
+              "part": "value"
+            }
+          ]
+        },
+        {
+          "b": 19,
+          "items": [
+            {
+              "id": "you",
+              "type": "node",
+              "size": "sm",
+              "icon": "laptop",
+              "title": "You",
+              "x": 9,
+              "y": 46
+            },
+            {
+              "id": "cache",
+              "type": "tag",
+              "on": "you",
+              "text": "local cache"
+            },
+            {
+              "id": "miss",
+              "type": "tag",
+              "on": "you",
+              "text": "miss",
+              "solid": true,
+              "row": 1,
+              "color": "red"
+            },
+            {
+              "id": "rs",
+              "type": "node",
+              "size": "sm",
+              "icon": "server",
+              "title": "Resolver",
+              "sub": "your ISP",
+              "x": 38,
+              "y": 46
+            },
+            {
+              "id": "root",
+              "type": "node",
+              "size": "sm",
+              "icon": "globe",
+              "title": "Root",
+              "x": 74,
+              "y": 12
+            },
+            {
+              "id": "com",
+              "type": "node",
+              "size": "sm",
+              "icon": "server",
+              "title": ".com",
+              "x": 74,
+              "y": 46
+            },
+            {
+              "id": "own",
+              "type": "node",
+              "size": "sm",
+              "icon": "server",
+              "title": "github.com",
+              "sub": "the owner",
+              "x": 74,
+              "y": 80
+            },
+            {
+              "id": "e0",
+              "type": "edge",
+              "from": "you",
+              "to": "rs"
+            },
+            {
+              "id": "e1",
+              "type": "edge",
+              "from": "rs",
+              "to": "root"
+            },
+            {
+              "id": "e2",
+              "type": "edge",
+              "from": "rs",
+              "to": "com"
+            },
+            {
+              "id": "e3",
+              "type": "edge",
+              "from": "rs",
+              "to": "own"
+            },
+            {
+              "id": "tTTL",
+              "type": "tag",
+              "on": "own",
+              "pos": "right",
+              "text": "TTL 300 s",
+              "caps": false
+            },
+            {
+              "id": "tCached",
+              "type": "tag",
+              "on": "rs",
+              "text": "cached",
+              "solid": true,
+              "color": "green"
+            },
+            {
+              "id": "lk",
+              "type": "counter",
+              "x": 38,
+              "y": 8,
+              "icon": "timer",
+              "fmt": "{} ms",
+              "label": "lookup",
+              "value": 80,
+              "minW": 90,
+              "color": "orange"
+            }
+          ],
+          "cues": [
+            {
+              "b": 19,
+              "at": "computer",
+              "do": "in",
+              "id": "you"
+            },
+            {
+              "b": 19,
+              "at": "cache",
+              "do": "in",
+              "id": "cache"
+            },
+            {
+              "b": 20,
+              "at": "miss",
+              "do": "in",
+              "id": "miss"
+            },
+            {
+              "b": 20,
+              "at": "resolver",
+              "do": "in",
+              "id": "rs"
+            },
+            {
+              "b": 20,
+              "at": "asks",
+              "do": "draw",
+              "id": "e0"
+            },
+            {
+              "b": 20,
+              "at": "resolver",
+              "do": "send",
+              "id": "e0",
+              "delay": 4
+            },
+            {
+              "b": 21,
+              "at": "root",
+              "do": "in",
+              "id": "root"
+            },
+            {
+              "b": 21,
+              "at": "root",
+              "do": "draw",
+              "id": "e1",
+              "delay": 3
+            },
+            {
+              "b": 21,
+              "at": "server",
+              "do": "send",
+              "id": "e1"
+            },
+            {
+              "b": 21,
+              "at": "dot com",
+              "do": "in",
+              "id": "com"
+            },
+            {
+              "b": 21,
+              "at": "dot com",
+              "do": "draw",
+              "id": "e2",
+              "delay": 3
+            },
+            {
+              "b": 21,
+              "at": "servers",
+              "do": "send",
+              "id": "e2"
+            },
+            {
+              "b": 22,
+              "at": "point",
+              "do": "send",
+              "id": "e2",
+              "back": true,
+              "dur": 18
+            },
+            {
+              "b": 22,
+              "at": "owns",
+              "do": "in",
+              "id": "own"
+            },
+            {
+              "b": 22,
+              "at": "owns",
+              "do": "draw",
+              "id": "e3",
+              "delay": 3
+            },
+            {
+              "b": 22,
+              "at": "github",
+              "do": "send",
+              "id": "e3"
+            },
+            {
+              "b": 23,
+              "at": "answers",
+              "do": "send",
+              "id": "e3",
+              "back": true,
+              "text": "140.82.112.3",
+              "dur": 28
+            },
+            {
+              "b": 23,
+              "at": "time to live",
+              "do": "in",
+              "id": "tTTL"
+            },
+            {
+              "b": 24,
+              "at": "caches",
+              "do": "in",
+              "id": "tCached"
+            },
+            {
+              "b": 24,
+              "at": "caches",
+              "do": "send",
+              "id": "e0",
+              "back": true,
+              "text": "140.82.112.3",
+              "dur": 20
+            },
+            {
+              "b": 24,
+              "at": "next lookup",
+              "do": "in",
+              "id": "lk"
+            },
+            {
+              "b": 24,
+              "at": "one millisecond",
+              "do": "count",
+              "id": "lk",
+              "to": 1,
+              "dur": 20
+            }
+          ]
+        },
+        {
+          "b": 25,
+          "items": [
+            {
+              "id": "t1",
+              "type": "tile",
+              "icon": "globe",
+              "x": 22,
+              "y": 38
+            },
+            {
+              "id": "t2",
+              "type": "tile",
+              "icon": "network",
+              "x": 50,
+              "y": 38
+            },
+            {
+              "id": "t3",
+              "type": "tile",
+              "icon": "zap",
+              "x": 78,
+              "y": 38
+            },
+            {
+              "id": "p1",
+              "type": "pill",
+              "x": 22,
+              "y": 70,
+              "text": "names → numbers",
+              "color": "blue"
+            },
+            {
+              "id": "p2",
+              "type": "pill",
+              "x": 50,
+              "y": 70,
+              "text": "a chain of servers",
+              "color": "purple"
+            },
+            {
+              "id": "p3",
+              "type": "pill",
+              "x": 78,
+              "y": 70,
+              "text": "caching everywhere",
+              "color": "orange"
+            }
+          ],
+          "cues": [
+            {
+              "b": 25,
+              "at": "Names",
+              "do": "in",
+              "id": "t1"
+            },
+            {
+              "b": 25,
+              "at": "Names",
+              "do": "in",
+              "id": "p1",
+              "delay": 4
+            },
+            {
+              "b": 25,
+              "at": "chain",
+              "do": "in",
+              "id": "t2"
+            },
+            {
+              "b": 25,
+              "at": "chain",
+              "do": "in",
+              "id": "p2",
+              "delay": 4
+            },
+            {
+              "b": 25,
+              "at": "caching everywhere",
+              "do": "in",
+              "id": "t3"
+            },
+            {
+              "b": 25,
+              "at": "caching everywhere",
+              "do": "in",
+              "id": "p3",
+              "delay": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

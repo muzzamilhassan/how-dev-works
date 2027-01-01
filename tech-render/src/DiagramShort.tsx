@@ -12,7 +12,7 @@ import {
   type TimelineProps,
 } from "./DiagramExplainer";
 import { MONO, SANS } from "./fonts";
-import { CHIP, STATUS, chipWidth, monoWidth, sansBoldWidth, statusSize } from "./textFit";
+import { CAPTIONS_ON, CHIP, STATUS, chipWidth, monoWidth, sansBoldWidth, statusSize } from "./textFit";
 import { CROP, pageWords, planCrop, srcMsAt, type Box, type CropEl, type Extra, type Segment, type View } from "./shortLayout";
 
 // Native vertical Short (1080x1920) cut from a diagram episode — make-short.mjs builds the
@@ -340,7 +340,7 @@ export const DiagramShort: React.FC<ShortProps> = (props) => {
       </div>
 
       {/* ---- karaoke captions */}
-      {capVisible ? (
+      {capVisible && CAPTIONS_ON ? (
         <div
           style={{
             position: "absolute",

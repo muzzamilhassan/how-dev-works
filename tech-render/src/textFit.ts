@@ -172,3 +172,7 @@ export const captionPages = (words: string[], width = 1920 - 2 * CAPTION.sidePad
   }
   return words.map((_, i) => i);
 };
+
+// House rule (Jan 2027): no on-screen subtitles in long videos or Shorts — the picture carries
+// the words. The caption code stays (layouts still size around it); flip this to bring it back.
+export const CAPTIONS_ON = false;
