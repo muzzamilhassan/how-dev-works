@@ -16,7 +16,18 @@ import { findPhrase } from './src/flow/cues.ts';
 import { nodeBox, overlaps, outOfStage, SOLID, overlapArea, setStage, stageOf, labelBoxes } from './src/flow/layout.ts';
 import { VOICE_RULES } from './voice-rules.mjs';
 import { UNIVERSE_PROMPT } from './universe.mjs';
-import { callShortLLM, parseLoose, slugify } from './write-short.mjs';
+import { callShortLLM, parseLoose as parseLoose0, slugify } from './write-short.mjs';
+
+// a reply can be valid JSON followed by more text ("Unexpected non-whitespace character after JSON at
+// position N"): the JSON part is used
+export function parseLoose(text) {
+  try { return parseLoose0(text); } catch (e) {
+    const m = /after JSON at position (\d+)/.exec(String(e.message));
+    const t = String(text).trim().replace(/^```(?:json)?\s*/i, '');
+    if (m) return JSON.parse(t.slice(0, Number(m[1])));
+    throw e;
+  }
+}
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const FLOW_VOICE = 'gemini:Charon';
@@ -210,7 +221,8 @@ export function mergeFlowShort(o, { id, voice = FLOW_VOICE }) {
   };
 }
 
-export async function writeFlowShort({ topic, compare = false, id, callLLM, log = () => {} }) {
+export async function writeFlowShort({ topic, compare = false, id, callLLM: rawLLM, log = () => {}, waitMs }) {
+  const callLLM = patient(rawLLM, log, waitMs);
   let best = null, lessons = '';
   for (let round = 1; round <= ROUNDS; round++) {
     let spec;
@@ -276,7 +288,8 @@ export function validateOutline(o) {
 
 export function validateConcept(c, beats) {
   if (!c || !Array.isArray(c.beats)) throw new Error('concept: beats[] missing');
-  if (c.beats.length !== beats) throw new Error(`concept: ${c.beats.length} sentences, need exactly ${beats}`);
+  // a sentence or two off the plan is fine (the outline follows the concept); far off is a bad reply
+  if (Math.abs(c.beats.length - beats) > 2) throw new Error(`concept: ${c.beats.length} sentences, need ${beats} (±2)`);
   if (!Array.isArray(c.scenes) || !c.scenes.length) throw new Error('concept: scenes[] missing');
   c.keys = Array.isArray(c.keys) ? c.keys.filter((k) => k && typeof k.t === 'string') : [];
   for (const s of c.scenes) { s.items = Array.isArray(s.items) ? s.items : []; s.cues = Array.isArray(s.cues) ? s.cues : []; }
@@ -459,19 +472,46 @@ export function conceptsForErrors(errors) {
   return [...hit].sort((a, b) => a - b);
 }
 
-export async function writeFlow({ topic, brief, id, callLLM, log = () => {}, beatTarget = BEAT_TARGET, longform = true }) {
-  const outline = validateOutline(parseLoose(await callLLM(buildOutlineMessages({ topic, brief, beatTarget }))));
+// Gemini answers "503 high demand" when it is overloaded: wait (40 s, 80 s, 120 s) and ask again
+const BUSY = /\b(503|429)\b|UNAVAILABLE|high demand|overloaded/i;
+export function patient(callLLM, log = () => {}, waitMs = 40000) {
+  return async (messages) => {
+    for (let k = 1; ; k++) {
+      try { return await callLLM(messages); } catch (e) {
+        if (k > 3 || !BUSY.test(String(e.message))) throw e;
+        log(`model busy — waiting ${(waitMs * k) / 1000} s (try ${k}/3)`);
+        await new Promise((r) => setTimeout(r, waitMs * k));
+      }
+    }
+  };
+}
+
+export async function writeFlow({ topic, brief, id, callLLM: rawLLM, log = () => {}, beatTarget = BEAT_TARGET, longform = true, waitMs }) {
+  const callLLM = patient(rawLLM, log, waitMs);
+  // the outline gets 3 tries: a reply can be broken JSON or a whole script instead of an outline
+  let outline = null, lessons = '';
+  for (let attempt = 1; attempt <= 3 && !outline; attempt++) {
+    try {
+      outline = validateOutline(parseLoose(await callLLM(buildOutlineMessages({ topic, brief, beatTarget, lessons }))));
+    } catch (e) {
+      log(`outline attempt ${attempt}: ${String(e.message).slice(0, 120)}`);
+      lessons = '- ' + String(e.message).slice(0, 160) + '\n- Return ONLY the outline JSON (title, label, area, thumb, intro, concepts with title/goal/beats count) — no sentences, no scenes.';
+      if (attempt === 3) throw e;
+    }
+  }
   log(`outline: "${outline.title}" — ${outline.concepts.length} concepts: ${outline.concepts.map((c) => c.title + ' ' + c.beats).join(' · ')}`);
   const concepts = [];
   const writeConcept = async (k, lessons) => {
     const prevTail = k > 0 && concepts[k - 1] ? concepts[k - 1].beats.at(-1) : '';
     const prevKeys = concepts.slice(0, k).flatMap((c) => (c?.keys || []).map((x) => x.t)).join(', ');
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
-        return validateConcept(parseLoose(await callLLM(buildConceptMessages({ topic, outline, k, prevTail, prevKeys, lessons }))), outline.concepts[k].beats);
+        const c = validateConcept(parseLoose(await callLLM(buildConceptMessages({ topic, outline, k, prevTail, prevKeys, lessons }))), outline.concepts[k].beats);
+        outline.concepts[k].beats = c.beats.length;
+        return c;
       } catch (e) {
-        log(`concept ${k + 1}: ${String(e.message).slice(0, 110)}${attempt ? '' : ' — retrying'}`);
-        if (attempt) throw e;
+        log(`concept ${k + 1}: ${String(e.message).slice(0, 110)}${attempt < 2 ? ' — retrying' : ''}`);
+        if (attempt === 2) throw e;
       }
     }
   };
@@ -502,7 +542,11 @@ export async function writeFlow({ topic, brief, id, callLLM, log = () => {}, bea
     if (!bad.length) break;
     for (const k of bad) {
       const mine = errors.filter((m) => conceptsForErrors([m]).includes(k) || m.startsWith('longform:'));
-      concepts[k] = await writeConcept(k, mine.map((m) => '- ' + m.replace(/concepts\[\d+\]\./, '')).join('\n'));
+      try {
+        concepts[k] = await writeConcept(k, mine.map((m) => '- ' + m.replace(/concepts\[\d+\]\./, '')).join('\n'));
+      } catch (e) {
+        log(`concept ${k + 1}: rewrite failed (${String(e.message).slice(0, 80)}) — keeping the previous version`);
+      }
     }
     spec = build();
   }
@@ -514,7 +558,7 @@ export async function writeFlow({ topic, brief, id, callLLM, log = () => {}, bea
 
 // the "premium look" rules (rich scenes, filled stage, few loose labels) push for quality; if only they
 // remain after every rewrite, the episode is still better than falling back to the old style
-export const isPremiumOnly = (e) => /only \d+ things|uses only \d+% of the stage|loose pills\/counters/.test(e);
+export const isPremiumOnly = (e) => /only \d+ things|uses only \d+% of the stage|loose pills\/counters|covers \d+ sentences|one-sentence scenes|show nothing new/.test(e);
 
 // ---------- CLI
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

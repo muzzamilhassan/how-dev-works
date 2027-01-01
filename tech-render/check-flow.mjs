@@ -43,6 +43,11 @@ export function checkFlow(spec) {
       if (String(k.t ?? '').length > 18) warnings.push(`concepts[${ci}].keys[${ki}]: key "${k.t}" is long (<= 18 chars reads best)`);
     });
     const auto = (c.scenes ?? []).flatMap((s) => (s.cues ?? []).filter((q) => q.auto).map((q) => q.b));
+    // a picture per sentence is jumpy: the reference holds each picture for 2-4 sentences
+    const cEnd = ci + 1 < spec.concepts.length ? spec.concepts[ci + 1].b : beats.length;
+    const sb = (c.scenes ?? []).map((s) => s.b);
+    const single = sb.filter((b, i) => (i + 1 < sb.length ? sb[i + 1] : cEnd) - b === 1).length;
+    if (single > 3) errors.push(`concepts[${ci}]: ${single} one-sentence scenes — jumpy; let each picture hold for 2-4 sentences (one scene per step)`);
     if (auto.length > MAX_AUTO) errors.push(`concepts[${ci}]: ${auto.length} sentences show nothing new on the stage (beats ${auto.join(', ')}) — give each sentence its own cue, or cut filler sentences`);
     (c.scenes ?? []).forEach((s, si) => {
       const where = `concepts[${ci}].scenes[${si}]`;
