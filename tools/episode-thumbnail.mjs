@@ -158,7 +158,11 @@ export function thumbnailHeadline(title, acronyms = new Set()) {
     const i = words.findIndex((w, k) => k > 0 && w.toLowerCase().replace(/[^a-z]/g, '') === f);
     if (i > 0) words.splice(i, 1);
   }
-  if (!fits(words)) words = words.slice(0, 4);
+  if (!fits(words)) {
+    // keep the payoff word (SLOW, FAST, BREAKS…) even when it sits past word 4
+    const key = words.findIndex((w, k) => k >= 4 && /^(slow|slower|fast|faster|break|breaks|fail|fails|wrong|broken|scale|scales)\W*$/i.test(w));
+    words = key >= 0 ? [...words.slice(0, 3), words[key].replace(/er\b/i, '')] : words.slice(0, 4);
+  }
   const upper = words.map((w) => w.toUpperCase());
   // accent: an acronym of the episode (SSH), else a high-voltage word, else the last word
   let accent = words.findIndex((w) => { const c = w.replace(/[^A-Za-z0-9]/g, ''); return c.length >= 2 && (c === c.toUpperCase() || acronyms.has(c.toUpperCase())) && /[A-Za-z]/.test(c) && !/^(A|I)$/.test(c); });
@@ -244,7 +248,7 @@ export function thumbnailPlan(spec, timeline, title) {
   const fps = timeline.fps || spec.fps || 30;
   if (spec.kind === 'flow') {
     const p = flowThumbPlan(spec, timeline);
-    const head = thumbnailHeadline(title || spec.title, acronymsFrom(spec));
+    const head = thumbnailHeadline(spec.thumb || title || spec.title, acronymsFrom(spec));
     return { ...p, view: p.box, lines: head.lines, accentWord: head.accentWord, accent: 'cyan', chip: chipFor(title || spec.title), context: p.context || spec.chapter?.label || null };
   }
   if (spec.kind === 'shots') {

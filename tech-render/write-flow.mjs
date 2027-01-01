@@ -29,6 +29,7 @@ export const OUTLINE_RULES = (beatTarget) => `Plan one How Dev Works explainer e
 (like a crash course: one numbered concept after another, a KEY POINTS panel filling up). Return ONLY minified JSON:
 {"title":"<YouTube title, plain, <= 80 chars>","label":"<the topic's short name for the frame, <= 24 chars>",
  "area":"<one of: ${AREAS.join(', ')}>",
+ "thumb":"<the thumbnail headline: 2-4 words, <= 22 chars, the hook in big letters, e.g. \"Why OFFSET Gets Slow\">",
  "intro":"<ONE spoken sentence, <= 22 words, that says what the viewer will understand by the end>",
  "concepts":[{"title":"<= 26 chars, a name, e.g. \\"Client-Server\\", \\"Offset Pagination\\", \\"The Fix: Keyset\\">","goal":"<what this concept explains, one line>","beats":<11-16>}]}
 6-8 concepts in teaching order: the hook (a concrete moment in the running example where it matters, with a real number) →
@@ -150,6 +151,8 @@ export function validateOutline(o) {
   o.label = String(o.label || o.title).slice(0, 24);
   o.area = AREAS.includes(String(o.area || '').toUpperCase()) ? String(o.area).toUpperCase() : 'SYSTEM DESIGN';
   o.intro = String(o.intro || '').trim() || `Here is how ${o.label} really works.`;
+  const th = String(o.thumb || '').trim();
+  o.thumb = th && th.split(/\s+/).length <= 5 && th.length <= 26 ? th : '';
   o.concepts = o.concepts.slice(0, 9);
   o.concepts.forEach((c, i) => {
     if (!c || typeof c.title !== 'string' || !c.title.trim()) throw new Error(`concept ${i + 1}: title`);
@@ -173,7 +176,7 @@ export function validateConcept(c, beats) {
 export function mergeFlow(outline, concepts, { id, voice = FLOW_VOICE, longform = true }) {
   const n = 1 + (AREAS.indexOf(outline.area) >= 0 ? AREAS.indexOf(outline.area) : 0) % 6;
   const spec = {
-    id, kind: 'flow', title: outline.title, longform, voice, rate: '+0%', audio: { music: true, sfx: false },
+    id, kind: 'flow', title: outline.title, ...(outline.thumb ? { thumb: outline.thumb } : {}), longform, voice, rate: '+0%', audio: { music: true, sfx: false },
     chapter: { n, label: outline.label, tag: outline.area }, total: outline.concepts.length, intro: { b: 0 },
     beats: [{ text: outline.intro }], concepts: [], chapters: [],
   };
