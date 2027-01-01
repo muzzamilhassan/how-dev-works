@@ -1,0 +1,419 @@
+{
+  "id": "fs-2027-01-01-optimistic-vs-pessimistic-locking",
+  "kind": "flow-short",
+  "title": "Optimistic vs Pessimistic Locking",
+  "thumb": "Locking Compared",
+  "voice": "gemini:Charon",
+  "rate": "+0%",
+  "subStyle": "marker",
+  "leadMs": 400,
+  "audio": {
+    "music": true,
+    "sfx": false
+  },
+  "longform": false,
+  "chapter": {
+    "n": 2,
+    "label": "DB LOCKING",
+    "tag": "DATABASES"
+  },
+  "tag": [
+    "DATABASES",
+    "DB LOCKING"
+  ],
+  "beats": [
+    {
+      "text": "Two Byteburger riders grab order 4096 at the exact same time."
+    },
+    {
+      "text": "Pessimistic locking locks the order row before anyone can edit it."
+    },
+    {
+      "text": "Rider Sam holds the lock, forcing other riders to wait 150 milliseconds."
+    },
+    {
+      "text": "This prevents conflict but caps throughput at 200 orders per second."
+    },
+    {
+      "text": "Optimistic locking checks a version number right when saving the order."
+    },
+    {
+      "text": "Version 4 updates to 5 instantly, taking just 4 milliseconds per update."
+    },
+    {
+      "text": "If version changed, Byteburger aborts the save and retries the order."
+    },
+    {
+      "text": "It scales to 5,000 orders per second under low conflict rates."
+    },
+    {
+      "text": "Use pessimistic for high contention and optimistic for high read volume."
+    }
+  ],
+  "concepts": [
+    {
+      "n": 1,
+      "title": "DB LOCKING",
+      "b": 0,
+      "keys": [
+        {
+          "t": "Pessimistic",
+          "sub": "Lock row first, wait 150ms",
+          "b": 1,
+          "at": "Pessimistic"
+        },
+        {
+          "t": "Optimistic",
+          "sub": "Check version on save (~4ms)",
+          "b": 4,
+          "at": "Optimistic"
+        },
+        {
+          "t": "5,000 req/s",
+          "sub": "Optimistic wins on low conflic",
+          "b": 7,
+          "at": "scales"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 0,
+          "items": [
+            {
+              "id": "sam",
+              "type": "node",
+              "icon": "user",
+              "title": "Rider Sam",
+              "sub": "Order #4096",
+              "x": 26,
+              "y": 22,
+              "size": "sm",
+              "color": "blue"
+            },
+            {
+              "id": "noor",
+              "type": "node",
+              "icon": "user",
+              "title": "Rider Noor",
+              "sub": "Order #4096",
+              "x": 74,
+              "y": 22,
+              "size": "sm",
+              "color": "purple"
+            },
+            {
+              "id": "db1",
+              "type": "db",
+              "title": "DB",
+              "sub": "orders row #4096",
+              "x": 50,
+              "y": 68,
+              "color": "purple"
+            },
+            {
+              "id": "e_sam",
+              "type": "edge",
+              "from": "sam",
+              "to": "db1",
+              "label": "LOCK"
+            },
+            {
+              "id": "e_noor",
+              "type": "edge",
+              "from": "noor",
+              "to": "db1",
+              "label": "WAIT",
+              "dashed": true
+            },
+            {
+              "id": "lock_pill",
+              "type": "pill",
+              "x": 50,
+              "y": 50,
+              "text": "ROW LOCKED",
+              "tone": "soft",
+              "color": "orange"
+            },
+            {
+              "id": "wait_timer",
+              "type": "counter",
+              "x": 82,
+              "y": 38,
+              "icon": "timer",
+              "fmt": "{} ms",
+              "label": "Wait Time",
+              "value": 0
+            }
+          ],
+          "cues": [
+            {
+              "b": 0,
+              "at": "riders",
+              "do": "in",
+              "id": "sam"
+            },
+            {
+              "b": 0,
+              "at": "riders",
+              "do": "in",
+              "id": "noor",
+              "delay": 3
+            },
+            {
+              "b": 0,
+              "at": "riders",
+              "do": "in",
+              "id": "db1",
+              "delay": 6
+            },
+            {
+              "b": 0,
+              "at": "grab",
+              "do": "draw",
+              "id": "e_sam"
+            },
+            {
+              "b": 0,
+              "at": "grab",
+              "do": "draw",
+              "id": "e_noor",
+              "delay": 4
+            },
+            {
+              "b": 1,
+              "at": "locks",
+              "do": "in",
+              "id": "lock_pill"
+            },
+            {
+              "b": 2,
+              "at": "wait",
+              "do": "in",
+              "id": "wait_timer"
+            },
+            {
+              "b": 2,
+              "at": "wait",
+              "do": "count",
+              "id": "wait_timer",
+              "to": 150,
+              "dur": 30
+            },
+            {
+              "b": 2,
+              "at": "forcing",
+              "do": "mark",
+              "id": "noor",
+              "mark": "bad"
+            }
+          ]
+        },
+        {
+          "b": 3,
+          "items": [
+            {
+              "id": "pess_cap",
+              "type": "counter",
+              "x": 50,
+              "y": 14,
+              "icon": "gauge",
+              "fmt": "{} req/s",
+              "label": "Pessimistic Cap",
+              "value": 0
+            },
+            {
+              "id": "app",
+              "type": "node",
+              "icon": "server",
+              "title": "API Server",
+              "sub": "Byteburger",
+              "x": 50,
+              "y": 40,
+              "size": "sm",
+              "color": "blue"
+            },
+            {
+              "id": "db2",
+              "type": "db",
+              "title": "DB",
+              "sub": "orders table",
+              "x": 50,
+              "y": 80,
+              "color": "purple"
+            },
+            {
+              "id": "e_app",
+              "type": "edge",
+              "from": "app",
+              "to": "db2"
+            },
+            {
+              "id": "ver_chip",
+              "type": "chip",
+              "x": 50,
+              "y": 60,
+              "text": "version: 4",
+              "tone": "soft",
+              "color": "teal"
+            },
+            {
+              "id": "opt_speed",
+              "type": "counter",
+              "x": 78,
+              "y": 40,
+              "icon": "timer",
+              "fmt": "{} ms",
+              "label": "Latency",
+              "value": 0
+            }
+          ],
+          "cues": [
+            {
+              "b": 3,
+              "at": "throughput",
+              "do": "in",
+              "id": "pess_cap"
+            },
+            {
+              "b": 3,
+              "at": "throughput",
+              "do": "count",
+              "id": "pess_cap",
+              "to": 200,
+              "dur": 25
+            },
+            {
+              "b": 4,
+              "at": "Optimistic",
+              "do": "in",
+              "id": "app"
+            },
+            {
+              "b": 4,
+              "at": "Optimistic",
+              "do": "in",
+              "id": "db2",
+              "delay": 3
+            },
+            {
+              "b": 4,
+              "at": "version",
+              "do": "in",
+              "id": "ver_chip"
+            },
+            {
+              "b": 5,
+              "at": "updates",
+              "do": "draw",
+              "id": "e_app"
+            },
+            {
+              "b": 5,
+              "at": "updates",
+              "do": "send",
+              "id": "e_app",
+              "text": "SET ver=5"
+            },
+            {
+              "b": 5,
+              "at": "milliseconds",
+              "do": "in",
+              "id": "opt_speed"
+            },
+            {
+              "b": 5,
+              "at": "milliseconds",
+              "do": "count",
+              "id": "opt_speed",
+              "to": 4,
+              "dur": 20
+            }
+          ]
+        },
+        {
+          "b": 6,
+          "items": [
+            {
+              "id": "fail_node",
+              "type": "node",
+              "icon": "triangle-alert",
+              "title": "Conflict",
+              "sub": "Version changed",
+              "x": 26,
+              "y": 30,
+              "size": "sm",
+              "color": "red"
+            },
+            {
+              "id": "opt_cap",
+              "type": "counter",
+              "x": 74,
+              "y": 30,
+              "icon": "gauge",
+              "fmt": "{} req/s",
+              "label": "Optimistic Cap",
+              "value": 0
+            },
+            {
+              "id": "rule1",
+              "type": "pill",
+              "x": 50,
+              "y": 65,
+              "text": "High Conflict -> Pessimistic",
+              "color": "orange"
+            },
+            {
+              "id": "rule2",
+              "type": "pill",
+              "x": 50,
+              "y": 80,
+              "text": "High Reads -> Optimistic",
+              "color": "green"
+            }
+          ],
+          "cues": [
+            {
+              "b": 6,
+              "at": "aborts",
+              "do": "in",
+              "id": "fail_node"
+            },
+            {
+              "b": 6,
+              "at": "aborts",
+              "do": "mark",
+              "id": "fail_node",
+              "mark": "bad"
+            },
+            {
+              "b": 7,
+              "at": "scales",
+              "do": "in",
+              "id": "opt_cap"
+            },
+            {
+              "b": 7,
+              "at": "scales",
+              "do": "count",
+              "id": "opt_cap",
+              "to": 5000,
+              "dur": 30
+            },
+            {
+              "b": 8,
+              "at": "pessimistic",
+              "do": "in",
+              "id": "rule1"
+            },
+            {
+              "b": 8,
+              "at": "optimistic",
+              "do": "in",
+              "id": "rule2"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

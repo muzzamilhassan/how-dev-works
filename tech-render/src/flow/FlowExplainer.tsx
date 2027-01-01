@@ -295,7 +295,7 @@ const Counter: React.FC<{ it: FlowItem; ctx: Ctx }> = ({ it, ctx }) => {
   const col = it.color && PAL[it.color] ? PAL[it.color] : ctx.ca;
   return (
     <div style={{ position: "absolute", left: sx(it.x), top: sy(it.y), transform: `translate(-50%, -50%) scale(${pop(t)})`, opacity: Math.min(1, t * 2),
-      display: "flex", alignItems: "center", gap: 12, padding: "12px 24px", borderRadius: 999, background: "#fff", border: `2.5px solid ${col}`, boxShadow: SHADOW }}>
+      display: "flex", alignItems: "center", gap: 12, padding: "12px 24px", borderRadius: 999, background: "#fff", border: `2.5px solid ${col}`, boxShadow: SHADOW, whiteSpace: "nowrap" }}>
       <Icon name={it.icon ?? "timer"} size={30} color={col} />
       <span style={{ fontFamily: MONO, fontWeight: 800, fontSize: it.size ?? 34, color: col, minWidth: it.minW ?? 0 }}>{txt}</span>
       {it.label ? <span style={{ fontFamily: SANS, fontWeight: 700, fontSize: 22, color: C.SUB }}>{it.label}</span> : null}

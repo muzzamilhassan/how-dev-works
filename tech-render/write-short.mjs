@@ -110,7 +110,9 @@ export function relatedLongVideo(spec, uploads, loadSpec = () => null, now = Dat
 export function conceptDescription(spec, related = null) {
   const plain = (t) => String(t || '').replace(/\*/g, '').replace(/[<>]/g, '').trim();
   const lines = [plain(spec.cover || spec.title) + ' — explained in about a minute.', '', plain(spec.beats?.[0]?.text)];
-  const steps = (spec.heads || []).slice(1, 6).map((h) => '• ' + plain(h.text));
+  // concept Shorts list their headlines; flow Shorts their key points
+  const steps = spec.heads ? spec.heads.slice(1, 6).map((h) => '• ' + plain(h.text))
+    : (spec.concepts?.[0]?.keys || []).slice(0, 5).map((k) => '• ' + plain(k.t) + (k.sub ? ' — ' + plain(k.sub) : ''));
   if (steps.length) lines.push('', 'In this Short:', ...steps);
   if (related) lines.push('', 'Full episode: ' + plain(related.title) + ' → https://youtu.be/' + related.videoId);
   const tagWords = [...(spec.tag || []), spec.title].join(' ');

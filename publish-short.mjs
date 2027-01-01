@@ -250,15 +250,22 @@ async function mainConcept(isTest, topicArg) {
     return;
   }
   log((idea.kind === 'compare' ? 'Comparison' : 'Concept') + ': "' + idea.topic + '" [' + idea.id + ']');
+  // SHORT_STYLE=flow: the flow writer makes a vertical flow Short (a ready-made classic spec is skipped)
+  const flow = (process.env.SHORT_STYLE || '').trim().toLowerCase() === 'flow';
   let specRel = idea.spec && fs.existsSync(path.join(DIAGRAM_DIR, idea.spec)) ? idea.spec : null;
+  if (specRel && flow && loadJson(path.join(DIAGRAM_DIR, specRel), {}).kind !== 'flow-short') specRel = null;
   if (!specRel) {
-    const w = spawnSync('node', ['write-short.mjs', '--topic', idea.topic, '--kind', idea.kind === 'compare' ? 'compare' : 'concept'], {
+    const wargs = flow
+      ? ['write-flow.mjs', '--short', '--topic', idea.topic, ...(idea.kind === 'compare' ? ['--compare'] : [])]
+      : ['write-short.mjs', '--topic', idea.topic, '--kind', idea.kind === 'compare' ? 'compare' : 'concept'];
+    log('writing with ' + wargs[0] + (flow ? ' (flow Short)' : ''));
+    const w = spawnSync('node', wargs, {
       cwd: DIAGRAM_DIR, encoding: 'utf8', timeout: 20 * 60 * 1000, killSignal: 'SIGKILL', env: process.env,
     });
     process.stdout.write(w.stdout || '');
     process.stderr.write(w.stderr || '');
     const m = /WROTE (\S+)/.exec(w.stdout || '');
-    if (w.status !== 0 || !m) throw new Error('write-short failed (exit ' + w.status + ')');
+    if (w.status !== 0 || !m) throw new Error(wargs[0] + ' failed (exit ' + w.status + ')');
     specRel = m[1];
   }
   const spec = loadJson(path.join(DIAGRAM_DIR, specRel), null);
@@ -277,11 +284,20 @@ async function mainConcept(isTest, topicArg) {
     notify('How Dev Works - GAP', 'Concept short "' + idea.topic + '" came out ' + dur + 's — outside Shorts window, not published.');
     return;
   }
-  // cover = frame 0 of the same render (props.json is make.mjs's output for this spec)
+  // cover = frame 0 of the same render (props.json is make.mjs's output for this spec); a flow Short
+  // opens on an empty stage, so its cover is the busiest moment (the thumbnail planner's frame)
   const thumbRel = 'out/' + spec.id + '-short-thumb.jpg';
-  const comp = spec.kind === 'compare-short' ? 'ComparisonShort' : 'ConceptShort';
+  const comp = spec.kind === 'flow-short' ? 'FlowShort' : spec.kind === 'compare-short' ? 'ComparisonShort' : 'ConceptShort';
+  let coverFrame = 0;
+  if (spec.kind === 'flow-short') {
+    try {
+      const props = loadJson(path.join(DIAGRAM_DIR, 'props.json'), null);
+      const { flowThumbPlan } = await import('./tools/episode-thumbnail.mjs');
+      coverFrame = props ? flowThumbPlan(props.spec, props).frame : 0;
+    } catch (e) { log('WARN cover frame: ' + String(e.message || e).slice(0, 100)); }
+  }
   const t = spawnSync('npx', ['remotion', 'still', 'remotion/index.ts', comp, thumbRel, '--props=props.json',
-    '--frame=0', '--image-format=jpeg', '--jpeg-quality=90', '--timeout=120000'],
+    '--frame=' + coverFrame, '--image-format=jpeg', '--jpeg-quality=90', '--timeout=120000'],
     { cwd: DIAGRAM_DIR, stdio: 'inherit', shell: process.platform === 'win32', timeout: 5 * 60 * 1000 });
   const thumb = t.status === 0 ? path.join(DIAGRAM_DIR, thumbRel) : null;
   log(thumb ? 'cover ' + thumbRel : '(cover still failed — the Short still opens on its cover frame)');
@@ -305,7 +321,7 @@ async function mainConcept(isTest, topicArg) {
   shorts.uploads.push({
     date: new Date().toISOString().slice(0, 10),
     title: usedTitle, topic: idea.topic, videoId, searchPhrase: meta?.searchPhrase || '',
-    artifactId: 'concept:' + spec.id, source: 'concept', spec: specRel, idea: idea.id, durationS: dur, longVideoId: related?.videoId || '',
+    artifactId: 'concept:' + spec.id, source: spec.kind === 'flow-short' ? 'flow' : 'concept', spec: specRel, idea: idea.id, durationS: dur, longVideoId: related?.videoId || '',
     thumbnail: thumbRes.ok ? 'cover' : 'first-frame',
   });
   saveJson(SHORTS_FILE, shorts);

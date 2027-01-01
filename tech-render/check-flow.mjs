@@ -90,6 +90,7 @@ export function checkFlow(spec) {
   // a long episode must really be long: ~2.3 spoken words a second plus the gaps between sentences
   const nWords = beats.reduce((n, b) => n + String(b.text ?? '').split(/\s+/).filter(Boolean).length, 0);
   const estSec = nWords / 2.3 + beats.length * 0.35;
+  if (spec.kind === 'flow-short' && (estSec < 20 || estSec > 58)) errors.push(`short: ~${Math.round(estSec)} s (${beats.length} sentences, ${nWords} words) — a Short must run 20-58 s; ${estSec > 58 ? 'cut sentences or words' : 'add sentences'}`);
   if (spec.longform === true && estSec < MIN_LONG_SEC) errors.push(`longform: ~${Math.round(estSec)} s (${beats.length} beats, ${nWords} words) — needs >= ${MIN_LONG_SEC} s; add sentences`);
   return { errors, warnings };
 }

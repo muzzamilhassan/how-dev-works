@@ -32,6 +32,13 @@ export function nodeBox(it: FlowItemLike): Box {
   if (it.type === "typer") return { cx: sx(x), cy: sy(y), w: it.w ?? 460, h: 86 };
   if (it.type === "screen") return { cx: sx(x), cy: sy(y), w: 230, h: 420 };
   if (it.type === "tile") return { cx: sx(x), cy: sy(y), w: 160, h: 160 };
+  // labels: estimated from their text (Inter 800 ~0.56 em per char, mono ~0.61 em)
+  if (it.type === "pill") { const f = Number(it.size) || 28; return { cx: sx(x), cy: sy(y), w: String(it.text ?? "").length * f * 0.58 + 52, h: f * 1.2 + 22 }; }
+  if (it.type === "counter") {
+    const txt = String(it.fmt ?? "{}").replace("{}", String(Math.round(Math.max(Math.abs(Number(it.value) || 0), 9999))));
+    const f = Number(it.size) || 34;
+    return { cx: sx(x), cy: sy(y), w: txt.length * f * 0.62 + String(it.label ?? "").length * 13 + 110, h: f * 1.2 + 30 };
+  }
   if (it.type === "lookup") { const rows = Array.isArray(it.rows) ? it.rows.length : 3; return { cx: sx(x), cy: sy(y), w: it.w ?? 760, h: 70 + rows * 78 }; }
   if (it.type === "box") return { cx: sx(x), cy: sy(y), w: ((it.w ?? 50) / 100) * CUR.w, h: ((it.h ?? 50) / 100) * CUR.h };
   const s = SIZES[it.size ?? "md"] ?? SIZES.md;
@@ -39,13 +46,31 @@ export function nodeBox(it: FlowItemLike): Box {
 }
 
 // solid items that must not overlap each other (containers, lines, labels, text are free)
-export const SOLID = ["node", "ghost", "db", "chip", "typer", "screen", "tile", "lookup"];
+export const SOLID = ["node", "ghost", "db", "chip", "typer", "screen", "tile", "lookup", "pill", "counter"];
 export function overlapArea(a: Box, b: Box): number {
   const ox = Math.min(a.cx + a.w / 2, b.cx + b.w / 2) - Math.max(a.cx - a.w / 2, b.cx - b.w / 2);
   const oy = Math.min(a.cy + a.h / 2, b.cy + b.h / 2) - Math.max(a.cy - a.h / 2, b.cy - b.h / 2);
   return ox > 0 && oy > 0 ? ox * oy : 0;
 }
-// pairs of solid items in a scene that overlap by more than `share` of the smaller one
+// the box an edge's label sits in (above a mostly-horizontal line, right of a mostly-vertical one)
+export function labelBoxes(items: FlowItemLike[]): { id: string; from: string; to: string; box: Box }[] {
+  const byId = new Map(items.map((it) => [String(it.id), it] as const));
+  const out: { id: string; from: string; to: string; box: Box }[] = [];
+  for (const e of items) {
+    if (e.type !== "edge" || !e.label) continue;
+    const A = byId.get(String(e.from)), B = byId.get(String(e.to));
+    if (!A || !B) continue;
+    const a = nodeBox(A), b = nodeBox(B);
+    const mx = (a.cx + b.cx) / 2, my = (a.cy + b.cy) / 2;
+    const w = String(e.label).length * 16 + 24, h = 40;
+    const horiz = Math.abs(b.cx - a.cx) > Math.abs(b.cy - a.cy);
+    out.push({ id: String(e.id), from: String(e.from), to: String(e.to), box: horiz ? { cx: mx, cy: my - 34, w, h } : { cx: mx + 30 + w / 2, cy: my, w, h } });
+  }
+  return out;
+}
+
+// pairs of solid items in a scene that overlap by more than `share` of the smaller one; an item
+// lying on an edge's label is reported as ["<edge id>:label", item id]
 export function overlaps(items: FlowItemLike[], share = 0.08): [string, string][] {
   const solid = items.filter((it) => SOLID.includes(it.type));
   const out: [string, string][] = [];
@@ -54,6 +79,12 @@ export function overlaps(items: FlowItemLike[], share = 0.08): [string, string][
       const a = nodeBox(solid[i]), b = nodeBox(solid[j]);
       const area = overlapArea(a, b);
       if (area > share * Math.min(a.w * a.h, b.w * b.h)) out.push([String(solid[i].id), String(solid[j].id)]);
+    }
+  for (const l of labelBoxes(items))
+    for (const it of solid) {
+      if (String(it.id) === l.from || String(it.id) === l.to) continue;
+      const b = nodeBox(it);
+      if (overlapArea(l.box, b) > 0.15 * l.box.w * l.box.h) out.push([`${l.id}:label`, String(it.id)]);
     }
   return out;
 }

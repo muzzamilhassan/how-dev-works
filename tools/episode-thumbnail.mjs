@@ -226,7 +226,8 @@ export function flowThumbPlan(spec, timeline) {
   const startF = (b) => Math.round(((beats[Math.min(b, n - 1)]?.startMs ?? 0) / 1000) * fps);
   let best = null;
   scenes.forEach((s, k) => {
-    const solid = s.items.filter((it) => SOLID.includes(it.type));
+    // real objects only (labels, counters and recap tiles don't make a scene "busy")
+    const solid = s.items.filter((it) => SOLID.includes(it.type) && !['pill', 'counter', 'tile'].includes(it.type));
     const mid = s.b >= n * 0.15 && s.b <= n * 0.85;
     const score = solid.length + (mid ? 100 : 0) + s.items.filter((it) => it.type === 'edge').length * 0.5;
     if (!best || score > best.score) best = { s, k, solid, score };

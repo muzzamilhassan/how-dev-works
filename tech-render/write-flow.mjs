@@ -13,7 +13,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { checkFlow, FLOW_TYPES, FLOW_ACTIONS } from './check-flow.mjs';
 import { findPhrase } from './src/flow/cues.ts';
-import { nodeBox, overlaps, outOfStage, SOLID, overlapArea } from './src/flow/layout.ts';
+import { nodeBox, overlaps, outOfStage, SOLID, overlapArea, setStage, stageOf, labelBoxes } from './src/flow/layout.ts';
 import { VOICE_RULES } from './voice-rules.mjs';
 import { UNIVERSE_PROMPT } from './universe.mjs';
 import { callShortLLM, parseLoose, slugify } from './write-short.mjs';
@@ -37,9 +37,13 @@ the parts and the mechanism, one idea per concept (follow one request through th
 real numbers → the fix → how real companies/products do it → the LAST concept is "Recap" and sums up the whole episode.
 All concepts together: about ${beatTarget} sentences.`;
 
-export const ITEM_RULES = `STAGE: positions are PERCENT of the stage (x 0-100 left→right, y 0-100 top→bottom) and give the item's CENTRE.
+const STAGE_WIDE = `STAGE: positions are PERCENT of the stage (x 0-100 left→right, y 0-100 top→bottom) and give the item's CENTRE.
 The stage is 1330 x 720 px, so a normal card ("node", size md, 276 x 208 px) is about 21% wide and 29% tall; sm 206x152 (15% x 21%),
-xs 160x120 (12% x 17%). Keep every solid item inside x 10-90, y 14-86, and never let two solid items overlap.
+xs 160x120 (12% x 17%). Keep every solid item inside x 10-90, y 14-86, and never let two solid items overlap.`;
+const STAGE_TALL = `STAGE (a vertical Short): positions are PERCENT of the stage (x 0-100 left→right, y 0-100 top→bottom), the item's CENTRE.
+The stage is 980 x 1010 px (TALL), so a card ("node", md, 276 x 208 px) is about 28% wide and 21% tall; sm 206x152 (21% x 15%),
+xs 160x120 (16% x 12%). Keep every solid item inside x 14-86, y 10-90, never let two overlap. Prefer flows that go DOWN the screen.`;
+export const ITEM_RULES = `${STAGE_WIDE}
 ITEMS (each has a unique "id", lowercase):
 - node  {"type":"node","icon":"<lucide icon name: smartphone, laptop, globe, server, database, user, users, shield, lock, key, zap, timer, mail, inbox, list, cpu, cloud, network, hard-drive, git-branch, scale, triangle-alert, bug, search, file-text, credit-card, bell, gauge, layers>","title":"<= 14 chars","sub":"<= 18 chars, optional","x":..,"y":..,"size":"md|sm|xs"}
 - ghost {"type":"ghost", same fields as node}  a dashed "?" card until a "morph" cue reveals it (the unknown thing the narrator then names)
@@ -65,6 +69,13 @@ LAYOUT RECIPES (x, y): two cards: 18,50 and 80,50 · three in a row: 12,45 / 49,
 one on the left + three stacked on the right: 12,50 and 74,14 / 74,48 / 74,82 (size sm) · hub and ring: node 50,55 + ring ·
 a typer at 50,14 with an arrow down to a chip at 50,52 · recap: tiles at 22,38 / 50,38 / 78,38 and pills at 22,70 / 50,70 / 78,70.
 A counter or a soft pill sits at the top (y 4-10) or under the cards (y 84-92); tags sit under their node automatically.`;
+// the same item rules for a vertical Short: tall stage, portrait layout recipes
+export const ITEM_RULES_TALL = ITEM_RULES.replace(STAGE_WIDE, STAGE_TALL).replace(/LAYOUT RECIPES[\s\S]*$/, `LAYOUT RECIPES (x, y) for the TALL stage:
+two cards stacked: 50,16 and 50,80 (arrow down) · two side by side: 26,40 and 74,40 · a chain of three down: 50,12 / 50,48 / 50,84 (size sm) ·
+one on the left + three stacked on the right: 22,48 and 78,12 / 78,46 / 78,80 (size sm) · hub and ring: node 50,50 + ring (rx 360-400, ry 380-420) ·
+a typer at 50,10 with an arrow down to a chip at 50,46 · a lookup table at 50,45 (w 900) · X vs Y: two columns at x 26 and x 74, a header card on
+each at y 12 and the facts as tags / chips / counters down each column · the ending: one big counter or chip at 50,35 + a tile at 50,65 + a pill at 50,88.
+A counter or a soft pill can sit at the top (y 4-8); tags sit under their node automatically.`);
 
 export const CUE_RULES = `CUES make things happen ON THE WORD: {"b":<sentence index>,"at":"<1-3 words copied EXACTLY from that sentence>","do":"<action>","id":"<item id>", extras}
 ACTIONS: in (appear), out (leave), draw (an edge draws from → to), send (a packet travels an edge: "text":"<= 14 chars" rides on it,
@@ -120,6 +131,63 @@ ${ITEM_RULES}
 ${CUE_RULES}
 EXAMPLE (the first 4 sentences of a concept — match this density of cues):
 ${EXAMPLE}`;
+
+export const SHORT_RULES = (compare) => `Write ONE vertical YouTube Short (25-45 seconds) for the How Dev Works channel: a tall stage built word by word,
+key points appearing as chips, highlighted subtitles. Return ONLY minified JSON:
+{"title":"<YouTube title, <= 60 chars, plain>","label":"<the topic's short name shown big at the top, <= 18 chars>",
+ "area":"<one of: ${AREAS.join(', ')}>","thumb":"<2-4 words for the cover>",
+ "beats":["<sentence>", ...8-12 sentences],"keys":[...3-4 key points...],"scenes":[{"b":<first sentence>,"items":[...],"cues":[...]}, ...3-4 scenes]}
+${compare ? 'This Short COMPARES two things (X vs Y): the first sentence names both and the everyday moment where you must choose; then what each one does, where each wins with a number, and the rule of thumb in the last sentence. Use the X vs Y layout for the main scene.' : 'The first sentence is the hook (a concrete everyday moment or a surprising number); then the mechanism step by step; the last sentence is the payoff (the one fact to remember).'}
+All "b" count from 0. EVERY sentence adds a new concrete fact the stage can SHOW (no filler). Sentences: spoken English for a developer ("you"),
+6-12 words, never more than 16, present tense, real numbers; never read code, symbols, tokens or long digit strings aloud. Under 110 words in all.
+A scene covers 2-4 sentences.
+${ITEM_RULES_TALL}
+${CUE_RULES.replace('KEY POINTS: 5 per concept', 'KEY POINTS: 3-4 for the Short')}`;
+
+export function buildShortMessages({ topic, compare, lessons }) {
+  return [
+    { role: 'system', content: SHORT_RULES(compare) + '\n' + UNIVERSE_PROMPT + '\n' + VOICE_RULES },
+    { role: 'user', content: [lessons ? 'Fix these problems from the last attempt:\n' + lessons : '', 'TOPIC: ' + topic].filter(Boolean).join('\n\n') },
+  ];
+}
+
+export function mergeFlowShort(o, { id, voice = FLOW_VOICE }) {
+  if (!o || !Array.isArray(o.beats) || o.beats.length < 5) throw new Error('short: needs 5+ sentences');
+  if (!Array.isArray(o.scenes) || !o.scenes.length) throw new Error('short: scenes[] missing');
+  const area = AREAS.includes(String(o.area || '').toUpperCase()) ? String(o.area).toUpperCase() : 'SYSTEM DESIGN';
+  const label = String(o.label || o.title || '').slice(0, 20);
+  const n = 1 + (AREAS.indexOf(area) >= 0 ? AREAS.indexOf(area) : 0) % 6;
+  const th = String(o.thumb || '').trim();
+  return {
+    id, kind: 'flow-short', title: String(o.title || label).slice(0, 90), ...(th && th.length <= 26 ? { thumb: th } : {}),
+    voice, rate: '+0%', subStyle: 'marker', leadMs: 400, audio: { music: true, sfx: false }, longform: false,
+    chapter: { n, label, tag: area }, tag: [area, label],
+    beats: o.beats.map((t) => ({ text: String(t) })),
+    concepts: [{ n: 1, title: label, b: 0, keys: (Array.isArray(o.keys) ? o.keys : []).filter((k) => k && typeof k.t === 'string').slice(0, 4),
+      scenes: o.scenes.map((s) => ({ b: Number.isInteger(s.b) ? s.b : 0, items: Array.isArray(s.items) ? s.items : [], cues: Array.isArray(s.cues) ? s.cues : [] })) }],
+  };
+}
+
+export async function writeFlowShort({ topic, compare = false, id, callLLM, log = () => {} }) {
+  let best = null, lessons = '';
+  for (let round = 1; round <= ROUNDS; round++) {
+    let spec;
+    try {
+      spec = mergeFlowShort(parseLoose(await callLLM(buildShortMessages({ topic, compare, lessons }))), { id });
+    } catch (e) {
+      log(`round ${round}: ${String(e.message).slice(0, 110)}`);
+      lessons = '- ' + String(e.message).slice(0, 200);
+      continue;
+    }
+    const n = autoFixFlow(spec);
+    const { errors, warnings } = checkFlow(spec);
+    log(`round ${round}: ${spec.beats.length} sentences, ${spec.concepts[0].scenes.length} scenes${n ? `, auto-fixed ${n}` : ''} — ${errors.length ? errors.length + ' error(s)' : 'OK'}${warnings.length ? `, ${warnings.length} warning(s)` : ''}`);
+    if (!best || errors.length < best.errors.length) best = { spec, errors };
+    if (!errors.length) return { ok: true, spec };
+    lessons = errors.slice(0, 12).map((m) => '- ' + m.replace(/concepts\[0\]\.?/, '')).join('\n');
+  }
+  return best ? { ok: !best.errors.length, spec: best.spec, errors: best.errors } : { ok: false, errors: ['no usable reply'] };
+}
 
 export function buildOutlineMessages({ topic, brief, lessons, beatTarget = BEAT_TARGET }) {
   return [
@@ -220,7 +288,9 @@ function place(items, it) {
     const me = { ...it, x, y };
     if (outOfStage(me)) return false;
     const b = nodeBox(me);
-    return others.every((o) => { const ob = nodeBox(o); return overlapArea(b, ob) <= 0.04 * Math.min(b.w * b.h, ob.w * ob.h); });
+    const labels = labelBoxes(items).filter((l) => l.from !== it.id && l.to !== it.id).map((l) => l.box);
+    return others.every((o) => { const ob = nodeBox(o); return overlapArea(b, ob) <= 0.04 * Math.min(b.w * b.h, ob.w * ob.h); })
+      && labels.every((lb) => overlapArea(b, lb) <= 0.1 * lb.w * lb.h);
   };
   const x0 = it.x ?? 50, y0 = it.y ?? 50;
   let best = null, bd = Infinity;
@@ -235,6 +305,7 @@ function place(items, it) {
 
 export function autoFixFlow(spec) {
   let fixed = 0;
+  setStage(stageOf(spec.kind));
   const nB = spec.beats.length;
   spec.concepts.forEach((c, ci) => {
     c.scenes = c.scenes.filter((s) => Number.isInteger(s.b)).sort((a, b) => a.b - b.b);
@@ -384,9 +455,18 @@ export async function writeFlow({ topic, brief, id, callLLM, log = () => {}, bea
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const arg = (k) => { const i = process.argv.indexOf('--' + k); return i > -1 ? process.argv[i + 1] : undefined; };
   const topic = arg('topic');
-  if (!topic) { console.error('usage: node write-flow.mjs --topic "<topic>" [--brief "..."] [--out specs/x.json]'); process.exit(1); }
+  if (!topic) { console.error('usage: node write-flow.mjs --topic "<topic>" [--short [--compare]] [--brief "..."] [--out specs/x.json]'); process.exit(1); }
   const log = (m) => console.log('[write-flow] ' + m);
   const id = new Date().toISOString().slice(0, 10) + '-' + slugify(topic);
+  if (process.argv.includes('--short')) {
+    // a vertical flow Short → shorts/<id>.json (publish-short.mjs renders + uploads it)
+    const res = await writeFlowShort({ topic, compare: process.argv.includes('--compare'), id: 'fs-' + id, callLLM: (m) => callShortLLM(m, log), log });
+    if (!res.ok) { log('FAILED:\n- ' + (res.errors || []).slice(0, 12).join('\n- ')); process.exit(1); }
+    const rel = (arg('out') || `shorts/fs-${id}.json`).replace(/\\/g, '/');
+    fs.writeFileSync(path.join(HERE, rel), JSON.stringify(res.spec, null, 2) + '\n');
+    console.log('WROTE ' + rel);
+    process.exit(0);
+  }
   const res = await writeFlow({ topic, brief: arg('brief'), id, callLLM: (m) => callShortLLM(m, log), log });
   if (!res.ok) { log('FAILED:\n- ' + (res.errors || []).slice(0, 12).join('\n- ')); process.exit(1); }
   const rel = (arg('out') || `specs/${id}.json`).replace(/\\/g, '/');

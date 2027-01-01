@@ -93,3 +93,30 @@ test('write-flow: the loop writes outline + concepts and rewrites a concept whos
   assert.equal(res.spec.kind, 'flow');
   assert.equal(res.spec.concepts.length, 4);
 });
+
+test('write-flow --short: one reply becomes a vertical flow Short; a too-long Short is rewritten with its errors', async () => {
+  const { writeFlowShort } = await import('../tech-render/write-flow.mjs');
+  const reply = (n) => JSON.stringify({
+    title: 'How DNS Works', label: 'DNS', area: 'networking', thumb: 'DNS in 30s',
+    beats: Array.from({ length: n }, (_, i) => `Your laptop asks the resolver for step ${i} of the name.`),
+    keys: [{ t: 'Name → IP', sub: 'what DNS does', b: 0, at: 'resolver' }],
+    scenes: [0, 3, 6].filter((b) => b < n).map((b) => ({
+      b,
+      items: [{ id: 'you', type: 'node', size: 'sm', icon: 'laptop', title: 'Laptop', x: 50, y: 14 }, { id: 'rs', type: 'node', size: 'sm', icon: 'server', title: 'Resolver', x: 50, y: 70 },
+        { id: 'e', type: 'edge', from: 'you', to: 'rs' }],
+      cues: [{ b, at: 'laptop', do: 'in', id: 'you' }, { b, at: 'resolver', do: 'in', id: 'rs' }, { b, at: 'asks', do: 'draw', id: 'e' },
+        ...Array.from({ length: 2 }, (_, k) => ({ b: b + 1 + k, at: 'asks', do: 'send', id: 'e' })).filter((q) => q.b < n)],
+    })),
+  });
+  const seen = [];
+  const callLLM = async (m) => { seen.push(m[1].content); return reply(seen.length === 1 ? 30 : 9); }; // 30 sentences = too long
+  const res = await writeFlowShort({ topic: 'DNS', id: 'fs-x', callLLM });
+  assert.equal(res.ok, true, (res.errors || []).join('\n'));
+  assert.equal(seen.length, 2);
+  assert.ok(seen[1].includes('a Short must run 20-58 s'), 'the rewrite is told why');
+  const s = res.spec;
+  assert.equal(s.kind, 'flow-short');
+  assert.equal(s.subStyle, 'marker');
+  assert.equal(s.chapter.tag, 'NETWORKING');
+  assert.equal(s.concepts.length, 1);
+});

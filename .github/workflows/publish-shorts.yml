@@ -34,6 +34,9 @@ jobs:
       # manual runs: the `source` input; scheduled runs: the repo variable SHORT_SOURCE
       # (Settings → Variables → Actions; same pattern as LONG_LANE). Unset = quarry, as before.
       SHORT_SOURCE: ${{ github.event_name == 'workflow_dispatch' && inputs.source || vars.SHORT_SOURCE || 'quarry' }}
+      # SHORT_STYLE=flow (repo variable, Jan 2027): concept Shorts are written by write-flow.mjs --short
+      # and rendered as vertical flow Shorts (FlowShort, Marker subtitles); blank = the classic ConceptShort
+      SHORT_STYLE: ${{ vars.SHORT_STYLE }}
     steps:
       - name: 📥 Checkout (push-capable — ledger gets committed)
         uses: actions/checkout@v7
