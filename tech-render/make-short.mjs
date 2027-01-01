@@ -154,7 +154,7 @@ run('npx', ['remotion', 'render', 'remotion/index.ts', 'DiagramShort', silent,
   '--image-format=jpeg', '--muted', `--jpeg-quality=${process.env.JPEG_QUALITY || '95'}`, `--crf=${process.env.CRF || '17'}`]);
 const final = `out/${spec.id}-short.mp4`;
 run('ffmpeg', ['-y', '-loglevel', 'error', '-i', silent, '-i', audio, '-map', '0:v', '-map', '1:a',
-  '-c:v', 'copy', '-c:a', 'aac', '-aac_coder', 'twoloop', '-b:a', '192k', '-ar', '48000', '-shortest', '-movflags', '+faststart', final]);
+  '-c:v', 'copy', '-c:a', 'aac', '-aac_coder', 'fast', '-b:a', '192k', '-ar', '48000', '-shortest', '-movflags', '+faststart', final]);
 const durOut = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', final], { encoding: 'utf8' });
 const durS = parseFloat(durOut.stdout) || 0;
 let lufs = null;

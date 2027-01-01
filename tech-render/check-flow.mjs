@@ -4,7 +4,7 @@
 // known action; items must be known types with their anchors present; scenes go forward in time.
 import fs from 'fs';
 import { findPhrase } from './src/flow/cues.ts';
-import { overlaps, outOfStage } from './src/flow/layout.ts';
+import { overlaps, outOfStage, setStage, stageOf } from './src/flow/layout.ts';
 
 export const FLOW_TYPES = ['node', 'ghost', 'db', 'edge', 'tag', 'pill', 'counter', 'checklist', 'typer', 'chip', 'ring', 'box', 'screen', 'lookup', 'chips', 'tile', 'text'];
 export const FLOW_ACTIONS = ['in', 'out', 'draw', 'send', 'flow', 'count', 'type', 'check', 'morph', 'mark', 'pulse', 'hl'];
@@ -17,9 +17,10 @@ export const MAX_AUTO = 2;  // still sentences per concept the writer's auto-fix
 
 export function checkFlow(spec) {
   const errors = [], warnings = [];
+  setStage(stageOf(spec.kind));
   const beatWhere = (i) => { let k = -1; (spec.concepts ?? []).forEach((c, ci) => { if (c.b <= i) k = ci; }); return k >= 0 ? `concepts[${k}]: ` : ''; };
   const beats = spec.beats ?? [];
-  if (spec.kind !== 'flow') errors.push('kind must be "flow"');
+  if (spec.kind !== 'flow' && spec.kind !== 'flow-short') errors.push('kind must be "flow" or "flow-short"');
   if (!beats.length) errors.push('no beats');
   beats.forEach((b, i) => {
     const n = String(b.text ?? '').split(/\s+/).filter(Boolean).length;

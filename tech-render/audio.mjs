@@ -435,7 +435,7 @@ export function masterLoudness({ input, output, ffmpeg = 'ffmpeg', video = false
   const before = measureLoudness(ffmpeg, input, target);
   const plan = loudnessPlan(before, target);
   const enc = video
-    ? ['-c:v', 'copy', '-c:a', 'aac', '-aac_coder', 'twoloop', '-b:a', '192k', '-movflags', '+faststart']
+    ? ['-c:v', 'copy', '-c:a', 'aac', '-aac_coder', 'fast', '-b:a', '192k', '-movflags', '+faststart']
     : ['-c:a', 'pcm_s16le'];
   if (plan.skip) {
     log(`[loudness] input ${before.i} LUFS — silent, left as is`);

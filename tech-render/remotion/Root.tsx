@@ -7,6 +7,7 @@ import { ConceptShort, CONCEPT_H, CONCEPT_W, type ConceptProps } from "../src/Co
 import { ComparisonShort, type CompareProps } from "../src/ComparisonShort";
 import { ShotsExplainer, type ShotsProps } from "../src/ShotsExplainer";
 import { FlowExplainer, type FlowProps } from "../src/flow/FlowExplainer";
+import { FlowShort, SHORT_W as FLOW_SHORT_W, SHORT_H as FLOW_SHORT_H, type FlowShortProps } from "../src/flow/FlowShort";
 
 const EMPTY: TimelineProps = {
   spec: {} as TimelineProps["spec"],
@@ -127,6 +128,23 @@ export const RemotionRoot: React.FC = () => {
         fps: 30,
         width: 1920,
         height: 1080,
+        props,
+      })}
+    />
+    {/* flow Short (kind "flow-short"): the flow template, vertical, with a chosen subtitle design */}
+    <Composition
+      id="FlowShort"
+      component={FlowShort}
+      durationInFrames={30}
+      fps={30}
+      width={FLOW_SHORT_W}
+      height={FLOW_SHORT_H}
+      defaultProps={{ spec: {} as FlowShortProps["spec"], beats: [], totalMs: 1000, fps: 30 }}
+      calculateMetadata={({ props }) => ({
+        durationInFrames: Math.max(Math.ceil(((props.totalMs + (props.spec.tailMs ?? 1200)) / 1000) * 30), 10),
+        fps: 30,
+        width: FLOW_SHORT_W,
+        height: FLOW_SHORT_H,
         props,
       })}
     />

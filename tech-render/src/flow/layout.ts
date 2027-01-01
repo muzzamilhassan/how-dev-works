@@ -5,7 +5,15 @@
 export type FlowItemLike = { id?: string; type: string; x?: number; y?: number; w?: number; h?: number; size?: string; [k: string]: any };
 export type Box = { cx: number; cy: number; w: number; h: number };
 
-export const STAGE = { x: 70, y: 240, w: 1330, h: 720 };
+export const STAGE = { x: 70, y: 240, w: 1330, h: 720 };          // long video (1920 x 1080)
+export const SHORT_STAGE = { x: 50, y: 350, w: 980, h: 1010 };    // vertical Short (1080 x 1920)
+// the stage in use: long videos and Shorts share every item, only the stage differs. One
+// composition renders per page, so a module-level "current stage" is safe (set by the
+// composition before it draws; by the checker / writer from the spec's kind).
+let CUR = STAGE;
+export const setStage = (s: { x: number; y: number; w: number; h: number }) => { CUR = s; };
+export const stageOf = (kind?: string) => (kind === "flow-short" ? SHORT_STAGE : STAGE);
+export const curStage = () => CUR;
 export const PANEL = { x: 1440, y: 212, w: 410, h: 748 };
 export const SIZES: Record<string, { w: number; h: number; tile: number; title: number; sub: number }> = {
   lg: { w: 310, h: 236, tile: 90, title: 36, sub: 22 },
@@ -13,8 +21,8 @@ export const SIZES: Record<string, { w: number; h: number; tile: number; title: 
   sm: { w: 206, h: 152, tile: 60, title: 24, sub: 17 },
   xs: { w: 160, h: 120, tile: 48, title: 20, sub: 15 },
 };
-export const sx = (x: number) => STAGE.x + (x / 100) * STAGE.w;
-export const sy = (y: number) => STAGE.y + (y / 100) * STAGE.h;
+export const sx = (x: number) => CUR.x + (x / 100) * CUR.w;
+export const sy = (y: number) => CUR.y + (y / 100) * CUR.h;
 
 // the pixel box an item occupies (for edges, tags, overlap checks)
 export function nodeBox(it: FlowItemLike): Box {
@@ -25,7 +33,7 @@ export function nodeBox(it: FlowItemLike): Box {
   if (it.type === "screen") return { cx: sx(x), cy: sy(y), w: 230, h: 420 };
   if (it.type === "tile") return { cx: sx(x), cy: sy(y), w: 160, h: 160 };
   if (it.type === "lookup") { const rows = Array.isArray(it.rows) ? it.rows.length : 3; return { cx: sx(x), cy: sy(y), w: it.w ?? 760, h: 70 + rows * 78 }; }
-  if (it.type === "box") return { cx: sx(x), cy: sy(y), w: ((it.w ?? 50) / 100) * STAGE.w, h: ((it.h ?? 50) / 100) * STAGE.h };
+  if (it.type === "box") return { cx: sx(x), cy: sy(y), w: ((it.w ?? 50) / 100) * CUR.w, h: ((it.h ?? 50) / 100) * CUR.h };
   const s = SIZES[it.size ?? "md"] ?? SIZES.md;
   return { cx: sx(x), cy: sy(y), w: it.w ?? s.w, h: it.h ?? s.h };
 }
@@ -53,5 +61,5 @@ export function overlaps(items: FlowItemLike[], share = 0.08): [string, string][
 export function outOfStage(it: FlowItemLike): boolean {
   if (!SOLID.includes(it.type)) return false;
   const b = nodeBox(it);
-  return b.cx - b.w / 2 < STAGE.x - 12 || b.cx + b.w / 2 > STAGE.x + STAGE.w + 12 || b.cy - b.h / 2 < STAGE.y - 12 || b.cy + b.h / 2 > STAGE.y + STAGE.h + 12;
+  return b.cx - b.w / 2 < CUR.x - 12 || b.cx + b.w / 2 > CUR.x + CUR.w + 12 || b.cy - b.h / 2 < CUR.y - 12 || b.cy + b.h / 2 > CUR.y + CUR.h + 12;
 }

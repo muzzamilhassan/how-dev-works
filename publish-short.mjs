@@ -112,7 +112,7 @@ function makeVertical(inFile, outFile, cardPng) {
   ].join(';');
   const r = spawnSync('ffmpeg', ['-y', '-i', inFile, '-i', wm, '-i', cardPng,
     '-filter_complex', filter,
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-c:a', 'aac', '-aac_coder', 'twoloop', '-b:a', '160k', outFile],
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-c:a', 'aac', '-aac_coder', 'fast', '-b:a', '160k', outFile],
     { encoding: 'utf8', timeout: 8 * 60 * 1000, killSignal: 'SIGKILL' });
   if (r.error || r.status !== 0) throw new Error('ffmpeg vertical repack failed: ' + String(r.error || r.stderr || '').slice(-300));
 }

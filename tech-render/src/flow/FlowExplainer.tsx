@@ -4,7 +4,7 @@ import { icons as LUCIDE } from "lucide-react";
 import { MONO, SANS } from "../fonts";
 import { cueFrame, clamp01, easeInOut, easeOut, phraseStarts, pop, type Beat } from "./cues";
 import { captionWords } from "../DiagramExplainer";
-import { nodeBox, PANEL, SIZES, STAGE, sx, sy, type Box } from "./layout";
+import { nodeBox, PANEL, SHORT_STAGE, SIZES, STAGE, setStage, sx, sy, type Box } from "./layout";
 
 // FlowExplainer (spec kind "flow"): the new long-video template (Jan 2027), built from the study
 // of a top explainer (research_notes/2027-01-reference-video-analysis.md).
@@ -23,7 +23,8 @@ export type FlowScene = { b: number; items: FlowItem[]; cues: FlowCue[] };
 export type FlowKey = { t: string; sub?: string; b: number; at?: string; color?: string };
 export type FlowConcept = { n: number; title: string; b: number; keys?: FlowKey[]; scenes: FlowScene[] };
 export type FlowSpec = {
-  id: string; kind: "flow"; title: string; voice?: string;
+  id: string; kind: "flow" | "flow-short"; title: string; voice?: string;
+  subStyle?: "pop" | "marker" | "karaoke" | "caps"; // Shorts: the subtitle design
   chapter: { n: number; label: string; tag?: string }; // tag (e.g. "DATABASES") replaces "CHAPTER n" in the frame
   total?: number; // concepts in the series (counter "n / total"); default: this video's
   intro?: { b: number };
@@ -36,19 +37,19 @@ export type FlowSpec = {
 export type FlowProps = { spec: FlowSpec; beats: Beat[]; totalMs: number; fps: number; still?: boolean };
 
 // ---------- design tokens (ours: white grid paper, one accent)
-const C = {
+export const C = {
   BG: "#ffffff", GRID: "#eef1f6", INK: "#0f172a", SUB: "#64748b", FAINT: "#94a3b8", LINE: "#e2e8f0",
   A: "#2563eb", A2: "#1d4ed8", TINT: "#2563eb14", TINT2: "#2563eb26", CARD: "#ffffff",
 };
-const SHADOW = "0 18px 44px #0f172a12, 0 2px 8px #0f172a0d";
+export const SHADOW = "0 18px 44px #0f172a12, 0 2px 8px #0f172a0d";
 // colour carries meaning (as in the reference): one palette, named in specs ("color": "purple")
 export const PAL: Record<string, string> = {
   blue: "#2563eb", purple: "#7c5cfa", teal: "#14b8a6", green: "#22c55e", orange: "#f59e0b", pink: "#ec4899", red: "#ef4444", ink: "#0f172a",
 };
 export const PAL_NAMES = Object.keys(PAL);
-const CHAPTER_COLORS = ["blue", "purple", "teal", "orange", "green", "pink"];
-const KEY_CYCLE = ["blue", "purple", "teal", "orange", "green"];
-const hexA = (hex: string, a: number) => hex + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, "0");
+export const CHAPTER_COLORS = ["blue", "purple", "teal", "orange", "green", "pink"];
+export const KEY_CYCLE = ["blue", "purple", "teal", "orange", "green"];
+export const hexA = (hex: string, a: number) => hex + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, "0");
 const ICON_COLOR: [RegExp, string][] = [
   [/^(smartphone|laptop|monitor|globe|user|users|tablet|app-window|monitor-smartphone|mouse-pointer|chrome|key-round)$/, "blue"],
   [/^(server|cpu|database|cloud|layers|network|hard-drive|container|boxes|box)$/, "purple"],
@@ -70,7 +71,7 @@ const colorOf = (it: FlowItem | undefined, ca: string): string => {
 const FADE = 12; // frames a finished scene takes to fade out
 
 
-const Icon: React.FC<{ name?: string; size: number; color?: string; stroke?: number }> = ({ name, size, color = "#fff", stroke = 2.2 }) => {
+export const Icon: React.FC<{ name?: string; size: number; color?: string; stroke?: number }> = ({ name, size, color = "#fff", stroke = 2.2 }) => {
   const key = String(name ?? "circle").split(/[-_\s]/).map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join("");
   const Cmp = (LUCIDE as Record<string, React.FC<any>>)[key] ?? (LUCIDE as Record<string, React.FC<any>>).Circle;
   return <Cmp size={size} color={color} strokeWidth={stroke} />;
@@ -503,9 +504,11 @@ const Statement: React.FC<{ it: FlowItem; ctx: Ctx }> = ({ it, ctx }) => {
   );
 };
 
-// subtitles, our own style: a compact dark chip with the current short phrase (not a full-width
-// sentence bar); spoken words white, the word being said on the chapter colour, the rest faint.
-const Subtitle: React.FC<{ spec: FlowSpec; beats: Beat[]; frame: number; fps: number; ca: string }> = ({ spec, beats, frame, fps, ca }) => {
+// subtitles — the MARKER design (chosen Jan 2027 for long videos and Shorts): a short phrase in
+// ink; a highlighter swipe runs behind the word being said, spoken words stay dark, the rest faint.
+// Shared by FlowExplainer (one line under the stage) and FlowShort (two lines, bigger).
+export const MarkerSub: React.FC<{ spec: FlowSpec; beats: Beat[]; frame: number; fps: number; ca: string;
+  box: React.CSSProperties; fontSize: number; maxWords: number; backing?: boolean }> = ({ spec, beats, frame, fps, ca, box, fontSize, maxWords, backing }) => {
   const ms = (frame / fps) * 1000;
   let b = -1;
   for (let i = 0; i < beats.length; i++) if (ms >= beats[i].startMs - 80) b = i;
@@ -513,31 +516,32 @@ const Subtitle: React.FC<{ spec: FlowSpec; beats: Beat[]; frame: number; fps: nu
   const bt = beats[b];
   if (!bt.words.length || ms > bt.startMs + bt.ms + 250) return null;
   const shown = captionWords(bt.words as any, spec.beats[b]?.text);
-  const starts = phraseStarts(shown);
+  const starts = phraseStarts(shown, maxWords);
   let p = 0;
   for (let k = 1; k < starts.length; k++) if (ms >= bt.startMs + bt.words[starts[k]].s - 60) p = k;
   const from = starts[p], to = p + 1 < starts.length ? starts[p + 1] : shown.length;
-  const since = ms - (bt.startMs + (p ? bt.words[from].s - 60 : -80));
-  // the word being said: the last one whose start has passed (words can share a start time)
   let cur = -1;
   for (let i = 0; i < bt.words.length; i++) if (ms >= bt.startMs + bt.words[i].s - 40) cur = i;
-  if (cur >= 0 && ms > bt.startMs + bt.words[cur].s + Math.max(bt.words[cur].d, 250) + 250) cur = bt.words.length; // sentence over: all said
-  const inT = clamp01(since / 160);
+  const curSince = cur >= 0 ? ms - (bt.startMs + bt.words[cur].s - 40) : 0;
+  const inT = clamp01((ms - (bt.startMs + (p ? bt.words[from].s - 60 : -80))) / 150);
   return (
-    <div style={{ position: "absolute", left: STAGE.x + STAGE.w / 2, bottom: 26, transform: `translate(-50%, ${(1 - easeOut(inT)) * 10}px)`, opacity: inT,
-      display: "flex", gap: 2, alignItems: "center", padding: "12px 22px", borderRadius: 20, background: "#0f172aeb", boxShadow: "0 14px 34px #0f172a33", whiteSpace: "nowrap" }}>
+    <div style={{ position: "absolute", display: "flex", flexWrap: "wrap", justifyContent: "center", alignContent: "flex-start", columnGap: fontSize * 0.24, rowGap: 6,
+      opacity: inT, ...(backing ? { background: "#ffffffe6", borderRadius: 18, padding: "6px 22px", boxShadow: "0 8px 24px #0f172a12" } : {}), ...box }}>
       {shown.slice(from, to).map((w, j) => {
         const i = from + j;
-        const now = i === cur;
-        const said = i < cur;
+        const now = i === cur, said = i < cur;
+        const sweep = now ? clamp01(curSince / 180) : said ? 1 : 0;
         return (
-          <span key={i} style={{ fontFamily: SANS, fontWeight: 800, fontSize: 36, lineHeight: 1.15, padding: "2px 7px", borderRadius: 10,
-            color: now || said ? "#fff" : "#ffffff61", background: now ? ca : "transparent" }}>{w}</span>
+          <span key={i} style={{ position: "relative", fontFamily: SANS, fontWeight: 800, fontSize, lineHeight: 1.2, color: now || said ? C.INK : "#b8c2d1", padding: "0 6px", whiteSpace: "nowrap" }}>
+            <span style={{ position: "absolute", left: 0, bottom: fontSize * 0.12, height: "48%", width: `${sweep * 100}%`, background: hexA(ca, now ? 0.42 : 0.18), borderRadius: 8, transform: "skewX(-8deg)", zIndex: 0 }} />
+            <span style={{ position: "relative", zIndex: 1 }}>{w}</span>
+          </span>
         );
       })}
     </div>
   );
 };
+
 
 const RENDER: Record<string, React.FC<{ it: FlowItem; ctx: Ctx }>> = {
   node: Node, ghost: Node, db: Db, edge: Edge, tag: Tag, pill: Pill, counter: Counter, checklist: Checklist, typer: Typer, chip: Chip,
@@ -545,6 +549,38 @@ const RENDER: Record<string, React.FC<{ it: FlowItem; ctx: Ctx }>> = {
 };
 // paint order: containers, edges, then the rest
 const LAYER = (t: string) => (t === "box" ? 0 : t === "edge" || t === "ring" ? 1 : 2);
+
+// ---------- the stage: every scene inside its window (fading out when the next one starts)
+export const StageScenes: React.FC<{ spec: FlowSpec; beats: Beat[]; frame: number; fps: number; ca: string }> = ({ spec, beats, frame, fps, ca }) => {
+  const cf = (b: number, at?: string) => cueFrame(beats, b, at, fps);
+  const scenes = spec.concepts.flatMap((c, ci) => c.scenes.map((s) => ({ ...s, ci })));
+  const starts = scenes.map((s) => cf(s.b));
+  return (
+    <>
+      {scenes.map((s, k) => {
+        const s0 = starts[k], s1 = k + 1 < starts.length ? starts[k + 1] : Infinity;
+        if (frame < s0 - 1 || frame > s1 + FADE) return null;
+        const fade = frame > s1 ? 1 - clamp01((frame - s1) / FADE) : 1;
+        const items = new Map(s.items.map((it) => [it.id, it] as const));
+        const evMap = new Map<string, Ev[]>();
+        for (const cue of s.cues) {
+          const f = cf(cue.b, cue.at) + (cue.delay ?? 0);
+          const id = cue.id ?? "";
+          if (!evMap.has(id)) evMap.set(id, []);
+          evMap.get(id)!.push({ f, cue });
+        }
+        for (const list of evMap.values()) list.sort((a, b) => a.f - b.f);
+        const ctx: Ctx = { f: frame, fps, evs: (id) => evMap.get(id) ?? [], items, fade, ca };
+        const ordered = [...s.items].sort((a, b) => LAYER(a.type) - LAYER(b.type));
+        return (
+          <AbsoluteFill key={k} style={{ opacity: fade, transform: `scale(${0.985 + 0.015 * fade})` }}>
+            {ordered.map((it) => { const R = RENDER[it.type]; return R ? <R key={it.id} it={it} ctx={ctx} /> : null; })}
+          </AbsoluteFill>
+        );
+      })}
+    </>
+  );
+};
 
 // ---------- the composition
 export const FlowExplainer: React.FC<FlowProps> = ({ spec, beats, still }) => {
@@ -554,35 +590,11 @@ export const FlowExplainer: React.FC<FlowProps> = ({ spec, beats, still }) => {
   const cf = (b: number, at?: string) => cueFrame(beats, b, at, fps);
   const ca = PAL[CHAPTER_COLORS[(Math.max(1, spec.chapter?.n ?? 1) - 1) % CHAPTER_COLORS.length]];
 
-  // scenes in order across concepts, each with its window
-  const scenes = spec.concepts.flatMap((c, ci) => c.scenes.map((s) => ({ ...s, ci })));
-  const starts = scenes.map((s) => cf(s.b));
+  setStage(STAGE);
   const conceptStarts = spec.concepts.map((c) => cf(c.b));
   let ci = -1;
   for (let i = 0; i < conceptStarts.length; i++) if (frame >= conceptStarts[i]) ci = i;
   const total = spec.total ?? spec.concepts.length;
-
-  const renderScene = (s: (typeof scenes)[number], k: number) => {
-    const s0 = starts[k], s1 = k + 1 < starts.length ? starts[k + 1] : Infinity;
-    if (frame < s0 - 1 || frame > s1 + FADE) return null;
-    const fade = frame > s1 ? 1 - clamp01((frame - s1) / FADE) : 1;
-    const items = new Map(s.items.map((it) => [it.id, it] as const));
-    const evMap = new Map<string, Ev[]>();
-    for (const cue of s.cues) {
-      const f = cf(cue.b, cue.at) + (cue.delay ?? 0);
-      const id = cue.id ?? "";
-      if (!evMap.has(id)) evMap.set(id, []);
-      evMap.get(id)!.push({ f, cue });
-    }
-    for (const list of evMap.values()) list.sort((a, b) => a.f - b.f);
-    const ctx: Ctx = { f: frame, fps, evs: (id) => evMap.get(id) ?? [], items, fade, ca };
-    const ordered = [...s.items].sort((a, b) => LAYER(a.type) - LAYER(b.type));
-    return (
-      <AbsoluteFill key={k} style={{ opacity: fade, transform: `scale(${0.985 + 0.015 * fade})` }}>
-        {ordered.map((it) => { const R = RENDER[it.type]; return R ? <R key={it.id} it={it} ctx={ctx} /> : null; })}
-      </AbsoluteFill>
-    );
-  };
 
   // header: swaps with a short slide when a new concept starts
   const mark: React.CSSProperties = { position: "absolute", fontFamily: MONO, fontWeight: 700, letterSpacing: 2.5, whiteSpace: "nowrap" };
@@ -665,11 +677,14 @@ export const FlowExplainer: React.FC<FlowProps> = ({ spec, beats, still }) => {
       </AbsoluteFill>
 
       {/* stage */}
-      {scenes.map((s, k) => renderScene(s, k))}
+      <StageScenes spec={spec} beats={beats} frame={frame} fps={fps} ca={ca} />
 
-      {spec.subtitles === false || still ? null : <Subtitle spec={spec} beats={beats} frame={frame} fps={fps} ca={ca} />}
+      {spec.subtitles === false || still ? null : (
+        <MarkerSub spec={spec} beats={beats} frame={frame} fps={fps} ca={ca} fontSize={44} maxWords={6} backing
+          box={{ left: STAGE.x + STAGE.w / 2, bottom: 20, transform: "translateX(-50%)", maxWidth: STAGE.w - 40 }} />
+      )}
       {still ? null : <>
-      <div style={{ ...mark, left: 70, bottom: 34, fontSize: 18, color: C.SUB }}>
+      <div style={{ ...mark, right: 70, bottom: 34, fontSize: 18, color: C.SUB }}>
         <span style={{ display: "inline-block", width: 12, height: 12, background: ca, marginRight: 10 }} />HOW DEV WORKS
       </div>
       {beats.map((bt) => (

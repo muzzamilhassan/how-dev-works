@@ -28,8 +28,8 @@ const spec = JSON.parse(fs.readFileSync(specFile, 'utf8'));
 const CONCEPT = spec.kind === 'concept-short' || spec.kind === 'compare-short';
 if (CONCEPT) spec.leadMs = spec.leadMs ?? 550;
 const SHOTS = spec.kind === 'shots'; // objects morphing between keyframes (ShotsExplainer)
-const FLOW = spec.kind === 'flow'; // fixed frame + stage built word by word (FlowExplainer, Jan 2027)
-const COMPOSITION = FLOW ? 'FlowExplainer' : SHOTS ? 'ShotsExplainer' : spec.kind === 'compare-short' ? 'ComparisonShort' : CONCEPT ? 'ConceptShort' : 'DiagramExplainer';
+const FLOW = spec.kind === 'flow' || spec.kind === 'flow-short'; // fixed frame + stage built word by word (Jan 2027)
+const COMPOSITION = spec.kind === 'flow-short' ? 'FlowShort' : FLOW ? 'FlowExplainer' : SHOTS ? 'ShotsExplainer' : spec.kind === 'compare-short' ? 'ComparisonShort' : CONCEPT ? 'ConceptShort' : 'DiagramExplainer';
 const CHECKER = FLOW ? 'check-flow.mjs' : SHOTS ? 'check-shots.mjs' : CONCEPT ? 'check-short.mjs' : 'check-spec.mjs';
 const AUDIO = audioSettings(spec); // music bed + SFX switch (audio.mjs) — fails fast on a bad spec.audio
 
@@ -161,8 +161,20 @@ if (AUDIO_ONLY) {
   process.exit(0);
 }
 const final = `out/${spec.id}.mp4`;
-run('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-i', silent, '-i', soundtrack,
-  '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-aac_coder', 'twoloop', '-b:a', '192k', '-ar', '48000', '-shortest', final]);
+// ffmpeg 9.1's AAC encoder can hang forever on some narration (default and "twoloop" coders both
+// did, Jan 2027; "fast" finished): each attempt gets a time limit, then the next coder is tried
+{
+  const tries = [['-c:a', 'aac', '-aac_coder', 'fast'], ['-c:a', 'aac', '-aac_coder', 'twoloop'], ['-c:a', 'libopus']];
+  let ok = false;
+  for (const codec of tries) {
+    const r = spawnSync('ffmpeg', ['-nostdin', '-y', '-loglevel', 'error', '-i', silent, '-i', soundtrack,
+      '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...codec, '-b:a', '192k', '-ar', '48000', '-shortest', final],
+      { stdio: 'inherit', shell: process.platform === 'win32', timeout: 240000 });
+    if (r.status === 0) { ok = true; break; }
+    console.log(`[make] audio encode with ${codec.slice(1).join(' ')} failed or hung — trying the next coder`);
+  }
+  if (!ok) { console.error('[make] FAILED: final mux'); process.exit(1); }
+}
 try {
   const m = measureLoudness('ffmpeg', final);
   console.log(`[make] final mp4 audio: ${m.i} LUFS, ${m.tp} dBTP, LRA ${m.lra} (target ${LOUDNESS.I} LUFS)`);

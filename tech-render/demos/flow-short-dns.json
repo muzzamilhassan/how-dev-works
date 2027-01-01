@@ -1,0 +1,522 @@
+{
+  "id": "flow-short-dns",
+  "kind": "flow-short",
+  "title": "How DNS Works in 40 Seconds",
+  "voice": "gemini:Charon",
+  "subStyle": "marker",
+  "chapter": {
+    "n": 3,
+    "label": "DNS",
+    "tag": "NETWORKING"
+  },
+  "leadMs": 400,
+  "beats": [
+    {
+      "text": "You type github dot com and press enter."
+    },
+    {
+      "text": "But the network only understands numbers."
+    },
+    {
+      "text": "DNS turns that name into an IP address."
+    },
+    {
+      "text": "First, your laptop checks its own cache."
+    },
+    {
+      "text": "On a miss, it asks a resolver."
+    },
+    {
+      "text": "The resolver asks the root, then the dot com servers."
+    },
+    {
+      "text": "They point it to the server that owns github dot com."
+    },
+    {
+      "text": "That server answers with the address."
+    },
+    {
+      "text": "The resolver caches it for the next five minutes."
+    },
+    {
+      "text": "So the next lookup takes one millisecond instead of eighty."
+    }
+  ],
+  "concepts": [
+    {
+      "n": 1,
+      "title": "How DNS Works",
+      "b": 0,
+      "keys": [
+        {
+          "t": "Name → IP",
+          "sub": "what DNS does",
+          "b": 2,
+          "at": "name"
+        },
+        {
+          "t": "Cache first",
+          "sub": "checked before asking",
+          "b": 3,
+          "at": "cache"
+        },
+        {
+          "t": "Chain",
+          "sub": "root → .com → owner",
+          "b": 5,
+          "at": "root"
+        },
+        {
+          "t": "1 ms",
+          "sub": "a cached lookup",
+          "b": 9,
+          "at": "one millisecond"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 0,
+          "items": [
+            {
+              "id": "url",
+              "type": "typer",
+              "x": 50,
+              "y": 14,
+              "w": 760,
+              "text": "github.com"
+            },
+            {
+              "id": "net",
+              "type": "node",
+              "icon": "network",
+              "title": "The network",
+              "sub": "routes numbers",
+              "x": 50,
+              "y": 50
+            },
+            {
+              "id": "e1",
+              "type": "edge",
+              "from": "url",
+              "to": "net"
+            },
+            {
+              "id": "nums",
+              "type": "chips",
+              "x": 50,
+              "y": 74,
+              "cols": 2,
+              "list": [
+                "140.82.112.3",
+                "142.250.72.14",
+                "157.240.22.35",
+                "104.16.132.229"
+              ]
+            }
+          ],
+          "cues": [
+            {
+              "b": 0,
+              "at": "type",
+              "do": "in",
+              "id": "url"
+            },
+            {
+              "b": 0,
+              "at": "type",
+              "do": "type",
+              "id": "url",
+              "speed": 2
+            },
+            {
+              "b": 0,
+              "at": "enter",
+              "do": "draw",
+              "id": "e1"
+            },
+            {
+              "b": 1,
+              "at": "network",
+              "do": "in",
+              "id": "net"
+            },
+            {
+              "b": 1,
+              "at": "numbers",
+              "do": "in",
+              "id": "nums"
+            }
+          ]
+        },
+        {
+          "b": 2,
+          "items": [
+            {
+              "id": "tbl",
+              "type": "lookup",
+              "x": 50,
+              "y": 45,
+              "w": 920,
+              "head": [
+                "NAME",
+                "IP ADDRESS"
+              ],
+              "rows": [
+                [
+                  "github.com",
+                  "140.82.112.3"
+                ],
+                [
+                  "google.com",
+                  "142.250.72.14"
+                ],
+                [
+                  "wikipedia.org",
+                  "208.80.154.224"
+                ]
+              ]
+            },
+            {
+              "id": "pDns",
+              "type": "pill",
+              "x": 50,
+              "y": 10,
+              "text": "DNS: the internet's phone book",
+              "tone": "soft"
+            }
+          ],
+          "cues": [
+            {
+              "b": 2,
+              "at": "DNS",
+              "do": "in",
+              "id": "pDns"
+            },
+            {
+              "b": 2,
+              "at": "DNS",
+              "do": "in",
+              "id": "tbl",
+              "delay": 4
+            },
+            {
+              "b": 2,
+              "at": "name",
+              "do": "hl",
+              "id": "tbl",
+              "row": 0,
+              "part": "name"
+            },
+            {
+              "b": 2,
+              "at": "IP address",
+              "do": "hl",
+              "id": "tbl",
+              "row": 0,
+              "part": "value"
+            }
+          ]
+        },
+        {
+          "b": 3,
+          "items": [
+            {
+              "id": "you",
+              "type": "node",
+              "size": "sm",
+              "icon": "laptop",
+              "title": "Your laptop",
+              "x": 22,
+              "y": 11
+            },
+            {
+              "id": "cache",
+              "type": "tag",
+              "on": "you",
+              "text": "local cache"
+            },
+            {
+              "id": "miss",
+              "type": "tag",
+              "on": "you",
+              "text": "miss",
+              "solid": true,
+              "color": "red",
+              "row": 1
+            },
+            {
+              "id": "rs",
+              "type": "node",
+              "size": "sm",
+              "icon": "server",
+              "title": "Resolver",
+              "sub": "your ISP",
+              "x": 22,
+              "y": 52
+            },
+            {
+              "id": "root",
+              "type": "node",
+              "size": "sm",
+              "icon": "globe",
+              "title": "Root",
+              "x": 78,
+              "y": 11
+            },
+            {
+              "id": "com",
+              "type": "node",
+              "size": "sm",
+              "icon": "server",
+              "title": ".com",
+              "x": 78,
+              "y": 45
+            },
+            {
+              "id": "own",
+              "type": "node",
+              "size": "sm",
+              "icon": "server",
+              "title": "github.com",
+              "sub": "the owner",
+              "x": 78,
+              "y": 79
+            },
+            {
+              "id": "e0",
+              "type": "edge",
+              "from": "you",
+              "to": "rs"
+            },
+            {
+              "id": "er",
+              "type": "edge",
+              "from": "rs",
+              "to": "root"
+            },
+            {
+              "id": "ec",
+              "type": "edge",
+              "from": "rs",
+              "to": "com"
+            },
+            {
+              "id": "eo",
+              "type": "edge",
+              "from": "rs",
+              "to": "own"
+            },
+            {
+              "id": "tCached",
+              "type": "tag",
+              "on": "rs",
+              "text": "cached · 5 min",
+              "solid": true,
+              "color": "green"
+            }
+          ],
+          "cues": [
+            {
+              "b": 3,
+              "at": "laptop",
+              "do": "in",
+              "id": "you"
+            },
+            {
+              "b": 3,
+              "at": "cache",
+              "do": "in",
+              "id": "cache"
+            },
+            {
+              "b": 4,
+              "at": "miss",
+              "do": "in",
+              "id": "miss"
+            },
+            {
+              "b": 4,
+              "at": "resolver",
+              "do": "in",
+              "id": "rs"
+            },
+            {
+              "b": 4,
+              "at": "asks",
+              "do": "draw",
+              "id": "e0"
+            },
+            {
+              "b": 4,
+              "at": "resolver",
+              "do": "send",
+              "id": "e0",
+              "delay": 4
+            },
+            {
+              "b": 5,
+              "at": "root",
+              "do": "in",
+              "id": "root"
+            },
+            {
+              "b": 5,
+              "at": "root",
+              "do": "draw",
+              "id": "er",
+              "delay": 3
+            },
+            {
+              "b": 5,
+              "at": "root",
+              "do": "send",
+              "id": "er",
+              "delay": 12
+            },
+            {
+              "b": 5,
+              "at": "dot com",
+              "do": "in",
+              "id": "com"
+            },
+            {
+              "b": 5,
+              "at": "dot com",
+              "do": "draw",
+              "id": "ec",
+              "delay": 3
+            },
+            {
+              "b": 5,
+              "at": "servers",
+              "do": "send",
+              "id": "ec"
+            },
+            {
+              "b": 6,
+              "at": "point",
+              "do": "send",
+              "id": "ec",
+              "back": true,
+              "dur": 18
+            },
+            {
+              "b": 6,
+              "at": "owns",
+              "do": "in",
+              "id": "own"
+            },
+            {
+              "b": 6,
+              "at": "owns",
+              "do": "draw",
+              "id": "eo",
+              "delay": 3
+            },
+            {
+              "b": 6,
+              "at": "github",
+              "do": "send",
+              "id": "eo"
+            },
+            {
+              "b": 7,
+              "at": "answers",
+              "do": "send",
+              "id": "eo",
+              "back": true,
+              "text": "140.82.112.3",
+              "dur": 26
+            },
+            {
+              "b": 7,
+              "at": "address",
+              "do": "mark",
+              "id": "own",
+              "mark": "ok"
+            },
+            {
+              "b": 8,
+              "at": "caches",
+              "do": "in",
+              "id": "tCached"
+            },
+            {
+              "b": 8,
+              "at": "caches",
+              "do": "send",
+              "id": "e0",
+              "back": true,
+              "text": "140.82.112.3",
+              "dur": 20
+            }
+          ]
+        },
+        {
+          "b": 9,
+          "items": [
+            {
+              "id": "lk",
+              "type": "counter",
+              "x": 50,
+              "y": 30,
+              "icon": "timer",
+              "fmt": "{} ms",
+              "label": "lookup",
+              "value": 80,
+              "size": 64,
+              "color": "orange",
+              "minW": 160
+            },
+            {
+              "id": "t1",
+              "type": "tile",
+              "icon": "zap",
+              "x": 50,
+              "y": 62,
+              "color": "green"
+            },
+            {
+              "id": "p1",
+              "type": "pill",
+              "x": 50,
+              "y": 86,
+              "text": "cached = instant",
+              "color": "green",
+              "size": 36
+            }
+          ],
+          "cues": [
+            {
+              "b": 9,
+              "at": "next lookup",
+              "do": "in",
+              "id": "lk"
+            },
+            {
+              "b": 9,
+              "at": "one millisecond",
+              "do": "count",
+              "id": "lk",
+              "to": 1,
+              "dur": 18
+            },
+            {
+              "b": 9,
+              "at": "one millisecond",
+              "do": "in",
+              "id": "t1",
+              "delay": 6
+            },
+            {
+              "b": 9,
+              "at": "eighty",
+              "do": "in",
+              "id": "p1"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
