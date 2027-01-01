@@ -20,10 +20,12 @@ const concept = (k) => ({
       { id: 'srv', type: 'node', icon: 'server', title: 'Server', x: 78, y: 50 },
       { id: 'e', type: 'edge', from: 'app', to: 'srv' },
       { id: 't', type: 'counter', x: 50, y: 8, fmt: '{} ms', value: 0 },
+      { id: 'ta', type: 'tag', on: 'app', text: 'client' }, { id: 'ts', type: 'tag', on: 'srv', text: 'server' },
     ],
     cues: [
       { b: 0, at: 'tap', do: 'in', id: 'app' }, { b: 0, at: 'refresh', do: 'draw', id: 'e' },
       { b: 1, at: 'server', do: 'in', id: 'srv' }, { b: 1, at: 'ninety', do: 'count', id: 't', to: 90 }, { b: 2, at: 'screen', do: 'pulse', id: 'app' },
+      { b: 0, at: 'tap', do: 'in', id: 'ta' }, { b: 1, at: 'server', do: 'in', id: 'ts' },
     ],
   }],
 });
@@ -103,8 +105,9 @@ test('write-flow --short: one reply becomes a vertical flow Short; a too-long Sh
     scenes: [0, 3, 6].filter((b) => b < n).map((b) => ({
       b,
       items: [{ id: 'you', type: 'node', size: 'sm', icon: 'laptop', title: 'Laptop', x: 50, y: 14 }, { id: 'rs', type: 'node', size: 'sm', icon: 'server', title: 'Resolver', x: 50, y: 70 },
-        { id: 'e', type: 'edge', from: 'you', to: 'rs' }],
+        { id: 'e', type: 'edge', from: 'you', to: 'rs' }, { id: 'tc', type: 'tag', on: 'you', text: 'cache' }, { id: 'tr', type: 'tag', on: 'rs', text: 'ISP' }],
       cues: [{ b, at: 'laptop', do: 'in', id: 'you' }, { b, at: 'resolver', do: 'in', id: 'rs' }, { b, at: 'asks', do: 'draw', id: 'e' },
+        { b, at: 'laptop', do: 'in', id: 'tc' }, { b, at: 'resolver', do: 'in', id: 'tr' },
         ...Array.from({ length: 2 }, (_, k) => ({ b: b + 1 + k, at: 'asks', do: 'send', id: 'e' })).filter((q) => q.b < n)],
     })),
   });

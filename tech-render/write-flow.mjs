@@ -81,7 +81,8 @@ export const CUE_RULES = `CUES make things happen ON THE WORD: {"b":<sentence in
 ACTIONS: in (appear), out (leave), draw (an edge draws from → to), send (a packet travels an edge: "text":"<= 14 chars" rides on it,
 "back":true travels to → from), flow (dots keep flowing on an edge), count (a counter rolls: "to":<number>, "dur":<frames 15-45>),
 type (a typer types its text), check (a checklist ticks line "n":<0-based>), morph (a ghost becomes its real card), mark (a ✓ or ✗:
-"mark":"ok" or "bad"), pulse (a tap ring on a node), hl (highlight a node, or a lookup row: "row":<0-based>,"part":"name|value").
+"mark":"ok" or "bad"), pulse (a tap ring on a node), hl (highlight a node, or a lookup row: "row":<0-based>,"part":"name|value"),
+set (a chip's text changes on the word: "text":"<new text>", e.g. version 4 → version 5).
 Optional "delay": frames (3-10) to stagger several cues on the same word.
 RULES:
 - EVERY sentence has at least one cue, on the word that names what moves. An item appears when the narrator first names it.
@@ -119,6 +120,27 @@ const EXAMPLE = JSON.stringify({
   }],
 });
 
+// the hand-made long demo is the quality bar: its first concept's scenes (sentences 1-11) as the example
+let LONG_EXAMPLE = EXAMPLE;
+try {
+  const d = JSON.parse(fs.readFileSync(path.join(HERE, 'demos', 'flow-demo-client-server-dns.json'), 'utf8'));
+  const c = d.concepts[0], off = c.b, upTo = 12;
+  const sh = (x) => ({ ...x, b: x.b - off });
+  LONG_EXAMPLE = JSON.stringify({
+    beats: d.beats.slice(off, upTo).map((b) => b.text),
+    keys: c.keys.filter((k) => k.b < upTo).map(sh),
+    scenes: c.scenes.filter((sc) => sc.b < upTo).map((sc) => ({ b: sc.b - off, items: sc.items, cues: sc.cues.filter((q) => q.b < upTo).map(sh) })),
+  });
+} catch { /* keep the short example */ }
+
+export const PREMIUM_WIDE = `PREMIUM LOOK (what makes it feel expensive, not like a slide):
+- FILL the stage: each scene's objects spread across it (x 10-90), main cards size md; no small cluster in one corner.
+- SHOW THE THING, don't label it: a row lighting up in a lookup table, text typing into a typer, a checklist ticking, a packet
+  carrying its value ("text"), a chip whose value changes on the word ("do":"set"), a node turning red with a ✗ ("mark":"bad").
+- RICH: every scene shows 4-8 things (cards, tags on them, chips, a table, a checklist) and at least one structure (edges between
+  cards, a lookup table, a typer, a checklist, a ring). Labels belong to things: tags on nodes; at most 3 loose pills/counters.
+- Each scene is one clear picture: a flow left → right, a chain, a hub with a ring, a table, a before/after split.`;
+
 export const CONCEPT_RULES = `Write ONE concept of the episode. Return ONLY minified JSON:
 {"beats":["<sentence>", ...exactly the requested count],"keys":[...5 key points...],"scenes":[{"b":<first sentence>,"items":[...],"cues":[...]}]}
 All "b" count from 0 = this concept's first sentence. EVERY sentence adds a new concrete fact, step or number that the stage can SHOW
@@ -127,10 +149,12 @@ than 20; short declarative sentences, present tense, real numbers; explain each 
 aloud (say what it does; the stage shows it). The first scene starts at b 0; scenes go forward in time.
 If this is the LAST concept (Recap): 3-5 sentences that sum up the whole episode, then one scene of three tiles + three pills whose
 words are the three phrases of the final sentence ("X. a, b, and c.").
+${PREMIUM_WIDE}
 ${ITEM_RULES}
 ${CUE_RULES}
-EXAMPLE (the first 4 sentences of a concept — match this density of cues):
-${EXAMPLE}`;
+EXAMPLE (the first sentences of a finished concept at the quality we want — a different topic: match its density of items and cues,
+its layouts and scene changes, not its words):
+${LONG_EXAMPLE}`;
 
 export const SHORT_RULES = (compare) => `Write ONE vertical YouTube Short (25-45 seconds) for the How Dev Works channel: a tall stage built word by word,
 key points appearing as chips, highlighted subtitles. Return ONLY minified JSON:
@@ -141,12 +165,28 @@ ${compare ? 'This Short COMPARES two things (X vs Y): the first sentence names b
 All "b" count from 0. EVERY sentence adds a new concrete fact the stage can SHOW (no filler). Sentences: spoken English for a developer ("you"),
 6-12 words, never more than 16, present tense, real numbers; never read code, symbols, tokens or long digit strings aloud. Under 110 words in all.
 A scene covers 2-4 sentences.
+PREMIUM LOOK (what makes a Short feel expensive, not like a slide):
+- FILL the tall stage: each scene's objects run from the top (y 10-20) to the bottom (y 80-90); main cards are size md.
+- SHOW THE THING, don't label it: a row lighting up in a lookup table, text typing into a typer, a checklist ticking, a packet carrying
+  its value ("text"), a chip whose value changes on the word ("do":"set","text":"version 5"), a node turning red with a ✗ ("mark":"bad").
+- Labels belong to things: use tags on nodes; at most 2 loose pills/counters per scene. Nodes that talk are joined by edges.
+- Each scene is one clear picture: a chain going down, a split into two columns, a table, a hub with a ring — never a loose scatter.
+- RICH: every scene but the last shows 4-7 things (cards, tags on them, chips, a table, a checklist) and at least one structure
+  (edges between cards, a lookup table, a typer, a checklist or a ring). Packets on edges carry their value as "text".
+- "label" in Title Case (not ALL CAPS). The last scene lands the payoff with a big counter or chip + a tile + one pill.
 ${ITEM_RULES_TALL}
 ${CUE_RULES.replace('KEY POINTS: 5 per concept', 'KEY POINTS: 3-4 for the Short')}`;
 
+// the hand-made demo Short is the quality bar: sent as the worked example (ids, cues, layout)
+let SHORT_EXAMPLE = '';
+try {
+  const d = JSON.parse(fs.readFileSync(path.join(HERE, 'demos', 'flow-short-dns.json'), 'utf8'));
+  SHORT_EXAMPLE = JSON.stringify({ title: d.title, label: d.chapter.label, area: d.chapter.tag, beats: d.beats.map((b) => b.text), keys: d.concepts[0].keys, scenes: d.concepts[0].scenes });
+} catch { /* the example is optional */ }
+
 export function buildShortMessages({ topic, compare, lessons }) {
   return [
-    { role: 'system', content: SHORT_RULES(compare) + '\n' + UNIVERSE_PROMPT + '\n' + VOICE_RULES },
+    { role: 'system', content: SHORT_RULES(compare) + (SHORT_EXAMPLE ? '\nEXAMPLE of a finished Short at the quality we want (a different topic — match its density, layout and cue timing, not its words):\n' + SHORT_EXAMPLE : '') + '\n' + UNIVERSE_PROMPT + '\n' + VOICE_RULES },
     { role: 'user', content: [lessons ? 'Fix these problems from the last attempt:\n' + lessons : '', 'TOPIC: ' + topic].filter(Boolean).join('\n\n') },
   ];
 }
@@ -155,7 +195,9 @@ export function mergeFlowShort(o, { id, voice = FLOW_VOICE }) {
   if (!o || !Array.isArray(o.beats) || o.beats.length < 5) throw new Error('short: needs 5+ sentences');
   if (!Array.isArray(o.scenes) || !o.scenes.length) throw new Error('short: scenes[] missing');
   const area = AREAS.includes(String(o.area || '').toUpperCase()) ? String(o.area).toUpperCase() : 'SYSTEM DESIGN';
-  const label = String(o.label || o.title || '').slice(0, 20);
+  let label = String(o.label || o.title || '').slice(0, 20);
+  // "DB LOCKING" shouts next to "How DNS Works": all-caps labels become Title Case (acronyms stay)
+  if (label.length > 4 && label === label.toUpperCase()) label = label.split(/\s+/).map((w) => (w.length <= 4 && /^[A-Z0-9]+$/.test(w) && !/^(THE|AND|FOR|WITH|HOW|WHY|WHAT)$/.test(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())).join(' ');
   const n = 1 + (AREAS.indexOf(area) >= 0 ? AREAS.indexOf(area) : 0) % 6;
   const th = String(o.thumb || '').trim();
   return {
@@ -186,6 +228,7 @@ export async function writeFlowShort({ topic, compare = false, id, callLLM, log 
     if (!errors.length) return { ok: true, spec };
     lessons = errors.slice(0, 12).map((m) => '- ' + m.replace(/concepts\[0\]\.?/, '')).join('\n');
   }
+  if (best && best.errors.length && best.errors.every(isPremiumOnly)) { log(`accepting with ${best.errors.length} look warning(s)`); return { ok: true, spec: best.spec }; }
   return best ? { ok: !best.errors.length, spec: best.spec, errors: best.errors } : { ok: false, errors: ['no usable reply'] };
 }
 
@@ -303,6 +346,22 @@ function place(items, it) {
   return false;
 }
 
+// a Short's scene should fill the tall stage: small cards grow to md when few, and the main objects
+// are spread top to bottom (y 12-88) keeping their order
+const MAIN = ['node', 'ghost', 'db', 'chip', 'typer', 'screen', 'lookup', 'tile'];
+export function fillTall(items) {
+  let n = 0;
+  const cards = items.filter((it) => it.type === 'node' || it.type === 'ghost');
+  if (cards.length && cards.length <= 4) for (const c of cards) if (c.size === 'sm' || c.size === 'xs') { c.size = 'md'; n++; }
+  const main = items.filter((it) => MAIN.includes(it.type) && typeof it.y === 'number');
+  if (main.length < 2) return n;
+  const ys = main.map((it) => it.y);
+  const lo = Math.min(...ys), hi = Math.max(...ys);
+  if (hi - lo < 4 || hi - lo >= 60) return n; // one row, or already spread
+  for (const it of main) { it.y = Math.round(14 + ((it.y - lo) / (hi - lo)) * 72); n++; }
+  return n;
+}
+
 export function autoFixFlow(spec) {
   let fixed = 0;
   setStage(stageOf(spec.kind));
@@ -348,6 +407,7 @@ export function autoFixFlow(spec) {
         it.x = clamp(it.x, 4, 96); it.y = clamp(it.y, 2, 98);
         if (SOLID.includes(it.type) && outOfStage(it) && place(s.items, it)) fixed++;
       }
+      if (spec.kind === 'flow-short') fixed += fillTall(s.items);
       for (let pass = 0; pass < 3; pass++) {
         const ov = overlaps(s.items);
         if (!ov.length) break;
@@ -448,8 +508,13 @@ export async function writeFlow({ topic, brief, id, callLLM, log = () => {}, bea
   }
   const last = checkFlow(spec).errors;
   if (last.length < best.errors.length) best = { spec, errors: last };
+  if (best.errors.length && best.errors.every(isPremiumOnly)) { log(`accepting with ${best.errors.length} look warning(s): ${best.errors.slice(0, 3).join(' | ')}`); return { ok: true, spec: best.spec }; }
   return best.errors.length ? { ok: false, spec: best.spec, errors: best.errors } : { ok: true, spec: best.spec };
 }
+
+// the "premium look" rules (rich scenes, filled stage, few loose labels) push for quality; if only they
+// remain after every rewrite, the episode is still better than falling back to the old style
+export const isPremiumOnly = (e) => /only \d+ things|uses only \d+% of the stage|loose pills\/counters/.test(e);
 
 // ---------- CLI
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

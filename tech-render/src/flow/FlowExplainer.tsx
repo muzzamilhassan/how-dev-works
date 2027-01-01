@@ -104,6 +104,13 @@ const enterT = (ctx: Ctx, id: string, dur = 11) => {
   return out ? t * (1 - clamp01((ctx.f - out.f) / 10)) : t;
 };
 
+// "set" cues change an item's text on a word (version 4 → version 5); returns the text now and a
+// 0→1 flip progress for the change
+const textNow = (it: FlowItem, ctx: Ctx, base: string) => {
+  const e = lastOf(ctx.evs(it.id), "set", ctx.f);
+  return e && typeof e.cue.text === "string" ? { text: e.cue.text as string, flip: clamp01((ctx.f - e.f) / 10) } : { text: base, flip: 1 };
+};
+
 // ---------- stage items
 const Node: React.FC<{ it: FlowItem; ctx: Ctx }> = ({ it, ctx }) => {
   const t = enterT(ctx, it.id);
@@ -352,10 +359,13 @@ const Chip: React.FC<{ it: FlowItem; ctx: Ctx }> = ({ it, ctx }) => {
   const b = nodeBox(it);
   const soft = it.tone === "soft";
   const col = it.color && PAL[it.color] ? PAL[it.color] : ctx.ca;
+  const { text, flip } = textNow(it, ctx, String(it.text));
   return (
-    <div style={{ position: "absolute", left: b.cx - b.w / 2, top: b.cy - b.h / 2, width: b.w, height: b.h, opacity: Math.min(1, t * 1.6), transform: `scale(${0.86 + 0.14 * pop(t)})`,
-      borderRadius: 20, background: soft ? "#fff" : col, border: soft ? `2px solid ${C.LINE}` : "none", boxShadow: soft ? SHADOW : `0 16px 36px ${hexA(col, 0.3)}`,
-      display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontWeight: 800, fontSize: fitFont(it.text, b.w - 44, it.size ?? 40, true), whiteSpace: "nowrap", color: soft ? C.INK : "#fff" }}>{it.text}</div>
+    <div style={{ position: "absolute", left: b.cx - b.w / 2, top: b.cy - b.h / 2, width: b.w, height: b.h, opacity: Math.min(1, t * 1.6), transform: `scale(${(0.86 + 0.14 * pop(t)) * (flip < 1 ? 1 + 0.08 * Math.sin(flip * Math.PI) : 1)})`,
+      borderRadius: 20, background: soft ? "#fff" : col, border: soft ? `2px solid ${flip < 1 ? col : C.LINE}` : "none", boxShadow: soft ? SHADOW : `0 16px 36px ${hexA(col, 0.3)}`,
+      display: "flex", alignItems: "center", justifyContent: "center", fontFamily: MONO, fontWeight: 800, fontSize: fitFont(text, b.w - 44, it.size ?? 40, true), whiteSpace: "nowrap", color: soft ? C.INK : "#fff" }}>
+      <span style={{ display: "inline-block", transform: `translateY(${(1 - easeOut(flip)) * 14}px)`, opacity: 0.3 + 0.7 * flip }}>{text}</span>
+    </div>
   );
 };
 

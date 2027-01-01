@@ -4,15 +4,17 @@
 // known action; items must be known types with their anchors present; scenes go forward in time.
 import fs from 'fs';
 import { findPhrase } from './src/flow/cues.ts';
-import { overlaps, outOfStage, setStage, stageOf } from './src/flow/layout.ts';
+import { overlaps, outOfStage, setStage, stageOf, nodeBox, curStage } from './src/flow/layout.ts';
 
 export const FLOW_TYPES = ['node', 'ghost', 'db', 'edge', 'tag', 'pill', 'counter', 'checklist', 'typer', 'chip', 'ring', 'box', 'screen', 'lookup', 'chips', 'tile', 'text'];
-export const FLOW_ACTIONS = ['in', 'out', 'draw', 'send', 'flow', 'count', 'type', 'check', 'morph', 'mark', 'pulse', 'hl'];
+export const FLOW_ACTIONS = ['in', 'out', 'draw', 'send', 'flow', 'count', 'type', 'check', 'morph', 'mark', 'pulse', 'hl', 'set'];
 const MAX_WORDS = 24;
 export const MIN_LONG_SEC = 320;
 // narration must never read code: symbols, snake_case, SQL, or token-like strings (base64, hashes, ids)
 export const CODE_ALOUD = /[`{}<>;=_]|\b\d{7,}\b|\b(underscore|backslash|semicolon|curly brace)\b|\b(SELECT|INSERT|UPDATE|DELETE)\b[^.?!]*\b(FROM|INTO|SET)\b|\b(?=[A-Za-z0-9]{10,}\b)(?=[A-Za-z0-9]*\d)(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]+\b/;
 export const MAX_SCENE = 6; // sentences one picture may cover (the reference rebuilds every 2-4; the prompt asks <= 5)
+export const RICH_MIN = 4; // things a Short scene shows (not its last)
+export const FILL_MIN = 0.5; // share of a Short's tall stage the main objects must span
 export const MAX_AUTO = 2;  // still sentences per concept the writer's auto-fix may fill with a pulse
 
 export function checkFlow(spec) {
@@ -77,6 +79,31 @@ export function checkFlow(spec) {
       });
       for (const id of ids.keys()) if (!cued.has(id)) warnings.push(`${where}: item "${id}" is never cued (it will not show)`);
       for (const [a, b] of overlaps(s.items ?? [])) warnings.push(`${where}: items "${a}" and "${b}" overlap`);
+      // premium look: labels belong to things — at most LOOSE_MAX loose pills/counters (recaps with tiles exempt)
+      const its = s.items ?? [];
+      const loose = its.filter((it) => it.type === 'pill' || it.type === 'counter').length;
+      const limit = spec.kind === 'flow-short' ? 2 : 3;
+      if (!its.some((it) => it.type === 'tile') && loose > limit) errors.push(`${where}: ${loose} loose pills/counters (max ${limit}) — attach labels to things as tags, or show the thing itself`);
+      // a Short fills its tall stage: the main objects span at least half of its height
+      {
+        const short = spec.kind === 'flow-short';
+        const main = its.filter((it) => ['node', 'ghost', 'db', 'chip', 'typer', 'screen', 'lookup', 'tile'].includes(it.type));
+        if (main.length >= 2) {
+          const bx = main.map((it) => nodeBox(it));
+          const top = Math.min(...bx.map((b) => b.cy - b.h / 2)), bottom = Math.max(...bx.map((b) => b.cy + b.h / 2));
+          const left = Math.min(...bx.map((b) => b.cx - b.w / 2)), right = Math.max(...bx.map((b) => b.cx + b.w / 2));
+          // a Short fills its tall stage top to bottom; a long video its wide stage left to right
+          const share = short ? (bottom - top) / curStage().h : Math.max((right - left) / curStage().w, (bottom - top) / curStage().h);
+          if (share < (short ? FILL_MIN : FILL_MIN - 0.05) && !its.some((it) => it.type === 'tile')) errors.push(`${where}: uses only ${Math.round(share * 100)}% of the stage ${short ? 'height — spread the items top to bottom (y 10-90)' : 'width and height — spread the items across the stage (x 10-90)'} and use md cards`);
+        }
+        // rich, not a slide: every scene but the last shows 4+ things and one structure
+        const last = (si === c.scenes.length - 1 && ci === spec.concepts.length - 1) || its.some((it) => it.type === 'tile');
+        // rich items weigh more: a table shows its rows, a typer or a value grid a whole line, a ring many clients
+        const W = { node: 1, ghost: 1, db: 1, chip: 1, tile: 1, tag: 1, screen: 2, typer: 2, chips: 2, checklist: 2, ring: 3 };
+        const things = its.reduce((n, it) => n + (it.type === 'lookup' ? 1 + (Array.isArray(it.rows) ? it.rows.length : 2) : W[it.type] ?? 0), 0);
+        const structure = its.some((it) => ['edge', 'lookup', 'typer', 'checklist', 'ring', 'screen'].includes(it.type));
+        if (!last && (things < RICH_MIN || !structure)) errors.push(`${where}: only ${things} things${structure ? '' : ' and no structure'} — show 4+ things (cards, tags, chips, a table…) joined by edges, a table, a typer, a checklist or a ring`);
+      }
       for (const it of s.items ?? []) if (outOfStage(it)) warnings.push(`${where}: item "${it.id}" sticks out of the stage`);
     });
   });

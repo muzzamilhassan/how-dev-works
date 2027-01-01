@@ -1,0 +1,387 @@
+{
+  "id": "fs-2027-01-01-optimistic-vs-pessimistic-locking",
+  "kind": "flow-short",
+  "title": "Optimistic vs Pessimistic Locking Explained",
+  "voice": "gemini:Charon",
+  "rate": "+0%",
+  "subStyle": "marker",
+  "leadMs": 400,
+  "audio": {
+    "music": true,
+    "sfx": false
+  },
+  "longform": false,
+  "chapter": {
+    "n": 2,
+    "label": "DB Locking",
+    "tag": "DATABASES"
+  },
+  "tag": [
+    "DATABASES",
+    "DB Locking"
+  ],
+  "beats": [
+    {
+      "text": "Two users edit Byteburger's inventory at the exact same time: optimistic or pessimistic locking?"
+    },
+    {
+      "text": "Pessimistic locking locks the database row before reading it."
+    },
+    {
+      "text": "Other transactions wait in line until the lock releases."
+    },
+    {
+      "text": "This guarantees zero conflict but caps throughput at fifty writes a second."
+    },
+    {
+      "text": "Optimistic locking assumes collisions are rare and skips the initial lock."
+    },
+    {
+      "text": "When saving, it checks if a version number changed."
+    },
+    {
+      "text": "If another write snuck in, the version mismatch aborts the transaction."
+    },
+    {
+      "text": "Optimistic locking handles ten thousand reads a second without blocking."
+    },
+    {
+      "text": "Use pessimistic for high-contention payments, and optimistic for fast web apps."
+    }
+  ],
+  "concepts": [
+    {
+      "n": 1,
+      "title": "DB Locking",
+      "b": 0,
+      "keys": [
+        {
+          "t": "Pessimistic",
+          "sub": "Locks upfront",
+          "b": 1,
+          "at": "Pessimistic locking"
+        },
+        {
+          "t": "50 req/s",
+          "sub": "High contention limit",
+          "b": 3,
+          "at": "fifty"
+        },
+        {
+          "t": "Version Check",
+          "sub": "Optimistic verification",
+          "b": 5,
+          "at": "version number"
+        },
+        {
+          "t": "10,000 req/s",
+          "sub": "High read throughput",
+          "b": 7,
+          "at": "ten thousand"
+        }
+      ],
+      "scenes": [
+        {
+          "b": 0,
+          "items": [
+            {
+              "id": "u1",
+              "type": "node",
+              "size": "md",
+              "icon": "user",
+              "title": "User A",
+              "x": 22,
+              "y": 14
+            },
+            {
+              "id": "u2",
+              "type": "node",
+              "size": "md",
+              "icon": "user",
+              "title": "User B",
+              "x": 78,
+              "y": 14
+            },
+            {
+              "id": "row",
+              "type": "db",
+              "title": "DB",
+              "sub": "order #4096",
+              "x": 50,
+              "y": 86
+            },
+            {
+              "id": "lkTag",
+              "type": "tag",
+              "on": "row",
+              "text": "ROW LOCKED",
+              "solid": true,
+              "color": "red"
+            },
+            {
+              "id": "e1",
+              "type": "edge",
+              "from": "u1",
+              "to": "row"
+            },
+            {
+              "id": "e2",
+              "type": "edge",
+              "from": "u2",
+              "to": "row"
+            },
+            {
+              "id": "cntPess",
+              "type": "counter",
+              "x": 50,
+              "y": 74,
+              "icon": "gauge",
+              "fmt": "{} req/s",
+              "label": "limit",
+              "value": 500,
+              "color": "orange"
+            }
+          ],
+          "cues": [
+            {
+              "b": 0,
+              "at": "Two users",
+              "do": "in",
+              "id": "u1"
+            },
+            {
+              "b": 0,
+              "at": "Two users",
+              "do": "in",
+              "id": "u2",
+              "delay": 3
+            },
+            {
+              "b": 0,
+              "at": "inventory",
+              "do": "in",
+              "id": "row"
+            },
+            {
+              "b": 1,
+              "at": "Pessimistic locking",
+              "do": "in",
+              "id": "lkTag"
+            },
+            {
+              "b": 1,
+              "at": "locks",
+              "do": "draw",
+              "id": "e1"
+            },
+            {
+              "b": 1,
+              "at": "reading",
+              "do": "send",
+              "id": "e1"
+            },
+            {
+              "b": 2,
+              "at": "wait in line",
+              "do": "draw",
+              "id": "e2"
+            },
+            {
+              "b": 2,
+              "at": "wait in line",
+              "do": "send",
+              "id": "e2",
+              "text": "WAIT"
+            },
+            {
+              "b": 3,
+              "at": "fifty",
+              "do": "in",
+              "id": "cntPess"
+            },
+            {
+              "b": 3,
+              "at": "fifty",
+              "do": "count",
+              "id": "cntPess",
+              "to": 50,
+              "dur": 20
+            }
+          ]
+        },
+        {
+          "b": 4,
+          "items": [
+            {
+              "id": "uA",
+              "type": "node",
+              "size": "md",
+              "icon": "user",
+              "title": "User A",
+              "x": 26,
+              "y": 14
+            },
+            {
+              "id": "uB",
+              "type": "node",
+              "size": "md",
+              "icon": "user",
+              "title": "User B",
+              "x": 74,
+              "y": 14
+            },
+            {
+              "id": "ver",
+              "type": "chip",
+              "x": 50,
+              "y": 86,
+              "w": 340,
+              "text": "version: 1"
+            },
+            {
+              "id": "eA",
+              "type": "edge",
+              "from": "uA",
+              "to": "ver"
+            },
+            {
+              "id": "eB",
+              "type": "edge",
+              "from": "uB",
+              "to": "ver"
+            },
+            {
+              "id": "tErr",
+              "type": "tag",
+              "on": "uB",
+              "text": "409 CONFLICT",
+              "solid": true,
+              "color": "red"
+            }
+          ],
+          "cues": [
+            {
+              "b": 4,
+              "at": "Optimistic locking",
+              "do": "in",
+              "id": "uA"
+            },
+            {
+              "b": 4,
+              "at": "Optimistic locking",
+              "do": "in",
+              "id": "uB",
+              "delay": 3
+            },
+            {
+              "b": 4,
+              "at": "Optimistic locking",
+              "do": "in",
+              "id": "ver",
+              "delay": 6
+            },
+            {
+              "b": 5,
+              "at": "version number",
+              "do": "draw",
+              "id": "eA"
+            },
+            {
+              "b": 5,
+              "at": "version number",
+              "do": "set",
+              "id": "ver",
+              "text": "version: 2"
+            },
+            {
+              "b": 6,
+              "at": "another write",
+              "do": "draw",
+              "id": "eB"
+            },
+            {
+              "b": 6,
+              "at": "another write",
+              "do": "send",
+              "id": "eB",
+              "text": "version: 1"
+            },
+            {
+              "b": 6,
+              "at": "aborts",
+              "do": "in",
+              "id": "tErr"
+            },
+            {
+              "b": 6,
+              "at": "aborts",
+              "do": "mark",
+              "id": "uB",
+              "mark": "bad"
+            }
+          ]
+        },
+        {
+          "b": 7,
+          "items": [
+            {
+              "id": "cntOpt",
+              "type": "counter",
+              "x": 50,
+              "y": 30,
+              "icon": "gauge",
+              "fmt": "{} req/s",
+              "label": "throughput",
+              "value": 100,
+              "color": "green"
+            },
+            {
+              "id": "tPayoff",
+              "type": "tile",
+              "icon": "scale",
+              "x": 50,
+              "y": 60,
+              "color": "purple"
+            },
+            {
+              "id": "pRule",
+              "type": "pill",
+              "x": 50,
+              "y": 85,
+              "text": "Pessimistic: money · Optimistic: web",
+              "color": "teal"
+            }
+          ],
+          "cues": [
+            {
+              "b": 7,
+              "at": "Optimistic locking",
+              "do": "in",
+              "id": "cntOpt"
+            },
+            {
+              "b": 7,
+              "at": "ten thousand",
+              "do": "count",
+              "id": "cntOpt",
+              "to": 10000,
+              "dur": 25
+            },
+            {
+              "b": 8,
+              "at": "pessimistic",
+              "do": "in",
+              "id": "tPayoff"
+            },
+            {
+              "b": 8,
+              "at": "optimistic",
+              "do": "in",
+              "id": "pRule"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
