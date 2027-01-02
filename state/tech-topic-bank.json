@@ -1,23 +1,7 @@
 {
-  "updated": "2027-01-01T07:40:21.535Z",
+  "updated": "2027-01-02T07:11:15.616Z",
   "_note": "curated:true = BRANDING.md first-12 list, never pruned, auto-pick order follows insertion. 'rendering' = already rendered, waiting in pending-renders.json (run 35585098737) — do not re-render.",
   "topics": [
-    {
-      "id": "curated-r02",
-      "title": "How Kubernetes Actually Works",
-      "url": "",
-      "source": "editorial reserve 2026-12",
-      "tags": [
-        "kubernetes",
-        "containers",
-        "devops"
-      ],
-      "score": 479,
-      "addedAt": "2026-12-23",
-      "status": "used",
-      "curated": true,
-      "videoId": "SRcZ6lp5ss0"
-    },
     {
       "id": "curated-r03",
       "title": "How Load Balancers Actually Work",
@@ -296,6 +280,22 @@
       "score": 12,
       "addedAt": "2026-12-27",
       "status": "new"
+    },
+    {
+      "id": "curated-r02",
+      "title": "How Kubernetes Actually Works",
+      "url": "",
+      "source": "editorial reserve 2026-12",
+      "tags": [
+        "kubernetes",
+        "containers",
+        "devops"
+      ],
+      "score": 479,
+      "addedAt": "2026-12-23",
+      "status": "used",
+      "curated": true,
+      "videoId": "SRcZ6lp5ss0"
     },
     {
       "id": "curated-r11",
