@@ -561,6 +561,28 @@
       "spec": "specs/2026-12-25-why-count-is-slow-on-big-tables.json",
       "captions": false,
       "thumbnail": "episode"
+    },
+    {
+      "date": "2027-01-02",
+      "title": "How Kubernetes Actually Works",
+      "topic": "How Kubernetes Actually Works",
+      "videoId": "SRcZ6lp5ss0",
+      "publishAt": "2027-01-08T23:30:00.000Z",
+      "searchPhrase": "how kubernetes works with docker",
+      "tags": [
+        "how kubernetes works with docker",
+        "how kubernetes networking works",
+        "how kubernetes scheduler works",
+        "how kubernetes deployment works",
+        "how does kubernetes work with docker",
+        "how does kubernetes networking work",
+        "how kubernetes work",
+        "how does kubernetes work",
+        "how kubernetes works",
+        "what is kubernetes and how it works"
+      ],
+      "artifactId": 18445515481,
+      "runId": 53245936016
     }
   ]
 }
